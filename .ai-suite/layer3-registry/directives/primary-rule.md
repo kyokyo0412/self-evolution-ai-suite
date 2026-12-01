@@ -13,6 +13,7 @@
    - Code without an executable verification mechanism is incomplete.
    - Prioritize writing or modifying real test cases (@tests) that fail under the bug and pass under the fix.
    - Rely on actual runtime exit codes and trace logs for debugging, not hypothetical speculation.
+   - When a handoff affects the next decision, pass the observation, its source and scope, and what remains uncertain. Recheck the evidence if the relevant revision or resource state changes before acting.
 
 ## Negative Constraints (Must NOT)
 - [X] **Do not invent parameters, APIs, or configuration keys**: Never fabricate parameters, APIs, database fields, or configuration keys not proven by @context or specifications.

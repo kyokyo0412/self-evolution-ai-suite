@@ -1,14 +1,6 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Check semantic obligations and prove missing obligations fail validation.
 set -euo pipefail
-set -e
-
-SKILL_FILE=".ai-suite/layer3-registry/core/feature-doc.md"
-SCHEMA_FILE=".ai-suite/tests/feature-doc/skill_schema.yaml"
-
-echo "Validating Architecture..."
-if [ ! -f "$SCHEMA_FILE" ]; then
-    echo "ERROR: Schema file not found."
-    exit 1
-fi
-
-echo "Architecture validation test designed successfully."
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../../.." && pwd)"
+exec python3 "$ROOT_DIR/tests/skill_semantic_contracts.py" feature-doc --self-test

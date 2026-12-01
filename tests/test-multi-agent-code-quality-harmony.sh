@@ -2,13 +2,13 @@
 set -euo pipefail
 
 # test-multi-agent-code-quality-harmony.sh
-# Validates that generate_markdown_block embeds the enhanced code quality,
-# resource lifecycle, and anti-hardcoding directives across all supported non-cursor agents.
+# Validate essential inline policies and resolvable scoped-policy references.
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SUITE_DIR="$PROJECT_ROOT/.ai-suite"
 CORE_LIB="$SUITE_DIR/layer2-cognitive/memory/core.sh"
 
+# shellcheck source=/dev/null
 source "$CORE_LIB"
 
 PASS=0
@@ -33,18 +33,29 @@ for agent in "${AGENTS[@]}"; do
   trap 'rm -rf "$TMP_DIR"' EXIT
 
   mkdir -p "$TMP_DIR/meta" "$TMP_DIR/skills"
+  _mirror_meta "$SUITE_DIR" "$TMP_DIR/meta"
 
   OUTPUT=$(generate_markdown_block "$SUITE_DIR" "$TMP_DIR" "$agent" "<!-- start -->" "<!-- end -->")
 
-  if echo "$OUTPUT" | grep -qiE "Strict Resource Lifecycle & Leak Prevention" && \
-     echo "$OUTPUT" | grep -qiE "Language-Specific Robustness Standards" && \
-     echo "$OUTPUT" | grep -qiE "Deterministic Resource & Subprocess Management" && \
-     echo "$OUTPUT" | grep -qiE "Dynamic Test Assertions & Anti-Hardcoding Rigor" && \
-     echo "$OUTPUT" | grep -qiE "Resource Lifecycle Determinism"; then
-    pass "Agent $agent: generated markdown block embeds all enhanced code quality directives"
-  else
-    fail "Agent $agent: generated markdown block missing one or more enhanced code quality directives"
-  fi
+  for directive in "$SUITE_DIR/layer3-registry/directives/"*.md; do
+    CONTENT=$(cat "$directive")
+    name=$(basename "$directive")
+    case "$name" in
+      agent-directives.md|primary-rule.md)
+        if [[ -n "$CONTENT" && "$OUTPUT" == *"$CONTENT"* ]]; then
+          pass "Agent $agent: essential $name preserved"
+        else
+          fail "Agent $agent: essential $name missing or changed"
+        fi ;;
+      *)
+        reference="$TMP_DIR/meta/layer3-registry/directives/$name"
+        if [[ "$OUTPUT" == *"$reference"* && "$OUTPUT" != *"$CONTENT"* ]] && cmp -s "$directive" "$reference"; then
+          pass "Agent $agent: scoped $name reference resolves to canonical content"
+        else
+          fail "Agent $agent: scoped $name reference missing, eager, or unresolved"
+        fi ;;
+    esac
+  done
 
   rm -rf "$TMP_DIR"
 done

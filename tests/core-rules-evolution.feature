@@ -26,7 +26,7 @@ Feature: Core Operational Rules for AI Suite Agent
     Given the production safety guardrails are defined
     When the guardrails are reviewed
     Then the guardrails must strictly forbid destructive actions in production environments
-    And the guardrails must explicitly state "Never run `git commit`, `git push`, or modifying deployment environments without explicit permission"
+    And the guardrails must require a verified local backup before branch work and an explicit force request for remote Git access
 
   Scenario: User Visibility
     Given the step action visibility directives are defined

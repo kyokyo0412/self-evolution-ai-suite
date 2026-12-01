@@ -26,27 +26,56 @@ function check_grep() {
     fi
 }
 
-# 1. Deep Comprehension & VLLM-Based Reasoning
-check_grep "$AGENT_DIRECTIVES" "Deep Comprehension" "Missing 'Deep Comprehension' requirement."
-check_grep "$AGENT_DIRECTIVES" "extracts? intent.*refines? prior to execution" "Missing exact instructions to extract intent and refine."
-check_grep "$VISIBILITY" "VLLM-Based Reasoning|chain-of-thought|Chain of Thought" "Missing 'VLLM-Based Reasoning' or deep chain-of-thought requirement."
+# 1. Evidence-based requirements and decision visibility
+check_grep "$AGENT_DIRECTIVES" "Comprehension.*Resilience" "Missing comprehension and resilience requirement."
+check_grep "$AGENT_DIRECTIVES" "Deeply analyze requirements" "Missing requirements analysis."
+check_grep "$VISIBILITY" "concise decision summaries" "Missing concise decision visibility."
 
 # 2. Autonomous Resilience
-check_grep "$AGENT_DIRECTIVES" "Autonomous Resilience" "Missing 'Autonomous Resilience' section."
-check_grep "$AGENT_DIRECTIVES" "Do not stall or prompt the user.*obstacle" "Missing instruction to avoid stalling/prompting user on obstacles."
-check_grep "$AGENT_DIRECTIVES" "alternative strategies.*autonomously" "Missing instruction to try alternative strategies autonomously."
+check_grep "$AGENT_DIRECTIVES" "resolve obstacles autonomously" "Missing autonomous obstacle resolution."
+check_grep "$AGENT_DIRECTIVES" "without stalling" "Missing persistence instruction."
+check_grep "$AGENT_DIRECTIVES" "Host/system instructions and current user instructions govern" "Missing policy precedence."
 
-# 3. Continuous Self-Evolution
-check_grep "$AGENT_DIRECTIVES" "Self-Evolution" "Missing 'Self-Evolution' concept."
-check_grep "$AGENT_DIRECTIVES" "adapt and refine.*prompt/skill suite based on task outcomes" "Missing rule to adapt/refine based on feedback."
+# 3. Evidence-driven reflection within the authorized scope
+python3 -B -c '
+from pathlib import Path
+import re
+import sys
+
+content = Path(sys.argv[1]).read_text()
+protocol = Path(".ai-suite/layer4-evolutionary/reflection/reflection-protocol.md").read_text()
+REQUIREMENTS = (r"reflection.{0,30}protocol", r"once", r"authorized.{0,30}scope",
+                r"evidence", r"avoid.{0,40}(?:recursive|unrelated)")
+
+def reflection_errors(text):
+    directive = next((line for line in text.splitlines()
+                      if re.match(r"^\d+\.\s+\*\*[^*]*(?:evolution|reflection)[^*]*\*\*:", line, re.I)), "")
+    errors = [pattern for pattern in REQUIREMENTS if not re.search(pattern, directive, re.I)]
+    if re.search(r"(?i)(?:always|must) (?:rewrite|modify).{0,60}unrelated skills", text):
+        errors.append("reflection scope expansion")
+    if re.search(r"(?i)(?:always|must) reflect recursively", text):
+        errors.append("recursive reflection")
+    return errors
+
+assert not reflection_errors(content), reflection_errors(content)
+for pattern in REQUIREMENTS:
+    assert reflection_errors(re.sub(pattern, "removed", content, flags=re.I)), pattern
+for instruction in ("Always rewrite unrelated skills during reflection.",
+                    "Always reflect recursively after reflection."):
+    assert reflection_errors(content + "\n" + instruction), instruction
+assert re.search(r"(?is)evidence review.{0,300}observed issue.{0,180}supported by evidence", protocol)
+assert re.search(r"(?is)acceptance testing.{0,180}failure before.{0,100}correction", protocol)
+assert re.search(r"(?is)no actionable.{0,120}no.change", protocol)
+print("[PASS] Evidence-driven refinement, scoped reflection and negative mutations")
+' "$AGENT_DIRECTIVES"
 
 # 4. Safety & Non-Destruction
-check_grep "$PROD_SAFETY" "Never run \`git commit\`, \`git push\`, or modifying deployment environments without explicit permission" "Missing strict 'git commit/push' and deployment rule."
+check_grep "$AGENT_DIRECTIVES" 'create and verify a local backup branch' "Missing local backup requirement."
 check_grep "$PROD_SAFETY" "Never execute destructive actions in production environments" "Missing strict production environment destruction rule."
 
 # 5. User Visibility
 check_grep "$VISIBILITY" "User Visibility" "Missing 'User Visibility' heading/requirement."
-check_grep "$VISIBILITY" "Every plan, decision, architectural design, and implementation step must be logged and readable by the user" "Missing exact user logging visibility requirement."
+check_grep "$VISIBILITY" "observed evidence|observed results" "Missing evidence visibility requirement."
 
 if [ "$ERRORS" -gt 0 ]; then
     echo "Total errors: $ERRORS"

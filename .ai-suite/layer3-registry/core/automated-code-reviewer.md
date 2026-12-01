@@ -22,8 +22,8 @@ triggers:
    - Detect resource leak hazards (unclosed file descriptors, sockets, orphaned processes).
    - Detect language robustness issues (bare excepts, unquoted shell variables, ignored errors).
    - Identify security vulnerabilities and injection risks.
-   - Flag algorithmic complexity issues ($O(N^2)$ vs $O(N)$) and hardcoded testing metrics.
-4. **Verification Gate Review:** Inspect the test runner as well as the implementation. For report-only review, do not modify the target. Use a disposable fixture to inject a failing child test and confirm the aggregate gate returns nonzero even if a later test passes. If no safe fixture is feasible, record that validation as not run. Check for suppressed statuses, lost subshell counters and unconditional pass assertions. Treat coverage and keyword checks as separate evidence from runtime test success.
+   - Trace suspected bottlenecks to a reachable workload. Give the input size and cost driver, and distinguish measured impact from a complexity estimate. Check whether test metrics depend on a changing corpus or a fixed contract.
+4. **Verification Gate Review:** Inspect the tests that support the change. For report-only review, do not modify the target. When the runner changes or its failure reporting is in doubt, use a disposable fixture to inject a failing child test and confirm the aggregate gate returns nonzero even if a later test passes. Check for suppressed statuses, lost subshell counters and unconditional pass assertions. If the fixture cannot run, record the verification limit. Distinguish coverage and keyword checks from runtime test success.
 5. **Report & Quality:** Return a structured review report with actual commands, statuses, baseline failures, skips and verification limits. Use ReadLints when available or the project's available linters; never claim unavailable tools ran.
 
 ## Negative Constraints (Must NOT)

@@ -8,12 +8,12 @@ if [ ! -f "$FEATURE_FILE" ]; then
   exit 1
 fi
 
-if ! grep -q "Feature: AI-Expert Role" "$FEATURE_FILE"; then
+if ! grep -q "^Feature: Canonical compiler availability and mode selection$" "$FEATURE_FILE"; then
   echo "Error: Missing Feature definition"
   exit 1
 fi
 
-if ! grep -q "Scenario: AI-Expert skill is available as a core skill" "$FEATURE_FILE"; then
+if ! grep -q "Scenario: Legacy phrases select the canonical capability" "$FEATURE_FILE"; then
   echo "Error: Missing Scenario definition"
   exit 1
 fi

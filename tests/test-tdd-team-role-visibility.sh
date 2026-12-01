@@ -17,8 +17,8 @@ if ! grep -q "Do not skip Role Visibility" "$SKILL_FILE"; then
     exit 1
 fi
 
-if ! grep -q "Do not execute any file-edit or shell tools for a phase until you have explicitly output the Role Visibility" "$SKILL_FILE"; then
-    echo "FAIL: $SKILL_FILE does not explicitly mandate outputting role visibility before tools."
+if ! grep -q "Give concise role and decision summaries" "$SKILL_FILE"; then
+    echo "FAIL: $SKILL_FILE does not require concise role and decision summaries."
     exit 1
 fi
 

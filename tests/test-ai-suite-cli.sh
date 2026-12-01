@@ -107,10 +107,14 @@ fi
 
 # 8. Subcommand dispatch: publish
 set +e
-PUB_OUT=$("$AI_SUITE" publish --help 2>&1 || true)
+PUB_OUT=$("$AI_SUITE" publish --help 2>&1)
+PUB_CODE=$?
 set -e
-# Note: publish handles arguments or exits cleanly
-pass "ai-suite dispatches 'publish' subcommand correctly"
+if [[ $PUB_CODE -eq 0 ]] && [[ "$PUB_OUT" == *"ai-suite publish"* ]]; then
+  pass "ai-suite dispatches 'publish' subcommand correctly"
+else
+  fail "ai-suite publish help failed (code: $PUB_CODE)"
+fi
 
 echo "=== Summary: $PASS passed, $FAIL failed ==="
 [[ $FAIL -eq 0 ]] || exit 1

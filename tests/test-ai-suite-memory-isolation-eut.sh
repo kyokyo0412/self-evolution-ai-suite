@@ -6,6 +6,8 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 SUITE_DIR="$ROOT_DIR/.ai-suite"
 TEST_DIR=$(mktemp -d)
 trap 'rm -rf "$TEST_DIR"' EXIT
+export AI_MEMORY_PROJECT_DIR="$TEST_DIR/.ai-memory"
+export AI_MEMORY_GLOBAL_DIR="$TEST_DIR/global-memory"
 
 echo "Testing memory isolation..."
 

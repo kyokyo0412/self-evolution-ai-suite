@@ -59,10 +59,10 @@ assert_contains "$CURSOR_RULE" "State 1.*MAIN TASK" "State 1 main task"
 assert_contains "$CURSOR_RULE" "State 2.*WRAP-UP" "State 2 wrap-up"
 assert_contains "$CURSOR_RULE" "State 3.*THE FOLLOW-UP LOOP" "State 3 follow-up loop"
 assert_contains "$CURSOR_RULE" "AskQuestion" "AskQuestion tool in Cursor interactive workflow"
-assert_contains "$CURSOR_RULE" "Must not cost any extra Cursor included request" "Zero-cost refinement guarantee"
+assert_contains "$CURSOR_RULE" "makes no billing or request-count guarantees" "No unsupported billing guarantee"
 
 echo "3. Checking Loop-Work Skill Isolation ($LOOP_WORK_SKILL)..."
-assert_contains "$LOOP_WORK_SKILL" "Cursor Agent" "Cursor Agent qualification in loop-work"
+assert_contains "$LOOP_WORK_SKILL" "never require AskQuestion outside Cursor" "Cursor qualification for agent-specific questions"
 
 echo "4. Checking Generated Configurations for Non-Cursor Agents..."
 TMP_DIR=$(mktemp -d)

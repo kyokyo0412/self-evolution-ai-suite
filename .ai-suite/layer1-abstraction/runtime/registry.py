@@ -249,6 +249,25 @@ def validate_targets(targets):
     return records
 
 
+def validate_required_guidance(root):
+    for relative in ("directives/agent-directives.md", "directives/primary-rule.md",
+                     "safety/production-safety.md", "directives/code-quality.md",
+                     "directives/nuclear-safety.md", "directives/step-action-visibility.md"):
+        policy = root / "layer3-registry" / relative
+        if not policy.is_file():
+            raise ValueError(f"missing required guidance file: {policy}")
+        lines = iter(policy.read_text(encoding="utf-8").splitlines())
+        first = next(lines, "")
+        if first == "---":
+            for line in lines:
+                if line == "---":
+                    break
+        elif first.strip():
+            continue
+        if not any(line.strip() for line in lines):
+            raise ValueError(f"empty required guidance: {policy}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("list", "validate", "json", "validate-target"))
@@ -258,6 +277,8 @@ def main():
     parser.add_argument("--domain", default=os.environ.get("AI_SUITE_DOMAIN") or None)
     args = parser.parse_args()
     try:
+        if args.command == "validate":
+            validate_required_guidance(args.suite)
         skills = (validate_targets([args.suite, *args.targets]) if args.command == "validate-target"
                   else discover(args.suite, args.agent, args.domain))
         if args.command == "list":

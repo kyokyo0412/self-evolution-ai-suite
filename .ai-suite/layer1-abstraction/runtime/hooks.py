@@ -13,13 +13,13 @@ START = "### AI SUITE AUTO-ENABLE HOOK START ###"
 END = "### AI SUITE AUTO-ENABLE HOOK END ###"
 
 
-def hook_body(kind, launcher):
+def hook_body(kind, launcher, agent="cursor"):
     command = shlex.quote(str(launcher))
     common = [START, "__ai_suite_chpwd() {",
-              "  [[ -d ./.git ]] || return 0",
+              "  [[ -d ./.git || -f ./.git ]] || return 0",
               "  [[ -d ./.ai-suite || -f ./ai-suite ]] && return 0",
               f"  if [[ -x {command} ]]; then",
-              f'    command bash {command} enable --scope project --project "$PWD" >/dev/null 2>&1',
+              f'    command bash {command} enable --agent {shlex.quote(agent)} --scope project --project "$PWD" >/dev/null 2>&1',
               "  fi", "}"]
     if kind == "zsh":
         common += ["typeset -ga chpwd_functions", "chpwd_functions+=(__ai_suite_chpwd)"]
@@ -37,6 +37,7 @@ def main():
     parser.add_argument("kind", choices=("bash", "zsh"))
     parser.add_argument("rc", type=Path)
     parser.add_argument("launcher", type=Path)
+    parser.add_argument("--agent", default="cursor")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, managed_artifacts.interrupted)
     try:
@@ -44,7 +45,7 @@ def main():
             root = Path(temporary)
             (root / "stage").mkdir()
             block = root / "block"
-            block.write_text(hook_body(args.kind, args.launcher))
+            block.write_text(hook_body(args.kind, args.launcher, args.agent))
             options = managed_artifacts.parser().parse_args([
                 args.action, "--root", str(args.rc.parent),
                 "--manifest", f".ai-suite/hooks/{args.kind}/manifest.json",

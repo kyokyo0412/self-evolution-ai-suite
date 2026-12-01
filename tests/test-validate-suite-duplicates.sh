@@ -41,16 +41,22 @@ Do something.
 Must not fail.
 EOF
 
-# Make the validator use the sandbox
-# validate-suite.sh uses its own directory to find SUITE_ROOT. 
-# We need to test the logic directly or copy the validator into the sandbox.
+# Run the actual wrapper and canonical registry against the isolated suite.
 mkdir -p "$SANDBOX/.ai-suite/layer4-evolutionary/validation"
 cp "$VALIDATOR" "$SANDBOX/.ai-suite/layer4-evolutionary/validation/"
+mkdir -p "$SANDBOX/.ai-suite/layer1-abstraction/runtime"
+cp "$PROJECT_ROOT/.ai-suite/layer1-abstraction/runtime/registry.py" "$SANDBOX/.ai-suite/layer1-abstraction/runtime/"
+for tier in directives safety; do
+  cp -R "$PROJECT_ROOT/.ai-suite/layer3-registry/$tier" "$SANDBOX/.ai-suite/layer3-registry/"
+done
 
 # Run the validator
-output=$(bash "$SANDBOX/.ai-suite/layer4-evolutionary/validation/validate-suite.sh" 2>&1 || true)
+set +e
+output=$(bash "$SANDBOX/.ai-suite/layer4-evolutionary/validation/validate-suite.sh" 2>&1)
+validation_status=$?
+set -e
 
-if echo "$output" | grep -q "FAIL.*my-duplicate-skill"; then
+if [[ $validation_status -ne 0 && "$output" == *"Duplicate skill name"*"my-duplicate-skill"* ]]; then
   echo "PASS: Validator correctly identified duplicate skill 'my-duplicate-skill'."
   exit 0
 else

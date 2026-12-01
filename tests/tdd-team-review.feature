@@ -1,15 +1,10 @@
-Feature: TDD Team Process Review Enhancement
-  As a PM and Architect in the TDD Team
-  I want the Agent and the team to review the process, tasks, rules, and constraints for each step
-  So that the product quality is improved and the goals are correctly met
+Feature: Scoped phase review and honest progress
+  Scenario: Applicable workflow contract
+    Given the five phases and applicable project instructions
+    When the TDD instruction contract is reviewed
+    Then material decisions and observed results are summarized
 
-  Scenario: Agent reviews the tdd-team skill process
-    Given the tdd-team skill is invoked
-    When the Agent starts the process
-    Then the Agent MUST review the tdd-team skill to ensure the process is correct before proceeding
-
-  Scenario: Team reviews tasks, rules, and constraints for each step
-    Given the tdd-team is executing a phase
-    When the phase begins
-    Then the team MUST review the tasks, rules, and constraints for that step
-    And ensure the tasks and goals are correct before implementation
+  Scenario: Boundaries and unavailable evidence
+    Given the same scoped task
+    When a phase is blocked by unavailable authority or environment
+    Then the task remains incomplete and independent work continues

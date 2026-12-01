@@ -47,4 +47,4 @@ Report selected targets, actual commands/statuses, observed changes, retained co
 - [X] Do not modify unrequested targets or run remote commands for a local request.
 - [X] Do not remove user-owned artifacts during disable; remove only verified suite-owned artifacts.
 - [X] Do not skip validation after evolution collection or claim a dry-run completed a real update.
-- [X] Do not commit or push autonomously.
+- [X] Installation and collection do not authorize unrelated Git operations.

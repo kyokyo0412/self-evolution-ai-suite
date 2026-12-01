@@ -1,14 +1,13 @@
-required_frontmatter:
-  - name
-  - description
-  - triggers
-required_sections:
-  - "# Feature Documentation Generator"
-  - "## Execution Rules"
-  - "## Required Analysis Points"
-required_analysis_points:
-  - "Entry Points (Ingress)"
-  - "Control & Data Flow (The Call Chain)"
-  - "Component Collaboration (Inter-process Communication)"
-  - "State Mutations (Persistence)"
-output_directory: "aigen_doc/features/"
+{
+  "name": "feature-doc",
+  "required_frontmatter": ["name", "description", "triggers"],
+  "analysis_requirements": {
+    "ingress": "ingress|entry points?",
+    "call chain": "call chain|execution flow",
+    "collaboration": "component collaboration|cooperating components",
+    "state": "state transitions|data mutations|state mutations",
+    "errors": "error handling|failure propagation|failure states",
+    "observability": "observability|diagnostic logs|metrics|distributed traces|tracing spans"
+  },
+  "output_directory": "aigen_doc/"
+}

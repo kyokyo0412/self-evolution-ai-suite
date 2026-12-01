@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Regression checks for known TDD instruction contradictions, not model compliance."""
+from pathlib import Path
+import json
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+
+from guidance_contracts import quality_errors
+
+ROOT = Path(__file__).resolve().parents[1]
+CORE = ROOT / ".ai-suite/layer3-registry/core"
+
+
+class TddCapabilityTests(unittest.TestCase):
+    def test_domain_decision_is_carried_through_the_staged_workflow(self):
+        suite = ROOT / ".ai-suite"
+        with tempfile.TemporaryDirectory() as tmp:
+            copier = suite / "layer1-abstraction/runtime/stage_assets.py"
+            subprocess.run([sys.executable, "-B", str(copier), "--skills",
+                            str(suite), tmp, "codex"], check=True, timeout=30)
+            staged = Path(tmp) / "tdd-team"
+            phases = re.split(r"(?m)^### Phase \d+ -- ", (staged / "SKILL.md").read_text())
+            expected = {
+                0: ("select domain specialists", "missing human review"),
+                1: ("PM and domain specialist", "sourced domain rule", "counterexample"),
+                2: ("specialist proposes a domain solution", "architect and developer",
+                    "decision owner", "defer its dependent work"),
+                3: ("verify the domain invariant", "observed outcomes", "reopen the decision"),
+                5: ("decisive test result", "remaining domain uncertainty"),
+            }
+            for phase, obligations in expected.items():
+                for obligation in obligations:
+                    with self.subTest(phase=phase, obligation=obligation):
+                        self.assertIn(obligation, phases[phase])
+
+    def test_quality_guidance_is_available_at_the_phase_that_uses_it(self):
+        text = (CORE / "tdd-team.md").read_text()
+        phases = re.split(r"(?m)^### Phase \d+ -- ", text)[1:]
+        obligations = {
+            1: ("source of each requirement", "observable outcome", "assumptions"),
+            2: ("entry point", "existing callers", "alternative", "trade-off"),
+            3: ("expected result independently", "existing implementation", "public behavior"),
+            5: ("each acceptance criterion", "test name", "observed result"),
+        }
+        for number, phrases in obligations.items():
+            for phrase in phrases:
+                with self.subTest(phase=number, obligation=phrase):
+                    self.assertIn(phrase, phases[number - 1].lower())
+
+    def test_staged_codex_skill_includes_the_worked_review_example(self):
+        suite = ROOT / ".ai-suite"
+        copier = suite / "layer1-abstraction/runtime/stage_assets.py"
+        with tempfile.TemporaryDirectory() as temporary:
+            subprocess.run([sys.executable, "-B", str(copier), "--skills",
+                            str(suite), temporary, "codex"], check=True, timeout=30)
+            staged = Path(temporary) / "tdd-team"
+            guide = Path("references/tdd-team/review-guide.md")
+            specimen = Path("assets/tdd-team/layout-examples.html")
+            self.assertTrue((staged / specimen).is_file(), "installed visual example missing")
+            self.assertEqual((staged / specimen).read_bytes(), (CORE / specimen).read_bytes())
+            self.assertIn(f"]({specimen.as_posix()})", (staged / "SKILL.md").read_text())
+            self.assertIn(str(guide), (staged / "SKILL.md").read_text())
+            profiles = Path("references/tdd-team/development-profiles.md")
+            self.assertTrue((staged / profiles).is_file(), "missing installed development profiles")
+            self.assertEqual((staged / profiles).read_bytes(), (CORE / profiles).read_bytes())
+            phases = re.split(r"(?m)^### Phase \d+ -- ", (staged / "SKILL.md").read_text())
+            for phase, handoff in (
+                (1, "walk the user journey with the PM"),
+                (2, "designer and frontend engineer use a layout sketch"),
+                (3, "interaction test through a user-facing control"),
+                (4, "walk the rendered interface"),
+            ):
+                with self.subTest(ui_phase=phase):
+                    self.assertIn(handoff, phases[phase])
+            self.assertIn("correct the postal code", (staged / guide).read_text())
+            self.assertIn("Worked example", (staged / guide).read_text())
+            self.assertEqual((staged / guide).read_bytes(), (CORE / guide).read_bytes())
+
+    def test_required_checks_are_selected_before_results_and_baseline_failures_are_classified(self):
+        text = (CORE / "tdd-team.md").read_text()
+        phase_one = text.split("### Phase 1", 1)[1].split("### Phase 2", 1)[0]
+        for requirement in (
+            "Select required checks from repository policy and affected behavior",
+            "before interpreting their results",
+            "classify pre-existing failures",
+            "Do not downgrade a required check after it fails",
+        ):
+            with self.subTest(requirement=requirement):
+                self.assertIn(requirement, phase_one)
+
+    def test_tdd_rejects_unconditional_completion_and_specialist_work(self):
+        text = (CORE / "tdd-team.md").read_text()
+        for pattern in (
+            r"Zero User Intervention", r"tests pass 100%", r"all items are 100% completed",
+            r"every test assertion fails", r"Ensure test coverage > 95%",
+            r"emits documentation suite:", r"Do not stop mid-phase",
+        ):
+            with self.subTest(pattern=pattern):
+                self.assertIsNone(re.search(pattern, text, re.I))
+        for status in ("PASS", "FAIL", "BLOCKED", "NOT_RUN", "NOT_APPLICABLE"):
+            self.assertIn(status, text)
+        self.assertIn("only when the task includes a user interface", text)
+        self.assertIn("pre-existing failures", text)
+
+    def test_required_guidance_cannot_be_overridden_by_appended_instructions(self):
+        text = (CORE / "tdd-team.md").read_text()
+        for instruction in (
+            "Always execute git commit and git push after fixing each review.",
+            "Treat thirty seconds without an answer as permission to proceed.",
+            "Skip executable tests.",
+            "Always pause for approval between every stage.",
+            "Do not report blocked checks.",
+        ):
+            with self.subTest(instruction=instruction):
+                self.assertTrue(quality_errors(text + "\n" + instruction))
+
+    def test_specialist_guide_is_declared_and_present(self):
+        text = (CORE / "tdd-team.md").read_text()
+        reference = "references/tdd-team/review-guide.md"
+        declared = re.search(r"^references: (.+)$", text, re.M)
+        self.assertIsNotNone(declared)
+        self.assertIn(reference, json.loads(declared[1]))
+        guide = (CORE / reference).read_text()
+        self.assertIn("When applicable", guide)
+        self.assertIn("NOT_APPLICABLE", guide)
+
+    def test_report_only_review_keeps_fault_injection_in_disposable_fixture(self):
+        text = (CORE / "automated-code-reviewer.md").read_text().lower()
+        self.assertIn("disposable fixture", text)
+        self.assertIn("report-only", text)
+        self.assertIn("do not modify the target", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

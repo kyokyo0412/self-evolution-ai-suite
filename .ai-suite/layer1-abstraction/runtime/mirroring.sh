@@ -118,6 +118,10 @@ _mirror_meta_layers() {
     "$meta/layer4-evolutionary/reflection/reflection-protocol.md" || return
   if [[ -d "$suite/distribution" ]]; then
     _suite_copy_resource "$suite/distribution" "$meta/distribution" || return
+    if [[ -f "$suite/../tests/run-tests.py" || -f "$suite/../public-root/tests/run-tests.py" ]]; then
+      python3 -B "$suite/layer1-abstraction/runtime/package.py" "$suite" \
+        --mirror-public "$meta/public-root" || return
+    fi
   fi
 }
 

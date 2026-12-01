@@ -53,11 +53,13 @@ fi
 
 for src in "$SUITE_DIR/layer3-registry/directives/"*.md; do
   [[ -f "$src" ]] || continue
-  # Just check if a known string from the file is in CLAUDE.md
-  # We can check if the title is there
+  # Essential policies are inline; scoped specialist files must resolve on disk.
   title=$(grep '^# ' "$src" | head -1)
-  if ! grep -qF "$title" "$TEST_DIR/CLAUDE.md"; then
-    echo "ERROR: Content of $src not found in CLAUDE.md!"
+  filename=$(basename "$src")
+  if ! grep -qF "$title" "$TEST_DIR/CLAUDE.md" && \
+     ! { grep -qF "/meta/layer3-registry/directives/$filename" "$TEST_DIR/CLAUDE.md" && \
+         [[ -s "$TEST_DIR/.claude/meta/layer3-registry/directives/$filename" ]]; }; then
+    echo "ERROR: Policy $src is neither inline nor resolvable from CLAUDE.md!"
     exit 1
   fi
 done

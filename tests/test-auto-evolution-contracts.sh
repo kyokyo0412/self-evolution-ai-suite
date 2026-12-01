@@ -2,6 +2,8 @@
 set -euo pipefail
 
 echo "[TEST] Validating Auto-Evolution Directive Contracts..."
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$PROJECT_ROOT/tests/lib/policy-contracts.sh"
 
 assert_contains() {
   local file="$1"
@@ -25,32 +27,32 @@ source "$OLDPWD/.ai-suite/layer2-cognitive/memory/core.sh"
 echo "Testing Cursor adapter..."
 source "$OLDPWD/.ai-suite/layer1-abstraction/agents/cursor/adapter.sh"
 agent_install_project "$OLDPWD/.ai-suite" "$TEST_WS"
-assert_contains ".cursorrules" "Auto-Evolution Directive"
+assert_automatic_reflection .cursorrules
 
 echo "Testing Claude adapter..."
 source "$OLDPWD/.ai-suite/layer1-abstraction/agents/claude/adapter.sh"
 agent_install_project "$OLDPWD/.ai-suite" "$TEST_WS"
-assert_contains "CLAUDE.md" "Auto-Evolution Directive"
+assert_automatic_reflection CLAUDE.md
 
 echo "Testing Roo-Code adapter..."
 (
   source "$OLDPWD/.ai-suite/layer1-abstraction/agents/roo-code/adapter.sh"
   agent_install_project "$OLDPWD/.ai-suite" "$TEST_WS"
-  assert_contains ".roorules" "Auto-Evolution Directive"
+  assert_automatic_reflection .roorules
 )
 
 echo "Testing Codex adapter..."
 (
   source "$OLDPWD/.ai-suite/layer1-abstraction/agents/codex/adapter.sh"
   agent_install_project "$OLDPWD/.ai-suite" "$TEST_WS"
-  assert_contains "AGENTS.md" "Auto-Evolution Directive"
+  assert_automatic_reflection AGENTS.md
 )
 
 echo "Testing OpenCode adapter..."
 (
   source "$OLDPWD/.ai-suite/layer1-abstraction/agents/opencode/adapter.sh"
   agent_install_project "$OLDPWD/.ai-suite" "$TEST_WS"
-  assert_contains ".opencode/instructions.md" "Auto-Evolution Directive"
+  assert_automatic_reflection .opencode/instructions.md
 )
 
 echo "PASS: Auto-Evolution contracts validated."

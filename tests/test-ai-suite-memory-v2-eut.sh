@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-export AI_SUITE_DOMAIN=""
-export SUITE_DIR="$(pwd)/.ai-suite"
+MEMORY_V2_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MEMORY_V2_SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/ai-memory-v2.XXXXXX")
+trap 'rm -rf "$MEMORY_V2_SANDBOX"' EXIT
+export SUITE_DIR="$MEMORY_V2_ROOT/.ai-suite"
 export TEST_AGENT="test_memory_agent"
-export PROJECT_MEMORY_DIR="$(pwd)/.ai-memory"
-export GLOBAL_MEMORY_DIR="$HOME/.ai-suite/memory"
+export AI_MEMORY_PROJECT_DIR="$MEMORY_V2_SANDBOX/project"
+export AI_MEMORY_GLOBAL_DIR="$MEMORY_V2_SANDBOX/global"
 
-source .ai-suite/layer2-cognitive/memory/core.sh
-source .ai-suite/layer2-cognitive/memory/memory.sh
+# shellcheck disable=SC1091
+source "$SUITE_DIR/layer2-cognitive/memory/memory.sh"
 
 echo "Setting up test data..."
 ai_memory_clean "$TEST_AGENT"

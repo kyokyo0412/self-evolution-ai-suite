@@ -167,7 +167,7 @@ install_hook_in() {
     return 0
   fi
   PYTHONDONTWRITEBYTECODE=1 python3 "$SUITE_DIR/layer1-abstraction/runtime/hooks.py" \
-    install "$shell_kind" "$rc_file" "$SCRIPT_DIR/ai-suite"
+    install "$shell_kind" "$rc_file" "$SCRIPT_DIR/ai-suite" --agent "$AGENT"
 }
 
 if [[ "$INSTALL_HOOK" == "1" ]]; then

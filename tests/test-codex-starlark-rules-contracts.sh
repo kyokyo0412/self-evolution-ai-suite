@@ -39,15 +39,9 @@ else
   fail "AGENTS.md missing or does not have ai-suite block"
 fi
 
-# 2. Check AGENTS.md contains inlined rules & directives
-if grep -q "Agent General Directives" "$TEST_PROJ/AGENTS.md" && \
-   grep -q "Master Code Quality" "$TEST_PROJ/AGENTS.md" && \
-   grep -q "1E-Class Security Standards" "$TEST_PROJ/AGENTS.md" && \
-   grep -q "Production Safety Guardrails" "$TEST_PROJ/AGENTS.md"; then
-  pass "AGENTS.md contains all inlined directives and rules"
-else
-  fail "AGENTS.md missing one or more inlined directives/rules"
-fi
+# 2. Essential safety stays inline; specialist policies are installed and referenced.
+source "$(dirname "$SUITE_DIR")/tests/lib/policy-contracts.sh"
+assert_scoped_codex_policies "$TEST_PROJ"
 
 # 3. Check AGENTS.md is free of YAML frontmatter headers
 if grep -E -q '^(alwaysApply:|globs:)' "$TEST_PROJ/AGENTS.md"; then

@@ -119,8 +119,11 @@ def instruction_plan(root, relative, content, markers, previous, check=checked_p
         if not prefix.endswith(preamble):
             raise ValueError(f"user-edited managed instruction preamble: {path}")
         prefix = prefix[:-len(preamble)]
-    if span and previous.get("separator") and prefix.endswith(b"\n"):
-        prefix = prefix[:-len(previous["separator"].encode())]
+    if span and previous.get("separator"):
+        separator = previous["separator"].encode()
+        actual = b"\r\n" if prefix.endswith(b"\r\n") else b"\n"
+        if separator == actual:
+            prefix = prefix.removesuffix(separator)
     if content is None:
         return prefix + suffix, None
     newline = b"\r\n" if b"\r\n" in data else b"\n"

@@ -2,6 +2,8 @@
 set -euo pipefail
 
 echo "[TEST] Running Auto-Evolution EUT..."
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$PROJECT_ROOT/tests/lib/policy-contracts.sh"
 
 export TEST_WS=$(mktemp -d)
 export APP_WS=$(mktemp -d)
@@ -14,9 +16,8 @@ cp "$OLDPWD/ai-suite" ./
 ./ai-suite enable --agent all --scope project --project "$APP_WS"
 
 cd "$APP_WS"
-grep -q "Auto-Evolution Directive" .cursorrules || { echo "FAIL: cursorrules missing directive"; exit 1; }
-grep -q "Auto-Evolution Directive" CLAUDE.md || { echo "FAIL: CLAUDE.md missing directive"; exit 1; }
-grep -q "Auto-Evolution Directive" .roorules || { echo "FAIL: roorules missing directive"; exit 1; }
-grep -q "Auto-Evolution Directive" .opencode/instructions.md || { echo "FAIL: opencode instructions missing directive"; exit 1; }
+for instruction in .cursorrules CLAUDE.md .roorules AGENTS.md .opencode/instructions.md .continue/prompts/ai-suite.prompt; do
+  assert_automatic_reflection "$instruction"
+done
 
 echo "PASS: EUT Auto-Evolution validated."

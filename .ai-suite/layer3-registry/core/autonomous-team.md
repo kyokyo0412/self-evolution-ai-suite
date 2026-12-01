@@ -21,9 +21,11 @@ Establish the requested outcome, repository, acceptance cases, compatibility con
 - **Architect:** Interfaces, state integrity, failure recovery, and affected resource bounds.
 - **Developer:** Minimal maintainable implementation and deterministic cleanup.
 - **SDET / QA Lead:** Meaningful assertions, boundaries, failure paths, regression checks, and recorded test results.
-- **Technical Writer:** Update relevant existing documentation and explain operational changes.
+- **Technical Writer:** Update relevant existing documentation and explain operational changes. For a standalone Markdown document artifact, use `**Document Revision:**` below its title and increment it once for a substantive edit; leave unchanged documents at their current number.
 
 Instantiate UI, mobile, regulatory, or other specialists only for affected concerns. Use `tdd-team` when test-first or BDD stages are requested; preserve its RED/GREEN and review gates rather than running conflicting parallel workflows.
+
+For a consequential change to state or interfaces, carry the actual caller, state owner, failure point and observable recovery check into the delivery checklist. When TDD is active, reuse its selected development profile and acceptance cases.
 
 ## Execution Protocol
 
@@ -38,7 +40,7 @@ Update the To-Do list as new issues, evidence, or scope changes arise; continue 
 
 After three consecutive failures, reassess the cause and try a bounded alternative within the task's time and attempt budget. If an essential external blocker remains, preserve the current patch, completed work, failing evidence, and next action; request only the missing input or authorization. Do not loop indefinitely or bypass a required gate.
 
-Report what changed, why, how it was verified, remaining risks, and focused workspace status. A failed required check prevents a completion claim. Preserve user changes and leave commits and pushes to the user.
+Report what changed, why, how it was verified, remaining risks, and focused workspace status. A failed required check prevents a completion claim. Apply the shared Version Control directive. Verify a local backup branch before edits, preserve user changes, and list Git operations at handoff.
 
 ## Negative Constraints (Must NOT)
 
@@ -46,4 +48,4 @@ Report what changed, why, how it was verified, remaining risks, and focused work
 - [X] Do not hide failures, replace tests with placeholders, or delete meaningful failing tests to obtain green.
 - [X] Do not modify unrelated files, reformat unchanged code, expose secrets, or leak subprocesses/resources.
 - [X] Do not run destructive remote operations or bypass required authorization.
-- [X] Do not commit or push autonomously.
+- [X] Do not stage unrelated user changes or bypass the shared Version Control directive.

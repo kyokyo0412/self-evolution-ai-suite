@@ -88,15 +88,26 @@ suite_rsync_remote() {
   suite_remote_path "$2"
 }
 
-suite_sync_deployment() {
+suite_sync_deployment() (
   local host="$1" remote="$2" suite="$3" launcher="$4" method="${5:-rsync}"
   local target mkdir_cmd
+  local -a sources
+  sources=("$suite" "$launcher")
+  if [[ "${AI_SUITE_DRY_RUN:-0}" != 1 ]] &&
+     [[ -f "$suite/../tests/run-tests.py" || -f "$suite/../public-root/tests/run-tests.py" ]]; then
+    local work
+    work=$(mktemp -d "${TMPDIR:-/tmp}/suite-deploy-public.XXXXXX") || return 1
+    trap 'rm -rf -- "$work"' EXIT
+    python3 -B "$suite/layer1-abstraction/runtime/package.py" "$suite" \
+      --mirror-public "$work/public-root" || return 1
+    sources+=("$work/public-root")
+  fi
   target=$(suite_rsync_remote "$host" "$remote/") || return 1
   mkdir_cmd="mkdir -p -- $(suite_remote_path "$remote")" || return 1
   run suite_transport_exec ssh -o BatchMode=yes -o ConnectTimeout=15 "$host" "$mkdir_cmd" || return 1
   case "$method" in
-    rsync) run suite_transport_exec rsync -az "$suite" "$launcher" "$target" ;;
-    scp) run suite_transport_exec scp -r "$suite" "$launcher" "$target" ;;
+    rsync) run suite_transport_exec rsync -az "${sources[@]}" "$target" ;;
+    scp) run suite_transport_exec scp -r "${sources[@]}" "$target" ;;
     *) printf 'unsupported sync method: %s\n' "$method" >&2; return 1 ;;
   esac
-}
+)

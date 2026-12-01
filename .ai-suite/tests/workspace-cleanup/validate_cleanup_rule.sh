@@ -12,8 +12,8 @@ fi
 echo "Validating agent-directives.md for unused files cleanup rule..."
 
 # Check for "Unused Files" in the Workspace Cleanup section
-if ! grep -qiE "unused files.*clean up|clean up.*unused files" "$DIRECTIVE_FILE"; then
-  echo "RED: Missing directive to clean up unused files after the task is done."
+if ! grep -qiE "Workspace Cleanup" "$DIRECTIVE_FILE" || ! grep -qiE "temporary files" "$DIRECTIVE_FILE"; then
+  echo "RED: Missing explicit workspace cleanup and temporary-file scope."
   exit 1
 fi
 

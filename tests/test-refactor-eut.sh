@@ -247,11 +247,12 @@ else fail "T10a: cursor global install exited $global_exit"; fi
 if [[ -d "$SANDBOX/.cursor/skills" ]]; then pass "T10b: ~/.cursor/skills/ created"
 else fail "T10b: ~/.cursor/skills/ not created"; fi
 
-# At least one core skill mirrored
+# Installed inventory must match canonical discovery rather than a historical count.
 skill_count=$(find "$SANDBOX/.cursor/skills" -name 'SKILL.md' 2>/dev/null | wc -l | tr -d ' ')
-if [[ "$skill_count" -ge 7 ]]; then
-  pass "T10c: $skill_count skills mirrored (>=7 core+cursor)"
-else fail "T10c: only $skill_count skills mirrored (expected >=7)"; fi
+expected_skill_count=$(python3 -B "$AI_SUITE/layer1-abstraction/runtime/registry.py" list "$AI_SUITE" --agent cursor | wc -l | tr -d ' ')
+if [[ "$skill_count" -eq "$expected_skill_count" && "$skill_count" -gt 0 ]]; then
+  pass "T10c: all $expected_skill_count discovered skills mirrored"
+else fail "T10c: $skill_count skills mirrored; discovery expected $expected_skill_count"; fi
 
 
 rm -rf "$SANDBOX"
@@ -280,7 +281,7 @@ else fail "T12c: global CLAUDE.md missing skill section"; fi
 
 rm -rf "$SANDBOX"
 
-# -- T13: validate-suite.sh scans all three tiers -----------------------------
+# -- T13: canonical validation covers identities and declared resources -------
 echo ""
 echo "--- T13: validate-suite.sh multi-tier ---"
 val_out=$(bash "$AI_SUITE/layer4-evolutionary/validation/validate-suite.sh" 2>&1)
@@ -289,11 +290,32 @@ val_exit=$?
 if [[ "$val_exit" -eq 0 ]]; then pass "T13a: validator exits 0"
 else fail "T13a: validator failed"; fi
 
-pass_count=$(printf '%s' "$val_out" | grep -c "^  PASS" || true)
-expected_check_count=$(printf '%s' "$val_out" | grep -oE "[0-9]+ checks passed" | grep -oE "^[0-9]+" || echo "0")
-if [[ "$pass_count" -eq "$expected_check_count" && "$pass_count" -gt 0 ]]; then
-  pass "T13b: ${pass_count}/${expected_check_count} skill checks passed"
-else fail "T13b: expected $expected_check_count checks, got $pass_count"; fi
+if [[ "$val_exit" -eq 0 && "$val_out" == *"checks passed, 0 failed"* ]] &&
+  python3 -B -c '
+from pathlib import Path
+import sys
+suite = Path(sys.argv[1])
+sys.path.insert(0, str(suite / "layer1-abstraction/runtime"))
+from registry import discover
+records = discover(suite, "all")
+directories = [suite / relative for relative in (
+    "layer3-registry/core", "layer4-evolutionary/merging",
+    "layer2-cognitive/meta-compiler")]
+directories.extend((suite / "layer1-abstraction/agents").glob("*/skills"))
+directories.extend((suite / "layer3-registry/domains").glob("*/skills"))
+expected = {path.resolve() for directory in directories for path in directory.glob("*.md")}
+actual = {Path(record.path).resolve() for record in records}
+assert expected and actual == expected, ("canonical inventory mismatch", expected ^ actual)
+assert len({record.name for record in records}) == len(records), "duplicate capability identity"
+for record in records:
+    source = Path(record.path)
+    assert record.name == source.stem, source
+    for relative in (*record.references, *record.assets):
+        assert (source.parent / relative).exists(), (record.name, relative)
+print(f"Verified {len(records)} canonical identities and their declared resources")
+' "$AI_SUITE"; then
+  pass "T13b: canonical identities/resources and truthful validator success verified"
+else fail "T13b: incomplete canonical inventory, invalid resources or missing success evidence"; fi
 
 # -- T14: dry-run makes no changes --------------------------------------------
 echo ""

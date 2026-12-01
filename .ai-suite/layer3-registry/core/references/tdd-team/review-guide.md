@@ -1,4 +1,5 @@
 # Specialist review guide for TDD Team
+**Document Revision:** 1
 
 When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
 
@@ -8,6 +9,25 @@ The Domain Context Matrix records Domain Category & Standards Mapping, Domain Sp
 
 Examples: Telecom packet ordering, HealthTech patient access, FinTech concurrent checkout, IoT offline recovery, Automotive control timing, and Aerospace safety margins. Examples do not make those domains applicable. Produce a Domain Compliance & Regulatory Traceability Matrix only for actual obligations; tests alone never establish compliance.
 
+### Worked domain review: stock reservations
+
+Suppose a warehouse contract defines available stock as on-hand stock minus
+active reservations. The PM asks to reject orders that exceed availability.
+An inventory specialist points out that a count on the shelf includes goods
+already promised to other customers. With five on hand and three reserved,
+a request for two can succeed, while a request for three must fail and leave
+the existing reservations intact. These are separate examples starting from
+the same state.
+
+The architect and developer compare a check in the order screen with a check
+in the reservation operation also used by batch imports. The screen alone
+misses imports. The developer tests through the import entry point and the
+specialist checks both the response and resulting reservations. If concurrent
+orders are supported, challenge the design with two competing requests for
+the last units and verify the invariant at the point where stock is reserved.
+If the contract leaves expired reservations undefined, the PM resolves that
+case with the process owner before anyone encodes an expiry rule.
+
 ## Architecture and reliability
 
 - **Contract integrity**: Design by Contract may use preconditions (`requires`), postconditions (`ensures`), and state invariants (`invariant`), or existing types, schemas, validation, and tests. Do not introduce a formal framework without need.
@@ -15,6 +35,30 @@ Examples: Telecom packet ordering, HealthTech patient access, FinTech concurrent
 - **Concurrency and race safety**: Check ownership, cancellation, deadlocks, lock ordering, idempotency, retries, and atomicity. When relevant, test race conditions in inventory and preventing double-spend; distributed lock leases and idempotency tokens require expiry/replay tests.
 - **Robustness and failure isolation**: Bound blast radius; exercise backpressure, circuit breakers, Graceful Degradation, partial failures, rollback, and restart recovery.
 - **Adverse conditions**: Select BVA extrema (`min`, `min+1`, `max-1`, `max`, overflow, null, empty, malformed) and Equivalence Partitioning for meaningful boundaries. Use Fault Injection or domain chaos injection for relevant network partition simulation, malformed protocol frame injection, clock jitter, or dependency errors. Bound execution and isolate effects.
+
+### Worked example for a CLI output limit
+
+Suppose a request specifies that `items list --limit N` returns the first N items,
+including an empty result for zero. Existing CLI tests establish that omitting the
+option lists every item in its original order. Given three items A, B, C, write
+down the expected results before looking at the implementation.
+
+| Invocation | Expected items in order | What it checks |
+| --- | --- | --- |
+| `items list --limit 2` | A, B | The CLI passes the option to the code that selects items |
+| `items list --limit 0` | Empty | Zero is a supplied value |
+| `items list` | A, B, C | Existing callers keep the default behavior |
+
+Trace argument parsing, selection, and rendering. If selection already owns ordering
+and is shared by several output formats, apply the limit there. Truncating rendered
+lines would make the result depend on the formatter. Check that the parser forwards
+both zero and positive values and that the default preserves existing callers.
+
+A helper test can pass even if the CLI drops the argument. Run the examples through
+the CLI with a local fixture and assert the actual items in order. Omitting the
+forwarding argument should make the positive-limit test fail. At handoff, cite the
+test and its observed result for each row. Negative limits are unspecified in this
+example; consult the CLI contract before assigning them behavior.
 
 ## Principal Coding Engineer review
 
@@ -49,6 +93,49 @@ Load only for an affected interface. UX/UI Designer, Frontend/Mobile Architect, 
 - **AI interactions**: Streaming latency, cancellation, optimistic UI rollback, skeleton/fallback states, offline recovery, and human validation checkpoints when present.
 - **Domain ergonomics**: High-density financial data tables, telemetry gauges, or clinical patient cards only for the corresponding product.
 
+### Compose the screen with its real content
+
+Start with the screen where a bad layout would most impede the user's goal.
+
+1. Write the user's next decision in one sentence. Put the actual title, a long item, its supporting facts and the action label in reading order. For a Chinese interface use realistic Chinese strings, dates and names in the sketch. Pick an existing product screen or supplied reference and name the specific quality to carry over, such as its quiet list dividers or generous title margin.
+2. Choose a composition from the task. Comparing appointment times calls for aligned rows with a shared date column. Reading a story calls for a comfortable text measure and a deliberate lead image when a suitable image exists. Completing a work order calls for a clear sequence from identity to location to action. An existing screen generally needs only a local adjustment.
+3. Give the first element visual priority with size, weight, placement or image scale. Align related edges. Keep the space within each group smaller than the space between groups. Reserve the strongest action treatment for the next decision. Derive text, surface, accent and status colors from the theme, and accompany meaningful status colors with text. Remove a wrapper, badge or sentence if the user loses no information or action when it disappears.
+4. If there is no established theme, choose a small set of roles once for the first screen. For example, a compact operations screen can use a medium-weight heading, regular body text, quieter metadata, a single accent for its action, and gaps of 8 units inside groups and 16 or 24 between them. Use the platform's scalable text styles and spacing units. An exhibition page may instead use a generous display heading and editorial spacing. Scale these choices to the actual content and viewing distance.
+
+| When the rendered screen shows this | Try this edit and inspect again |
+|---|---|
+| Title, badges and three buttons all demand attention | Keep one prominent action for the current state. Move infrequent commands to a quieter control. Compare the first glance at both versions. |
+| Every field sits in a separate card | Group information read together on one surface. Align labels and values. Use spacing or a divider at a genuine change of subject. |
+| A wide layout becomes tiny on a phone | Stack in decision order, keep labels next to their values and wrap long text. Check the resulting scroll and action reachability at the narrow width. |
+| The result is tidy but generic | Highlight one piece of product content that matters, such as the lead exhibition or today's urgent job. Give that item deliberate scale or placement and reduce competing decoration. |
+
+### Exercise the platform that will ship
+
+Consider the same work queue on both platforms. On a compact handset, put the job name, urgency and arrival window in each row. Tapping a row opens detail, where the address sits directly above the action to start work. Back restores the queue's position. On a wide dispatch screen, an operator comparing several jobs may benefit from aligned time and location columns beside the selected job. Collapse to the list and detail sequence when columns start squeezing meaningful labels. Follow the user's task and available space when choosing either layout.
+
+- **Android APK.** In the project's existing Android or cross-platform UI toolkit, use theme typography and components, respect system bars and the on-screen keyboard, and give Back a predictable destination. Render the affected screen on an available emulator or device. Enlarge system text, open the keyboard where relevant, and attempt the main action. Check labels wrap, touch areas stay distinct and progress or error feedback survives the relevant navigation or recreation. A browser drawing of a handset illustrates composition only.
+- **Web.** Start at the narrowest supported width, then expand until a second column earns its space. A list and detail pane can share a wide screen and become consecutive views on a phone. Check long content, actual overflow, zoom, tab order, visible focus and retry after a failed submission. On a wide editorial page bound the reading column while allowing imagery or the title to occupy more space.
+- **When visual access is limited.** Capture the actual screen with available project tooling. If the agent cannot view the image, use measured bounds, scroll extent, focus and accessibility checks where available. Report those results and leave subjective visual review open. Do not assign a beauty score from a passing layout test.
+
+### Worked interaction review: editing a delivery address
+
+Suppose a customer can edit an address, save it, and return to the order.
+Sketch the form with a realistic long address at the narrowest supported width.
+Group related fields, keep labels visible, and give Save one clear place in
+the action order. Use the product's existing form and error patterns.
+
+| Starting state and action | Expected feedback | What the user can do next |
+| --- | --- | --- |
+| Submit valid changes | Show progress while the save is pending | Wait without accidentally sending a duplicate |
+| Save fails because the postal code is invalid | Keep the entered address and identify the field and correction in text | Reach the field by keyboard, correct it, and retry |
+| Retry succeeds | Show the updated address on the order and announce success | Continue from the order using the expected focus position |
+
+A component test that checks only for an error message can pass even if the
+form clears the address on rejection. In the interaction test, force that
+failure, check the other field values, correct the postal code, and complete
+the retry. During rendered review, use the long address to check for clipped
+labels and obscured actions. Record the tested viewport and input method.
+
 ## Safety-critical profile
 
 Apply 1E-Class Security Standards only when required. Establish deterministic execution time enforcement, bounded buffer allocations, resource lifetimes, payload bounds, safe failure states, and the target allocation policy. MC/DC and traceability need measured artifacts and qualified scope; simulated roles and ordinary tests do not provide certification.
@@ -56,3 +143,14 @@ Apply 1E-Class Security Standards only when required. Establish deterministic ex
 ## Developer setup and runbook
 
 For changed setup/operations, document prerequisites, supported versions, configuration and secrets, commands, expected outputs, cleanup, troubleshooting, and rollback. Verify examples in a disposable environment. Credential rotation, irreversible operations, and external publication require actual user authorization.
+
+## Atomic import example
+
+Suppose a product lets an operator append a batch of labels. Its documented contract rejects the whole batch if any label is invalid. Start each example with label A already saved. In this fixture `?` is invalid.
+
+| Batch submitted | Public result | Labels after reopening |
+|---|---|---|
+| `B,C` | accepted | `A,B,C` |
+| `B,?` | rejected | `A` |
+
+Work the second row first. Submit the mixed batch using the public import command, check its rejection and reopen the store. If B survived, the error reached the caller but the first write escaped. Follow that write to the storage owner and use the repository's existing atomic batch operation or transaction if it supports the required scope. Rerun the mixed batch from a clean starting state. Then run the first row to catch a repair that rejects every import or replaces earlier data. If only a mocked writer was exercised, report persistent storage as unverified and run the check with the repository's disposable store when available.

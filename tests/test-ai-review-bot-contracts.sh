@@ -84,7 +84,7 @@ if [[ -f "$SKILL_FILE" ]]; then
   # ---------------------------------------------------------------------------
   # 2. Review Personas & Anti-False-Positive Invariants
   # ---------------------------------------------------------------------------
-  PERSONAS=("Senior Engineer" "Commit Message Reviewer" "GitHub Workflow Reviewer" "Accessibility Reviewer" "CL & File Summarizer")
+  PERSONAS=("Senior Engineer" "Commit Message Reviewer" "GitHub Workflow Reviewer" "Accessibility Reviewer" "CL Summarizer")
   for persona in "${PERSONAS[@]}"; do
     if grep -q "$persona" "$SKILL_FILE"; then
       pass "Persona defined: $persona"
@@ -94,7 +94,7 @@ if [[ -f "$SKILL_FILE" ]]; then
   done
 
   # Diff direction awareness
-  if grep -qi "diff direction awareness" "$SKILL_FILE" || grep -qi "removed lines" "$SKILL_FILE"; then
+  if grep -qi "Diff Direction" "$SKILL_FILE" || grep -qi "removed lines" "$SKILL_FILE"; then
     pass "Diff direction awareness enforced (no comments on removed lines)"
   else
     fail "Diff direction awareness missing"

@@ -9,7 +9,7 @@
    - Zero space/tab-only empty lines: strip trailing whitespace from blank lines.
    - Selective formatting: format only new or modified lines; never reformat untouched lines.
 6. **Anti-Hardcoding & Testing**:
-   - Dynamically compute test assertions on corpus counts; never hardcode static integer counts.
+   - Derive expected counts for a changing corpus from an independent source. Use fixed expectations for specified limits and fixtures with a known result.
    - Comprehensive boundary value analysis and negative path testing.
 7. **Risk-Based Pre-Review Checks**:
    - Normalize case for DNS names and hostnames where comparison follows a case-insensitive protocol; preserve case-sensitive identifiers and original display values.
@@ -21,7 +21,7 @@
 ## Negative Constraints (Must NOT)
 - [X] **Do not write monolithic functions**: Never exceed 50 lines or high cyclomatic complexity.
 - [X] **Do not swallow errors silently**: Always handle, log, or propagate errors.
-- [X] **Do not hardcode corpus counts**: Always compute entity counts dynamically.
+- [X] **Do not hardcode corpus counts**: Compute the expected count independently when the corpus can grow.
 - [X] **Do not leave unclosed resources**: Guarantee deterministic deallocation of handles and child processes.
 - [X] **Do not leave space/tab-only empty lines**: Zero trailing whitespace on blank lines to prevent gitreview red flags.
 - [X] **Do not reformat untouched code**: Limit formatting strictly to changed lines.

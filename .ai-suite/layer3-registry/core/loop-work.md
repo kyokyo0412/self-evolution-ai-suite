@@ -39,4 +39,4 @@ Count an iteration only after the selected workflow's required work and checks a
 - [X] Do not alter the goal, split the target into sub-parts, or rotate review dimensions across iterations.
 - [X] Do not invent unavailable tools, background continuation, approvals, or iteration results.
 - [X] Do not substitute an inner skill Phase 5 report as the final complete multi-iteration summary.
-- [X] Do not impose Cursor's interactive workflow on another agent or override session safety and no-commit rules.
+- [X] Do not impose Cursor's interactive workflow on another agent or override session safety and shared Version Control rules.

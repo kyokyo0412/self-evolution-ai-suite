@@ -27,6 +27,8 @@ Ground claims in verified codebase facts: cite existing files, symbols, and line
 - **Phase 3 -- Guides:** Write `docs/guides/USER_GUIDE.md`, `TEST_GUIDE.md`, and `DEVELOPMENT_GUIDE.md`. Generate `mkdocs.yml` with real relative paths when a browsable suite is requested; preserve an existing site configuration and merge deliberately.
 - **Phase 4 -- Verification:** Compare inventory entries with actual artifact links; check cited source paths/symbols, Markdown links, and navigation. Run the project's documentation build or diagram validator when available; disclose unavailable tooling. File size, filename counts, and keyword presence do not prove documentation quality.
 
+For every generated or updated Markdown document in the suite, include a visible `**Document Revision:**` line below its title. Start at 1, increment once for a substantive change to that document, and keep the number for an unchanged rerun. Track each file independently under the shared document revision directive; do not use the repository revision as its document number.
+
 ## Output and recovery
 
 Execute all documentation phases autonomously within the authorized scope; avoid routine "continue" prompts. For large repositories, prioritize system boundaries and critical paths while maintaining a coverage ledger of completed, excluded, and unresolved components. Checkpoint remaining work if a resource limit or external blocker prevents completion. Report the actual covered scope, artifacts, verification commands/results, UNKNOWN claims, and remaining work; do not disguise partial coverage as exhaustive completion.

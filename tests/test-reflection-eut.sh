@@ -63,7 +63,7 @@ check_contains "E2b Instruction Completeness (or Gaps) listed" \
 check_contains "E2c Safety Guard Gaps listed" \
   "Safety Guard"
 check_contains "E2d Tool-Use Efficiency listed" \
-  "Tool.Use Efficiency|Tool.*Efficiency"
+  "Tool.[Uu]se Efficiency|Tool.*Efficiency"
 check_contains "E2e Output Quality listed" \
   "Output Quality"
 check_contains "E2f severity Critical defined" \
@@ -90,16 +90,16 @@ check_contains "E3d gate result must be stated" \
   "[Gg]ate result"
 check_contains "E3e tier invariants: core must not have agent content" \
   "[Cc]ore.*not.*agent|[Cc]ore.*no.*Cursor"
-check_contains "E3f cursor agent in layer1-abstraction/agents/cursor/" \
-  "layer1-abstraction/agents/cursor"
+check_contains "E3f generic agent tier path" \
+  "layer1-abstraction/agents/<agent-name>"
 
 echo ""
 echo "=== E4: Evolution Report Specification ==="
 
 check_contains "E4a layer4-evolutionary/reflection/evolutions/REFLECTION path" \
   "layer4-evolutionary/reflection/evolutions/REFLECTION"
-check_contains "E4b date command for timestamp" \
-  "date.*%Y%m%dT|date.*%Y%m%d"
+check_contains "E4b timestamp naming contract" \
+  "ISO-timestamp|date.*%Y%m%d"
 check_contains "E4c Task Summary section name" \
   "Task Summary"
 check_contains "E4d Improvement Target section" \
@@ -222,7 +222,8 @@ mkdir -p "$LOCAL_SIM/layer3-registry/core"
 mkdir -p "$LOCAL_SIM/meta"
 
 # Simulate rsync by directly copying (test infrastructure only)
-rsync -a "$REMOTE_SIM/" "$SANDBOX/rsync-result/"
+mkdir -p "$SANDBOX/rsync-result"
+cp -R "$REMOTE_SIM/." "$SANDBOX/rsync-result/"
 find "$SANDBOX/rsync-result" -type f | sort > "$SANDBOX/rsync-files.txt"
 
 if grep -q "evolutions/REFLECTION" "$SANDBOX/rsync-files.txt"; then
@@ -247,8 +248,8 @@ check_contains "E7d Why it improves"    "Why it improves"
 check_contains "E7e Friction prevented" "Friction it would have prevented"
 check_contains "E7f Evolution report"   "[Ee]volution report:"
 check_contains "E7g git diff command"   "git diff"
-check_contains "E7h git add command"    "git add"
-check_contains "E7i git commit command" "git commit"
+check_contains "E7h review status command" "git status"
+check_contains "E7i manual review boundary" "manual review"
 check_contains "E7j no auto-commit"     "NOT auto-commit|NOT.*auto.commit|will NOT auto-commit"
 
 echo ""
@@ -262,12 +263,12 @@ check_not_contains "E8c no Cursor-IDE-specific API in protocol body" \
 echo ""
 echo "=== E9: Tier Separation Guidance ==="
 
-check_contains "E9a core/ tier path mentioned" "\.ai-suite/core/"
+check_contains "E9a core/ tier path mentioned" "\.ai-suite/layer3-registry/core/"
 check_contains "E9b agents/ tier path mentioned" "\.ai-suite/layer1-abstraction/agents/"
 check_contains "E9c domains/ tier path mentioned" "\.ai-suite/layer3-registry/domains/"
 check_contains "E9d core must not have domain names" \
-  "[Cc]ore.*Custom|[Cc]ore.*Custom|domain.*names" || true
-check_contains "E9e cursor agent skills are in layer1-abstraction/agents/cursor" "layer1-abstraction/agents/cursor"
+  "[Cc]ore.*domain names"
+check_contains "E9e generic agent skill routing" "layer1-abstraction/agents/<agent-name>"
 
 echo ""
 echo "=== E10: Backward-Compatible Triggers ==="

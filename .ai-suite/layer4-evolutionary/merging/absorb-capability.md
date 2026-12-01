@@ -24,6 +24,8 @@ An installed agent uses its selected configuration only within the authorized sc
 4. **Verification & Cleanup:** Run `validate-suite.sh`, review the diff and tests, and apply only validated changes. Retain unresolved incoming data; clean disposable staging only after resolution. Report absorbed capabilities and leave changes uncommitted.
 5. **Handover:** Report source/target scope, accepted/skipped/conflicting capabilities, reference/dependency checks, actual validation results, and retained staging/recovery paths. Absorption stages source changes; it does not authorize deployment, global reinstallation, or remote writes.
 
+Before editing a repository checkout, create and verify a local backup branch under the shared Version Control directive.
+
 ## Negative Constraints (Must NOT)
 - [X] Do not break the existing evolutionary loop (`ai-suite evolve`).
 - [X] Do not auto-commit changes to git repository.

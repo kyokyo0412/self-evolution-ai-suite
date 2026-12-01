@@ -18,6 +18,7 @@ cd "$PROJECT_ROOT"
 
 # Sandbox roots.
 SANDBOX="$(mktemp -d "${TMPDIR:-/tmp}/ai-suite-test.XXXXXX")"
+trap 'rm -rf "$SANDBOX"' EXIT
 FAKE_HOME="$SANDBOX/home"
 FAKE_PROJECT="$SANDBOX/project"
 mkdir -p "$FAKE_HOME" "$FAKE_PROJECT"
@@ -87,7 +88,7 @@ assert_exit_nonzero() {
 # Test 0 -- _portable.sh helpers in isolation
 # ============================================================================
 section "test 0: portable helpers"
-(
+test_portable_helpers() {
   # shellcheck disable=SC1091
   source "$PROJECT_ROOT/.ai-suite/layer1-abstraction/_portable.sh"
 
@@ -126,7 +127,8 @@ section "test 0: portable helpers"
     || fail "ensure_trailing_newline corrupted empty file"
 
   rm -f "$tmp"
-)
+}
+test_portable_helpers
 
 # ============================================================================
 # Test 1 -- validate-suite.sh against shipped skills
@@ -226,11 +228,11 @@ assert_file        "$FAKE_PROJECT/.cursor/rules/cursor-suite-agent-directives.md
 assert_file_contains "$FAKE_PROJECT/.cursor/rules/cursor-suite-agent-directives.mdc" \
                    "alwaysApply: true"                                                       "enable: directives .mdc has alwaysApply:true"
 assert_file_contains "$FAKE_PROJECT/.cursor/rules/cursor-suite-agent-directives.mdc" \
-                   "Leave \`git commit\` to the user"                                          "enable: directives .mdc has git commit rule"
+                   "create and verify a local backup branch"                    "enable: directives .mdc has git commit rule"
 assert_file_contains "$FAKE_PROJECT/.cursor/rules/cursor-suite-agent-directives.mdc" \
-                   "Provide a summary"                                                       "enable: directives .mdc has summary rule"
+                   "Execution Summary"                                                       "enable: directives .mdc has summary rule"
 assert_file_contains "$FAKE_PROJECT/.cursor/rules/cursor-suite-agent-directives.mdc" \
-                   "Actual Verification Required"                                            "enable: directives .mdc has verification rule"
+                   "Verification Required"                                                   "enable: directives .mdc has verification rule"
 
 HOME="$FAKE_HOME" bash "$PROJECT_ROOT/ai-suite" disable --scope project --project "$FAKE_PROJECT" >/dev/null
 assert_file_not_contains "$FAKE_PROJECT/.cursorrules" "# >>>>> cursor-ai-suite >>>>>" \
@@ -336,12 +338,13 @@ assert_dir         "$FAKE_HOME/.cursor/skills"                                  
 assert_file        "$FAKE_HOME/.cursor/rules/cursor-suite-production-safety.mdc"        "global: safety rule deployed to ~/.cursor/rules"
 assert_file        "$FAKE_HOME/.cursor/rules/cursor-suite-agent-directives.mdc"         "global: directives rule deployed to ~/.cursor/rules"
 # Count: dynamically derived from source dirs so adding any skill never breaks this test
-EXPECTED_SKILL_COUNT="$(find "$PROJECT_ROOT/.ai-suite/layer3-registry/core" \
+EXPECTED_SKILL_COUNT="$(shopt -s nullglob
+  find "$PROJECT_ROOT/.ai-suite/layer3-registry/core" \
     "$PROJECT_ROOT/.ai-suite/layer4-evolutionary/merging" \
     "$PROJECT_ROOT/.ai-suite/layer2-cognitive/meta-compiler" \
     "$PROJECT_ROOT/.ai-suite/layer1-abstraction/agents/cursor/skills" \
     "$PROJECT_ROOT/.ai-suite/layer3-registry/domains"/*/skills \
-    -maxdepth 1 -name '*.md' -type f 2>/dev/null | wc -l | tr -d ' ')"
+    -maxdepth 1 -name '*.md' -type f | wc -l | tr -d ' ')"
 skill_count="$(find "$FAKE_HOME/.cursor/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')"
 assert_eq "$skill_count" "$EXPECTED_SKILL_COUNT" "global: $EXPECTED_SKILL_COUNT skill mirrors present"
 
@@ -477,7 +480,7 @@ HOME="$FAKE_HOME" \
   RECORDER_LOG="$RECORDER_LOG" \
   bash "$PROJECT_ROOT/ai-suite" enable --scope remote --host nobody@example.invalid >/dev/null 2>&1
 
-if grep -Fq '$HOME/.ai-suite' "$RECORDER_LOG"; then
+if grep -Fq '"$HOME"/' "$RECORDER_LOG"; then
   pass "remote ssh argv contains literal \$HOME (no local expansion)"
 else
   fail "remote ssh argv MISSING literal \$HOME -- local expansion regression. log: $(cat "$RECORDER_LOG")"

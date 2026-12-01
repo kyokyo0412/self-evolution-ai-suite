@@ -1,25 +1,20 @@
 #!/usr/bin/env bash
-set -e
-
-echo "Running legacy cleanup test..."
-
-# Create a fake legacy opencode config file
-cat <<EOF > .opencode.md
-Some user content
-<!-- ai-suite:start -->
-Legacy config
-<!-- ai-suite:end -->
-More user content
-EOF
-
-# Run uninstall project for opencode
-bash ai-suite disable --scope project --agent opencode > /dev/null
-
-if grep -q "<!-- ai-suite:start -->" .opencode.md 2>/dev/null; then
-  echo "TEST FAILED: Legacy ai-suite block was not cleaned up from .opencode.md"
-  rm -f .opencode.md
-  exit 1
-fi
-
-echo "TEST PASSED: Legacy block was successfully cleaned up."
-rm -f .opencode.md
+# Unknown legacy blocks require explicit migration; current owned files still uninstall.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/legacy-cleanup.XXXXXX")
+trap 'rm -rf "$SANDBOX"' EXIT
+mkdir -p "$SANDBOX/home" "$SANDBOX/project/.opencode/skills/custom"
+PROJECT="$SANDBOX/project"
+printf 'user custom skill' > "$PROJECT/.opencode/skills/custom/SKILL.md"
+printf 'Some user content\n<!-- ai-suite:start -->\nLegacy config\n<!-- ai-suite:end -->\nMore user content' > "$PROJECT/.opencode.md"
+cp "$PROJECT/.opencode.md" "$SANDBOX/legacy-original"
+HOME="$SANDBOX/home" AI_MEMORY_PROJECT_DIR="$PROJECT/.ai-memory" \
+  AI_MEMORY_GLOBAL_DIR="$SANDBOX/home/.ai-suite/memory" \
+  bash "$ROOT/ai-suite" enable --scope project --project "$PROJECT" --agent opencode >/dev/null
+HOME="$SANDBOX/home" bash "$ROOT/ai-suite" disable --scope project --project "$PROJECT" --agent opencode > "$SANDBOX/result" 2>&1
+cmp -s "$PROJECT/.opencode.md" "$SANDBOX/legacy-original"
+[[ "$(cat "$PROJECT/.opencode/skills/custom/SKILL.md")" == 'user custom skill' ]]
+[[ ! -e "$PROJECT/.opencode/instructions.md" ]]
+grep -Fq 'retaining unowned legacy instructions' "$SANDBOX/result"
+printf 'PASS: current owned artifacts removed; unknown legacy instructions and custom skills preserved.\n'

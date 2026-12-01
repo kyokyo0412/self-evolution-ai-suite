@@ -59,14 +59,9 @@ else
   fail ".codex/rules contains $MD_IN_RULES markdown files"
 fi
 
-# Test 5: Verify all critical directive and safety content exists in AGENTS.md
-for topic in "Agent General Directives" "Master Code Quality" "1E-Class Security Standards" "Production Safety Guardrails"; do
-  if grep -q "$topic" "$TEST_PROJ/AGENTS.md"; then
-    pass "AGENTS.md correctly mapped: $topic"
-  else
-    fail "AGENTS.md missing topic: $topic"
-  fi
-done
+# Test 5: Essential boundaries stay inline; specialist bodies resolve on demand.
+source "$SUITE_ROOT/tests/lib/policy-contracts.sh"
+assert_scoped_codex_policies "$TEST_PROJ"
 
 printf '\nRule Mapping Contract Tests Summary: %d passed, %d failed\n' "$PASS" "$FAIL"
 if [[ "$FAIL" -gt 0 ]]; then

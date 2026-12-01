@@ -36,6 +36,7 @@ Include only the detail needed by the task:
 - **Context:** Relevant paths, existing behavior, verified dependencies, and unresolved facts.
 - **Objective:** Concrete outcome, scope, exclusions, and compatibility expectations.
 - **Plan:** Ordered increments, applicable skill handoffs, ownership, and recovery/checkpoint conditions.
+- For a consequential change to state or interfaces, identify the real caller, the component that owns the result, the failure point, and the observation that would show recovery. Carry these into the selected development workflow's acceptance cases.
 - **Constraints:** Applicable language formatting (`gofmt`, `clang-format`), selective modified-line formatting and clean blank lines for gitreview; deterministic resource cleanup (`defer`, context managers, `trap`), explicit errors and error wrapping at boundaries, and dynamically computed test counts when relevant.
 - **Validation:** Observable acceptance cases, baseline failures, relevant quality checks and available linter checks, commands or supported verification methods, and unavailable checks.
 - **Output:** Requested artifacts, change summary, evidence, unresolved risks, and manual delivery boundaries.
@@ -45,6 +46,7 @@ Include evidence-backed vulnerabilities only when relevant. Never invent APIs, t
 ## Step 3: Presentation and handoff
 
 For Draft prompt mode, return a self-contained prompt between `---START EXECUTABLE PROMPT---` and `---END EXECUTABLE PROMPT---`, or write the explicitly requested prompt file. Clearly retain unknowns and the final implementer's validation responsibilities.
+If the requested prompt file is a standalone Markdown document, include `**Document Revision:**` below its title; start at 1 and increment once for a substantive edit, leaving an unchanged document's number intact.
 
 For Inline analysis mode, record the brief in the task's existing plan or a concise progress update, then resume the authorized workflow. Do not replace delivery with an unsolicited prompt artifact.
 

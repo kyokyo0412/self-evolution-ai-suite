@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two screen compositions · TDD Team</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; background: #eeefeb; color: #212723; font: 1rem/1.5 system-ui, sans-serif }
+  main { max-width: 84rem; margin: auto; padding: clamp(1rem, 4vw, 4rem) }
+  h1 { margin: 0 0 1.75rem; font-size: clamp(1.4rem, 3vw, 2rem); letter-spacing: -.035em }
+  .pair { display: grid; grid-template-columns: minmax(16rem, 1fr) minmax(0, 2fr); gap: clamp(1rem, 3vw, 3rem); align-items: start }
+  figure { min-width: 0; margin: 0 }
+  figcaption { margin-bottom: .6rem; color: #49514a; font-size: .875rem }
+  h2, h3, p { margin: 0 }
+  .order { background: #fff; border: 1px solid #c7cfc8; border-radius: 1rem; overflow: hidden; color: #122f2c }
+  .order-header { display: flex; gap: .75rem; align-items: center; background: #153e37; color: white; padding: 1rem 1.25rem; font-weight: 600 }
+  .order-header span:first-child { font-size: 1.35rem }
+  .order-content { padding: 1.5rem 1.25rem }
+  .order-meta { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap }
+  .priority { color: #743013; background: #fff1dd; border-inline-start: .2rem solid #a4441c; padding: .15rem .4rem; font-weight: 650 }
+  .job-id { font: .85rem ui-monospace, monospace; color: #52645e }
+  .order h2 { font-size: 1.9rem; line-height: 1.12; letter-spacing: -.035em; margin: .85rem 0 1.3rem }
+  dl { margin: 0 }
+  dl div { padding: .75rem 0; border-top: 1px solid #d9dfda }
+  dt { color: #53645e; font-size: .875rem }
+  dd { margin: .15rem 0 0; font-weight: 550 }
+  .action { display: block; margin-top: 1rem; padding: .85rem 1rem; text-align: center; font-weight: 650; border-radius: .65rem; background: #185749; color: white }
+  .programme { padding: clamp(1rem, 3vw, 2.5rem); background: #fbf8f0; border: 1px solid #d2cdbf; color: #302c27 }
+  .mast { display: flex; flex-wrap: wrap; gap: .3rem 1rem; justify-content: space-between; align-items: baseline; border-bottom: 2px solid; padding-bottom: .65rem }
+  .mast strong { font: bold 1.2rem Georgia, serif }
+  .mast span, .when { font-size: .875rem; font-variant-numeric: tabular-nums }
+  .lead { margin: 1.8rem 0; border-left: .3rem solid #9c462a; padding-left: 1rem }
+  .when { color: #7e391f; font-weight: 600 }
+  .lead h2 { max-width: 12ch; margin: .4rem 0 .55rem; font: normal clamp(2.5rem, 5vw, 5.1rem)/.99 Georgia, serif; letter-spacing: -.055em }
+  .lead p:last-child { max-width: 43ch; color: #554e44 }
+  .programme h3 { margin: 1.5rem 0 .45rem; font: 600 1rem system-ui, sans-serif }
+  .show { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; align-items: baseline; gap: .25rem .75rem; padding: .7rem 0; border-top: 1px solid #c5beae }
+  .show b { font: normal 1.3rem/1.25 Georgia, serif }
+  .venue { color: #655e52; font-size: .875rem }
+  @media (max-width: 52rem) {
+    .pair { grid-template-columns: 1fr }
+    .order { max-width: 24rem }
+  }
+  @media (max-width: 35rem) {
+    .show { grid-template-columns: 4rem minmax(0, 1fr) }
+    .venue { grid-column: 2 }
+  }
+</style>
+<main>
+  <h1>Two screen compositions</h1>
+  <div class="pair">
+    <figure>
+      <figcaption>Android · Work order detail</figcaption>
+      <section class="order" aria-label="Work order example">
+        <div class="order-header"><span aria-hidden="true">←</span> Work orders</div>
+        <div class="order-content">
+          <div class="order-meta"><span class="priority">High priority</span><span class="job-id">WO 2184</span></div>
+          <h2>Restore lobby lighting</h2>
+          <dl>
+            <div><dt>Site</dt><dd>18 Rowan Street<br>West entrance, Level 1</dd></div>
+            <div><dt>Service window</dt><dd>Today, 09:00–11:00</dd></div>
+            <div><dt>Access</dt><dd>Collect the key at reception.</dd></div>
+          </dl>
+          <span class="action">Start work order</span>
+        </div>
+      </section>
+    </figure>
+    <figure>
+      <figcaption>Web · Exhibition programme</figcaption>
+      <section class="programme" aria-label="Exhibition programme example">
+        <header class="mast"><strong>Northbank Gallery</strong><span>Spring programme</span></header>
+        <div class="lead">
+          <p class="when">12 March – 28 June</p>
+          <h2>The Shape of Sound</h2>
+          <p>Listening rooms and kinetic sculptures in the Main Hall.</p>
+        </div>
+        <h3>Opening next</h3>
+        <div class="show"><span class="when">18 April</span><b>Paper Cities</b><span class="venue">Studio 2</span></div>
+        <div class="show"><span class="when">24 May</span><b>A Field of Blue</b><span class="venue">East Wing</span></div>
+      </section>
+    </figure>
+  </div>
+</main>
+</html>

@@ -24,8 +24,8 @@ fail() {
 echo "=== [SDET Contract Gate] Validating Prompt Compiler & Template Quality Contracts ==="
 
 # 1. prompt-compiler.md mandates deterministic resource lifecycles and language robustness in generated prompts
-if grep -qiE "resource (lifecycle|cleanup)|defer" "$PROMPT_COMPILER" && \
-   grep -qiE "bare except|quoted shell" "$PROMPT_COMPILER" && \
+if grep -qiE "resource (lifecycle|cleanup|management)|defer" "$PROMPT_COMPILER" && \
+   grep -qiE "error wrapping|boundary validation|explicit errors" "$PROMPT_COMPILER" && \
    grep -qiE "(dynamically computed|anti-hardcoding)" "$PROMPT_COMPILER"; then
   pass "prompt-compiler.md embeds resource lifecycles, language robustness, and anti-hardcoding in prompt generation"
 else
@@ -33,9 +33,10 @@ else
 fi
 
 # 2. prompt-request-brief.md provides guidance for resource lifecycles and anti-hardcoding
-if grep -qiE "resource lifecycle" "$PROMPT_BRIEF" && \
-   grep -qiE "dynamically" "$PROMPT_BRIEF"; then
-  pass "prompt-request-brief.md includes resource lifecycles and dynamic assertion constraints"
+if grep -qiE "Specific Rules|Applicable rules" "$PROMPT_BRIEF" && \
+   grep -qiE "Memory safety|resource cleanup" "$PROMPT_BRIEF" && \
+   grep -qiE "(concrete tests|observable.*cases)" "$PROMPT_BRIEF"; then
+  pass "prompt-request-brief.md supplies scoped safety constraints and concrete validation inputs"
 else
   fail "prompt-request-brief.md missing resource lifecycle or dynamic assertion guidance"
 fi

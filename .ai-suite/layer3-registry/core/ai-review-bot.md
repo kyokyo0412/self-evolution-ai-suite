@@ -14,7 +14,7 @@ triggers:
 
 ## Inputs and authority
 
-Resolve the requested repository, diff or revision, and review question first. The user's selected target takes precedence over a default diff. Review is read-only: do not modify source, the index, commits, or remote reviews. Run fault experiments only in disposable fixtures. Use `ai-review-fix` or the applicable delivery workflow when fixes are explicitly requested.
+Resolve the requested repository, diff or revision, and review question first. The user's selected target takes precedence over a default diff. Review is read-only: do not modify source, the index, commits, or remote reviews. Use locally available refs or supplied diffs unless an explicit force request names the remote read and target. Run fault experiments only in disposable fixtures. Use `ai-review-fix` or the applicable delivery workflow when fixes are explicitly requested.
 
 ## Review Workflow
 

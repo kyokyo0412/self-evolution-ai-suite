@@ -1,0 +1,27 @@
+# AI agent settings used for developing the ai-suite
+/.cursor/
+/.continue/
+/.claude/
+/.cursorrules
+/CLAUDE.md
+/.opencode/
+/.roo/
+/.roorules
+/.ai-memory/
+
+# Python bytecode & cache
+__pycache__/
+*.pyc
+
+# Temporary coverage artifacts
+.coverage_trace.log
+.cov_init.sh
+.coverage_summary.txt
+
+# Temporary build & execution files
+.cursor_build.log
+.cursor_build.pid
+*.bak
+*.tmp
+patch.sh*
+/ai-suite-package.tar.gz

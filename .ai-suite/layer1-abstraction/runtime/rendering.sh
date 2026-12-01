@@ -22,8 +22,12 @@ Select skills by their documented invocation conditions and load detailed workfl
 For complex authorized tasks use prompt-compiler Inline analysis mode and continue the task.
 For a reusable prompt request use Draft prompt mode and return the requested prompt artifact.
 Current user instructions and applicable host
-policies take precedence over suite defaults. Never commit or push autonomously, including when a
-skill requests local commits. Report plans, decisions, evidence and results concisely.
+policies take precedence over suite defaults. Follow the Version Control directive below.
+Before branch work, create and verify a local backup branch at the starting HEAD.
+Within task and host policy, the agent may commit to the current working branch after backup.
+Destructive Git operations and remote Git access require an explicit force request naming the action and target.
+List all Git operations and results, including the backup ref and starting and resulting HEAD.
+
 
 ### Reflection Protocol
 When the user says \`Run Reflection\`, follow $target/meta/reflection-protocol.md.

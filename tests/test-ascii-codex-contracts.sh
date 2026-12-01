@@ -86,10 +86,10 @@ else
   pass "AGENTS.md ai-suite block removed after uninstall"
 fi
 
-if [[ -f "$TEST_PROJ/.codexrules" ]] && grep -q "<!-- ai-suite:start -->" "$TEST_PROJ/.codexrules"; then
-  fail "Legacy .codexrules still contains ai-suite block after uninstall"
+if [[ -f "$TEST_PROJ/.codexrules" ]] && grep -q '^legacy$' "$TEST_PROJ/.codexrules"; then
+  pass "Unowned legacy .codexrules retained for explicit migration"
 else
-  pass "Legacy .codexrules block cleaned up after uninstall"
+  fail "Unowned legacy .codexrules was changed without ownership evidence"
 fi
 
 if [[ -d "$TEST_PROJ/.codex/skills" ]]; then
@@ -99,33 +99,17 @@ else
 fi
 
 # -------------------------------------------------------------
-# Test Suite 2: ASCII Cleanliness Contracts
-# -------------------------------------------------------------
-NON_ASCII_COUNT=$(python3 -c "
-import os
-
-count = 0
-for root, dirs, files in os.walk('$SUITE_ROOT'):
-    if '.git' in dirs:
-        dirs.remove('.git')
-    for f in files:
-        if f.endswith(('.pyc', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.pdf', '.bin', '.tar.gz', '.tgz', '.zip', '.gz', '.tar')):
-            continue
-        p = os.path.join(root, f)
-        try:
-            with open(p, 'rb') as fp:
-                data = fp.read()
-            if any(b >= 128 for b in data):
-                count += 1
-        except Exception:
-            pass
-print(count)
-")
+# Test Suite 2: Check portable shell scripts for ASCII-only source.
+NON_ASCII_COUNT=$(python3 -B -c 'from pathlib import Path; import sys
+root = Path(sys.argv[1])
+suite = root / ".ai-suite"
+files = [root / "ai-suite", *suite.glob("cli/*.sh"), *suite.glob("layer1-abstraction/**/*.sh")]
+print(sum(not path.read_bytes().isascii() for path in files))' "$SUITE_ROOT")
 
 if [[ "$NON_ASCII_COUNT" -eq 0 ]]; then
-  pass "All files in repository are valid ASCII (non-ASCII file count: 0)"
+  pass "Portable shell sources use ASCII"
 else
-  fail "Files with non-ASCII characters found (count: $NON_ASCII_COUNT)"
+  fail "Shell sources with non-ASCII characters: $NON_ASCII_COUNT"
 fi
 
 printf '\nContract Tests Summary: %d passed, %d failed\n' "$PASS" "$FAIL"

@@ -1,167 +1,52 @@
 #!/usr/bin/env bash
-# tests/test-cursor-adapter-enable-pruning-contracts.sh
-# Validates that Cursor adapter enable cleans up obsolete skills, legacy rules, and stale templates/scripts
+# Prune proven owned obsolete artifacts; preserve unknown legacy and custom files.
 set -euo pipefail
-
-SUITE_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SUITE_DIR="$SUITE_ROOT/.ai-suite"
-ADAPTER="$SUITE_DIR/layer1-abstraction/agents/cursor/adapter.sh"
-
-PASS=0
-FAIL=0
-
-_red() { printf '\033[31m'; }
-_grn() { printf '\033[32m'; }
-_off() { printf '\033[0m'; }
-
-pass() { PASS=$((PASS+1)); printf '  %sPASS%s  %s\n' "$(_grn)" "$(_off)" "$*"; }
-fail() { FAIL=$((FAIL+1)); printf '  %sFAIL%s  %s\n' "$(_red)" "$(_off)" "$*" >&2; }
-
-echo "=== Phase 1.5 & Phase 2.3: Cursor Adapter Pruning Contract Tests ==="
-
-# -----------------------------------------------------------------------------
-# Test 1: Static Code Inspection Contract
-# -----------------------------------------------------------------------------
-echo ""
-echo "--- Contract 1: Static Source Contracts ---"
-
-if grep -q 'agent_uninstall_global.*suite_dir' "$ADAPTER" || grep -q 'agent_uninstall_global' "$ADAPTER"; then
-  # Check if agent_install_global invokes agent_uninstall_global
-  if awk '/agent_install_global\(\)/, /^}/' "$ADAPTER" | grep -q 'agent_uninstall_global'; then
-    pass "C1a: agent_install_global invokes agent_uninstall_global"
-  else
-    fail "C1a: agent_install_global does NOT invoke agent_uninstall_global"
-  fi
-else
-  fail "C1a: agent_uninstall_global missing from adapter"
-fi
-
-if awk '/agent_install_project\(\)/, /^}/' "$ADAPTER" | grep -q 'agent_uninstall_project'; then
-  pass "C1b: agent_install_project invokes agent_uninstall_project"
-else
-  fail "C1b: agent_install_project does NOT invoke agent_uninstall_project"
-fi
-
-# -----------------------------------------------------------------------------
-# Test 2: Functional Sandbox - Global Install Pruning
-# -----------------------------------------------------------------------------
-echo ""
-echo "--- Contract 2: Functional Sandbox - Global Install Pruning ---"
-
-SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/cursor-pruning-global.XXXXXX")
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUITE="$ROOT/.ai-suite"
+SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/suite-owned-pruning.XXXXXX")
 trap 'rm -rf "$SANDBOX"' EXIT
-
-# Pre-populate sandbox with obsolete skills and legacy rules
-mkdir -p "$SANDBOX/.cursor/skills/ai-expert"
-echo "# Old AI Expert" > "$SANDBOX/.cursor/skills/ai-expert/SKILL.md"
-mkdir -p "$SANDBOX/.cursor/skills/ai-review-fix-manual"
-echo "# Old AI Review Fix Manual" > "$SANDBOX/.cursor/skills/ai-review-fix-manual/SKILL.md"
-mkdir -p "$SANDBOX/.cursor/skills/prompt-enhancer"
-echo "# Old Prompt Enhancer" > "$SANDBOX/.cursor/skills/prompt-enhancer/SKILL.md"
-
-mkdir -p "$SANDBOX/.cursor/rules"
-echo "# Legacy Agent Directives" > "$SANDBOX/.cursor/rules/agent-directives.md"
-echo "# Legacy Production Safety" > "$SANDBOX/.cursor/rules/production-safety.md"
-
-(
-  export HOME="$SANDBOX"
-  # shellcheck source=/dev/null
-  source "$SUITE_DIR/layer2-cognitive/memory/core.sh"
-  source "$ADAPTER"
-  agent_install_global "$SUITE_DIR"
+mkdir -p "$SANDBOX/home" "$SANDBOX/project"
+run_cursor() {
+  HOME="$SANDBOX/home" bash -c '
+    source "$1/layer2-cognitive/memory/core.sh"
+    source "$1/layer1-abstraction/agents/cursor/adapter.sh"
+    if [[ "$2" == global ]]; then
+      agent_install_global "$1"
+    else
+      agent_install_project "$1" "$3"
+    fi
+  ' suite-pruning "$SUITE" "$1" "${2:-}"
+}
+for scope in global project; do
+  if [[ "$scope" == global ]]; then target="$SANDBOX/home"; else target="$SANDBOX/project"; fi
+  custom="$target/.cursor/skills/custom-legacy/SKILL.md"
+  mkdir -p "$(dirname "$custom")" "$target/.cursor/rules"
+  printf 'unowned legacy skill' > "$custom"
+  printf 'unowned legacy rule' > "$target/.cursor/rules/custom-rule.md"
+  run_cursor "$scope" "$target"
+  python3 - "$target" <<'PY'
+import hashlib,json,pathlib,sys
+root=pathlib.Path(sys.argv[1])
+obsolete=root/".cursor/skills/removed-managed/SKILL.md"
+obsolete.parent.mkdir(parents=True)
+obsolete.write_bytes(b"previous version managed artifact")
+manifest=root/".cursor/.ai-suite-manifest.json"
+state=json.loads(manifest.read_text())
+state["files"][str(obsolete.relative_to(root))]={"sha256":hashlib.sha256(obsolete.read_bytes()).hexdigest(),"mode":obsolete.stat().st_mode & 0o777}
+manifest.write_text(json.dumps(state))
+PY
+  run_cursor "$scope" "$target"
+  [[ ! -e "$target/.cursor/skills/removed-managed" ]]
+  [[ "$(cat "$custom")" == 'unowned legacy skill' ]]
+  [[ "$(cat "$target/.cursor/rules/custom-rule.md")" == 'unowned legacy rule' ]]
+  expected=$(python3 -B "$SUITE/layer1-abstraction/runtime/registry.py" list "$SUITE" --agent cursor | wc -l | tr -d ' ')
+  installed=$(python3 - "$target/.cursor/.ai-suite-manifest.json" <<'PY'
+import json,sys
+with open(sys.argv[1]) as stream:
+    state=json.load(stream)
+print(sum(path.startswith(".cursor/skills/") and path.endswith("/SKILL.md") for path in state["files"]))
+PY
 )
-
-# Assertions
-if [[ ! -d "$SANDBOX/.cursor/skills/ai-expert" ]]; then
-  pass "C2a: Obsolete skill ai-expert pruned on global install"
-else
-  fail "C2a: Obsolete skill ai-expert was NOT pruned"
-fi
-
-if [[ ! -d "$SANDBOX/.cursor/skills/ai-review-fix-manual" ]]; then
-  pass "C2b: Obsolete skill ai-review-fix-manual pruned on global install"
-else
-  fail "C2b: Obsolete skill ai-review-fix-manual was NOT pruned"
-fi
-
-if [[ ! -d "$SANDBOX/.cursor/skills/prompt-enhancer" ]]; then
-  pass "C2c: Obsolete skill prompt-enhancer pruned on global install"
-else
-  fail "C2c: Obsolete skill prompt-enhancer was NOT pruned"
-fi
-
-if [[ ! -f "$SANDBOX/.cursor/rules/agent-directives.md" ]]; then
-  pass "C2d: Legacy rule agent-directives.md pruned on global install"
-else
-  fail "C2d: Legacy rule agent-directives.md was NOT pruned"
-fi
-
-if [[ ! -f "$SANDBOX/.cursor/rules/production-safety.md" ]]; then
-  pass "C2e: Legacy rule production-safety.md pruned on global install"
-else
-  fail "C2e: Legacy rule production-safety.md was NOT pruned"
-fi
-
-if [[ -f "$SANDBOX/.cursor/rules/cursor-suite-agent-directives.mdc" ]]; then
-  pass "C2f: Modern rule cursor-suite-agent-directives.mdc successfully deployed"
-else
-  fail "C2f: Modern rule cursor-suite-agent-directives.mdc missing"
-fi
-
-if [[ -f "$SANDBOX/.cursor/skills/tdd-team/SKILL.md" ]]; then
-  pass "C2g: Active core skill tdd-team deployed"
-else
-  fail "C2g: Active core skill tdd-team missing"
-fi
-
-# Dynamic skill count calculation
-expected_skills_count=$(
-  # shellcheck source=/dev/null
-  source "$SUITE_DIR/layer2-cognitive/memory/core.sh"
-  get_all_skill_files "$SUITE_DIR" "cursor" | wc -l | tr -d ' '
-)
-deployed_skills_count=$(find "$SANDBOX/.cursor/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d ' ')
-
-if [[ "$deployed_skills_count" -eq "$expected_skills_count" ]]; then
-  pass "C2h: Dynamic skill count matches expected ($deployed_skills_count == $expected_skills_count)"
-else
-  fail "C2h: Dynamic skill count mismatch: deployed=$deployed_skills_count, expected=$expected_skills_count"
-fi
-
-# -----------------------------------------------------------------------------
-# Test 3: Functional Sandbox - Project Install Pruning
-# -----------------------------------------------------------------------------
-echo ""
-echo "--- Contract 3: Functional Sandbox - Project Install Pruning ---"
-
-PROJ_SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/cursor-pruning-proj.XXXXXX")
-trap 'rm -rf "$SANDBOX" "$PROJ_SANDBOX"' EXIT
-
-mkdir -p "$PROJ_SANDBOX/.cursor/skills/obsolete-skill"
-echo "# Obsolete" > "$PROJ_SANDBOX/.cursor/skills/obsolete-skill/SKILL.md"
-mkdir -p "$PROJ_SANDBOX/.cursor/rules"
-echo "# Legacy Rule" > "$PROJ_SANDBOX/.cursor/rules/legacy-rule.md"
-
-(
-  export HOME="$SANDBOX"
-  # shellcheck source=/dev/null
-  source "$SUITE_DIR/layer2-cognitive/memory/core.sh"
-  source "$ADAPTER"
-  agent_install_project "$SUITE_DIR" "$PROJ_SANDBOX"
-)
-
-if [[ ! -d "$PROJ_SANDBOX/.cursor/skills/obsolete-skill" ]]; then
-  pass "C3a: Obsolete skill pruned on project install"
-else
-  fail "C3a: Obsolete skill was NOT pruned on project install"
-fi
-
-if [[ -f "$PROJ_SANDBOX/.cursor/skills/tdd-team/SKILL.md" ]]; then
-  pass "C3b: Active skill tdd-team deployed in project"
-else
-  fail "C3b: Active skill tdd-team missing from project"
-fi
-
-echo ""
-echo "=== Summary: $PASS passed, $FAIL failed ==="
-[[ "$FAIL" -eq 0 ]] || exit 1
+  [[ "$expected" -eq "$installed" ]]
+  printf 'PASS: %s update prunes owned obsolete artifacts and preserves unowned files (%s discovered skills).\n' "$scope" "$expected"
+done

@@ -21,8 +21,8 @@ fi
 
 # 2. Check code-quality.md for Pre-Review Zero-Defect Standards
 echo "Checking code-quality.md for Pre-Review Zero-Defect Standards..."
-if ! grep -qi "Pre-Review Zero-Defect" "$CODE_QUALITY_DIRECTIVE" && ! grep -qi "Anti-AI-Review" "$CODE_QUALITY_DIRECTIVE"; then
-  echo "FAIL: code-quality.md does not mandate Pre-Review Zero-Defect Standards."
+if ! grep -qi "Risk-Based Pre-Review Checks" "$CODE_QUALITY_DIRECTIVE"; then
+  echo "FAIL: code-quality.md does not mandate risk-based pre-review checks."
   exit 1
 fi
 

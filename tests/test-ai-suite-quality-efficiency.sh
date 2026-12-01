@@ -19,9 +19,10 @@ if [ ! -f "$AI_EXPERT" ]; then
     exit 1
 fi
 
-echo "Checking tdd-team.md for 'Maximize parallel tool calls'..."
-if ! grep -iq "Maximize parallel tool calls" "$TDD_TEAM"; then
-    echo "ERROR: tdd-team.md does not enforce parallel tool calls."
+echo "Checking tdd-team.md for independent parallel reads and sequential dependencies..."
+if ! grep -iq "parallel tool calls for independent reads" "$TDD_TEAM" ||
+   ! grep -iq "dependent actions.*sequential" "$TDD_TEAM"; then
+    echo "ERROR: tdd-team.md does not distinguish independent reads from dependent operations."
     exit 1
 fi
 

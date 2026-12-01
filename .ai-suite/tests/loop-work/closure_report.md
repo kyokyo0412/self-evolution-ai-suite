@@ -1,3 +1,10 @@
+# Historical report
+
+This report records an earlier implementation and is not current execution
+guidance. Its sleeper notifications, universal coverage targets, and defect-free
+claims have been superseded by `loop_work_contracts.md` and the canonical
+`layer3-registry/core/loop-work.md` workflow.
+
 # Loop-Work Skill Enhancements - Closure Report
 
 ## 1. Project Context & Root Cause Analysis

@@ -1,33 +1,17 @@
 #!/usr/bin/env bash
+# Verify compatibility facades expose memory APIs and render executable guidance.
 set -euo pipefail
-
-# Contract test: check if the defined bash functions are declared in memory.sh
-# Check if the prompt generation script includes the keywords.
-
-MEMORY_SH=".ai-suite/layer2-cognitive/memory/memory.sh"
-CORE_SH=".ai-suite/layer2-cognitive/memory/core.sh"
-
-echo "Running contract test..."
-
-if ! grep -q "ai_memory_summary()" "$MEMORY_SH"; then
-    echo "Contract failed: ai_memory_summary() not found in $MEMORY_SH"
-    exit 1
-fi
-
-if ! grep -q "ai_memory_search()" "$MEMORY_SH"; then
-    echo "Contract failed: ai_memory_search() not found in $MEMORY_SH"
-    exit 1
-fi
-
-if ! grep -q "ai_memory_summary" "$CORE_SH"; then
-    echo "Contract failed: ai_memory_summary instruction not found in $CORE_SH"
-    exit 1
-fi
-
-if ! grep -q "ai_memory_search" "$CORE_SH"; then
-    echo "Contract failed: ai_memory_search instruction not found in $CORE_SH"
-    exit 1
-fi
-
-echo "All contracts passed!"
-exit 0
+MEMORY_CONTRACT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+export SUITE_DIR="$MEMORY_CONTRACT_ROOT/.ai-suite"
+# shellcheck disable=SC1091
+source "$SUITE_DIR/layer2-cognitive/memory/core.sh"
+# shellcheck disable=SC1091
+source "$SUITE_DIR/layer2-cognitive/memory/memory.sh"
+for memory_contract_function in ai_memory_summary ai_memory_search ai_memory_validate_roots ai_memory_init_global; do
+    [[ "$(type -t "$memory_contract_function")" == function ]]
+done
+memory_contract_output=$(generate_markdown_block "$SUITE_DIR" /fixture/.codex codex '<!-- start -->' '<!-- end -->')
+for memory_contract_phrase in 'ai_memory_summary codex' 'ai_memory_search codex' '/fixture/.codex/scripts/memory.sh'; do
+    [[ "$memory_contract_output" == *"$memory_contract_phrase"* ]]
+done
+printf 'Memory API and generated guidance contracts passed.\n'

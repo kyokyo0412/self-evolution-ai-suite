@@ -34,18 +34,17 @@ else
 fi
 
 # 2. Language-Specific Robustness in code-quality.md
-if grep -qiE "bare except" "$CODE_QUALITY_FILE" && \
-   grep -qiE "(type hints|type annotations)" "$CODE_QUALITY_FILE" && \
-   grep -qiE "set -euo pipefail|pipefail" "$CODE_QUALITY_FILE" && \
-   grep -qiE "(quoted variable|quote.*variable)" "$CODE_QUALITY_FILE"; then
-  pass "code-quality.md enforces Python and Shell language-specific robustness"
+if grep -qiE "validate boundaries" "$CODE_QUALITY_FILE" && \
+   grep -qiE "sanitize inputs" "$CODE_QUALITY_FILE" && \
+   grep -qiE "never swallow errors" "$CODE_QUALITY_FILE"; then
+  pass "code-quality.md enforces boundary validation and explicit errors across applicable languages"
 else
   fail "code-quality.md missing Python/Shell robustness rules"
 fi
 
-if grep -qiE "error wrapping|fmt.Errorf" "$CODE_QUALITY_FILE" && \
-   grep -qiE "bounds check" "$CODE_QUALITY_FILE"; then
-  pass "code-quality.md enforces Go and C/C++ error handling and buffer safety"
+if grep -qiE "propagate errors" "$CODE_QUALITY_FILE" && \
+   grep -qiE "validate boundaries" "$CODE_QUALITY_FILE"; then
+  pass "code-quality.md enforces error propagation and boundary safety"
 else
   fail "code-quality.md missing Go error wrapping or C/C++ bounds checking"
 fi

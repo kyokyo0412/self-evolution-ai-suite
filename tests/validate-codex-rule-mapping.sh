@@ -26,8 +26,8 @@ else
 fi
 
 for scenario in \
-  "Scenario: Rules inlined into AGENTS.md are formatted as clean prompt instructions without YAML frontmatter" \
-  "Scenario: Mirrored rules in .codex/rules are clean Markdown files (.md)" \
+  "Scenario: AGENTS.md references every installed directive" \
+  "Scenario: Rules are available in the Codex instruction and source context" \
   "Scenario: Multi-agent prompt generation preserves clean formatting"; do
   if grep -qF "$scenario" "$FEATURE_FILE"; then
     pass "Found scenario: $scenario"
@@ -36,7 +36,7 @@ for scenario in \
   fi
 done
 
-for kw in "clean prompt instructions" "without YAML frontmatter" ".codex/rules" "clean Markdown files" "Multi-agent prompt"; do
+for kw in "structured Markdown prompt sections" "without YAML frontmatter" ".codex/rules" "Codex-native rules" "Multi-agent prompt"; do
   if grep -qF "$kw" "$FEATURE_FILE"; then
     pass "Requirement keyword verified: $kw"
   else

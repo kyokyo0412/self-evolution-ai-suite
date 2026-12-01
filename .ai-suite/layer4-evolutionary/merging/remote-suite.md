@@ -17,7 +17,7 @@ Manage installation, evolution collection/push, read-only status, and removal on
 
 ## Host Resolution & Safety Preflight
 - Resolve `--host user@hostname` from the request or established session context. Ask which host if none is available; do not proceed without an explicit target. Never substitute a sample hostname or guess a missing project path.
-- Match host safety markers case-insensitively after separating the SSH username. For `prod`, `production`, `-pr-`, `release`, or `customer`, follow workspace production restrictions. For hosts containing `vcenter`, warn that the target may be a production manager and wait for explicit confirmation before continuing, including read-only status. An existing target-specific confirmation remains valid; never treat elapsed time as approval. Confirmation cannot override a stricter production prohibition.
+- Match host safety markers case-insensitively after separating the SSH username. For `prod`, `production`, `-pr-`, `release`, or `customer`, follow workspace production restrictions. For hosts matching any manager marker in applicable domain policy, warn that the target may be a production manager and wait for explicit confirmation before continuing, including read-only status. An existing target-specific confirmation remains valid; never treat elapsed time as approval. Confirmation cannot override a stricter production prohibition.
 - Locate the source or installed `ai-suite` launcher and verify it exists. Run its `enable --verify` check before mutation; fail on missing scripts, invalid skills, or broken resource references. Check local Bash, Python 3, SSH, and the chosen `rsync` or `scp` client. Establish authentication without printing credentials. Do not install system dependencies or restart services as part of this skill.
 - Before remote mutation, identify the requested agent, scope, deployment path, and project path; inspect current installation state read-only when needed. Preserve custom configurations, native rules, memory, and unresolved merge inputs. Honor `--dry-run`: previews must not execute SSH, synchronization, or target writes.
 
@@ -66,7 +66,7 @@ ssh -o BatchMode=yes -o ConnectTimeout=15 dev@alpha.example.invalid 'test -f "$H
 ```
 
 ## Negative Constraints (Must NOT)
-- [X] **Do not auto-commit**: NEVER run `git commit` or `git push` autonomously. Provide copy-paste git commands.
+- [X] **Keep deployment scope**: Suite deployment does not authorize Git operations. Apply the shared Version Control directive to separately scoped repository work.
 - [X] **Do not bypass host safety**: Enforce production prohibitions and the explicit confirmation gate for manager-like hosts; never perform destructive production actions.
 - [X] **Do not proceed without host**: Ask which remote host (`user@hostname`) if `--host` is missing.
 - [X] **Do not skip dry-run when requested**: Honor `--dry-run` and preview operations.

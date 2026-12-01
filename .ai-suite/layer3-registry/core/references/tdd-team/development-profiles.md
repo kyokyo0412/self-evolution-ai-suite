@@ -1,0 +1,24 @@
+# Development profiles for TDD Team
+**Document Revision:** 1
+
+Choose the row that matches the changed boundary. A single change can affect more than one row. Use existing tests and tools and carry the selected example into the acceptance checklist. For routine changes, a single caller and one consequential counterexample are enough.
+
+| Changed boundary | Establish before editing | Observable test that can reject a plausible bad implementation |
+|---|---|---|
+| OS, driver or low-level runtime | Caller contract, object lifetime and owner, synchronization context, supported versions | Exercise cancellation during an in-flight operation in a disposable fixture. Verify the caller receives its documented result and cleanup happens once after the final user releases the resource. |
+| Cloud control plane, storage or distributed service | Desired and observed state, durable completion point, stable request identity and upgrade path | Interrupt after the durable effect but before recording completion. Restart the controller and verify it converges without applying the effect twice. Seed data from the supported previous version when changing the stored format. |
+| Network infrastructure | User-facing operation, control and forwarding state owners, convergence and error contract | Change a route in an isolated simulator. Check the intended destination after convergence and verify that an unrelated flow still follows its original path. A successful configuration response alone leaves forwarding unverified. |
+| AI infrastructure and execution services | Request and batch boundaries, cancellation, queue or memory limits, expected result format | Cancel one request in a shared batch and check that the other request still completes. Exercise backpressure at the documented limit and verify the expected response and resource cleanup. |
+| AI agent or harness | Owner of the task state, source of tool authority, checkpoint and action acknowledgement boundaries | Interrupt a local mock tool after it records a side effect but before the model receives acknowledgement. Resume in a fresh session and check the resulting state and action count. Exercise a harmless untrusted instruction in tool output and verify it grants no extra tool permission. |
+| Web or mobile application | User decision, state and navigation owner, platform conventions and supported viewport or device | Complete the normal flow, force a recoverable error, and retry with prior input still visible. Exercise a stale response arriving after a newer user selection. Inspect the actual rendering using the design review guide. |
+| Domain application or data processing | Domain invariant, authoritative source and examples, state owner, compatibility with earlier data | Run a valid request and a boundary counterexample through the real caller. Query persistent state after failure or restart to catch partial updates, duplicated effects or lost historical data. |
+| Other software | Entry point, expected output and side effects, relevant dependency and failure semantics | Start from a known state, provoke one failure or boundary, and check the documented output and externally visible state. Select another row only if it addresses an actual risk. |
+
+## Turn a design choice into a test
+
+1. Write the invariant in plain language. Identify which component can enforce it for every caller. For example, an import endpoint and a background retry both need the same durable operation identity.
+2. Compare the smallest feasible designs against the counterexample. An in-memory set of completed IDs can pass an ordinary retry test and still fail after a restart. Recording an ID separately from the effect leaves a failure window. Check whether the existing state owner can record both together or exposes an operation ID whose state can be read back.
+3. Exercise the public operation from the point where the plausible bad design fails. Use a local fixture, controlled clock or synchronization point when the project supports it. Verify the state after reopening or retrying. Keep one normal case and, where relevant, an unrelated operation as controls so a blanket rejection or shared-state regression fails too.
+4. Check the changed boundary and its callers before delivering. Keep desired state, observed state and completion evidence distinct. A mock proves the behavior it exercised. A simulator does not establish target hardware behavior. A short model trial does not establish agent reliability across tasks.
+
+When a task requests a coverage threshold, record the metric, the code in its denominator and the command that enforces it. Use executable checks for behavior and fault cases, rendered review for visual quality, and independent scenarios for agent decisions. Coverage measures the code exercised by the tests.

@@ -1,10 +1,15 @@
-# TDD Team Review Enhancement Contracts
+# TDD review contracts
 
-## 1. Agent Process Review Contract
-- The `SKILL.md` file MUST contain an explicit instruction for the Agent to review the `tdd-team` skill itself before proceeding with the task.
-- This ensures the Agent understands the process correctly.
-- This should be added to the Core Directives or the beginning of the Stage-Gated Execution Protocol.
+The current capability is [tdd-team](../.ai-suite/layer3-registry/core/tdd-team.md)
+and its declared [specialist guide](../.ai-suite/layer3-registry/core/references/tdd-team/review-guide.md).
+The historical filename is retained for compatibility.
 
-## 2. Team Phase Review Contract
-- The `SKILL.md` file MUST contain an explicit instruction for the team to review the tasks, rules, and constraints for each step.
-- This should be added to the Core Directives or the Stage-Gated Execution Protocol to ensure it happens at the start of each phase.
+Run `python3 tests/tdd_contracts.py workflow` for the scoped instruction and
+resource contracts. `tests/test_tdd_contracts.py` removes each required contract
+from both documents and proves rejection, after first proving the complete
+fixture passes. It also rejects contradictory authority and missing references.
+
+These checks cover known document contracts and fixture exit statuses. Gherkin
+files describe acceptance scenarios; syntax linting does not execute an agent or
+prove its future behavior. No numeric coverage target, regulatory certification,
+simulated expert identity or defect-free guarantee follows from passing them.

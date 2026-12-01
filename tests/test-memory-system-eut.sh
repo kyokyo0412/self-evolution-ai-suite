@@ -16,11 +16,10 @@ echo "=== Comprehensive AI Suite Memory System EUT ==="
 SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/memory-eut.XXXXXX")
 trap 'rm -rf "$SANDBOX"' EXIT
 
-export HOME="$SANDBOX/home"
 export AI_MEMORY_PROJECT_DIR="$SANDBOX/project/.ai-memory"
 export AI_MEMORY_GLOBAL_DIR="$SANDBOX/home/.ai-suite/memory"
 
-mkdir -p "$HOME" "$SANDBOX/project"
+mkdir -p "$SANDBOX/home" "$SANDBOX/project"
 
 # Source the real repository memory script
 MEMORY_LIB="$REPO_ROOT/.ai-suite/layer2-cognitive/memory/memory.sh"
@@ -198,15 +197,18 @@ fi
 ai_memory_clean "nonexistent_agent_xyz"
 pass "ai_memory_clean handles nonexistent agent cleanly"
 
-# Test memory CLI options
-(
-  bash "$REPO_ROOT/.ai-suite/layer2-cognitive/memory/memory.sh" init "$AGENT" "$SANDBOX" >/dev/null
-  bash "$REPO_ROOT/.ai-suite/layer2-cognitive/memory/memory.sh" summary "$AGENT" >/dev/null
-  bash "$REPO_ROOT/.ai-suite/layer2-cognitive/memory/memory.sh" search "$AGENT" "keyword" >/dev/null
-  bash "$REPO_ROOT/.ai-suite/layer2-cognitive/memory/memory.sh" clean "$AGENT" >/dev/null
-  bash "$REPO_ROOT/.ai-suite/layer2-cognitive/memory/memory.sh" unknown_subcmd 2>/dev/null || true
-)
-pass "memory.sh direct CLI execution commands passed"
+# Verify the sourceable API in a fresh process, including observable persistence.
+if bash -c '
+  set -euo pipefail
+  source "$1"
+  ai_memory_save_index fresh-process api "persisted in subprocess"
+  [[ "$(ai_memory_load_index fresh-process api)" == "persisted in subprocess" ]]
+  ai_memory_clean fresh-process
+' memory-api "$MEMORY_LIB"; then
+  pass "memory API persists and loads data in a fresh process"
+else
+  fail "memory API failed in a fresh process"
+fi
 
 # Test fallback SUITE_DIR resolution
 (

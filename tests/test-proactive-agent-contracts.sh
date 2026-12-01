@@ -1,67 +1,21 @@
-#!/bin/bash
-# Phase 2: Test Architectural Validation for Proactive Agent
-
-# Contract: All adapters must inject the "Proactive Resolution" text.
-
-TMP_TEST_DIR=$(mktemp -d)
-trap 'rm -rf "$TMP_TEST_DIR"' EXIT
-
-fail() {
-  echo "FAIL: $1"
-  exit 1
-}
-
-get_all_skill_files() {
-  echo ""
-}
-export -f get_all_skill_files
-
-_mirror_skills() { :; }
-_mirror_meta() { :; }
-_remove_cursorrules_block() { :; }
-_deploy_safety_rule() { :; }
-_remove_safety_rule() { :; }
-_remove_skills() { :; }
-_remove_meta() { :; }
-
-    export -f _mirror_skills _mirror_meta _remove_cursorrules_block _deploy_safety_rule _remove_safety_rule _remove_skills _remove_meta get_all_skill_files
-    source ".ai-suite/layer2-cognitive/memory/core.sh"
-
-for adapter in cursor claude opencode continue roo-code codex; do
-  adapter_script=".ai-suite/layer1-abstraction/agents/$adapter/adapter.sh"
-  if [ ! -f "$adapter_script" ]; then
-    continue
+#!/usr/bin/env bash
+# Verify canonical guidance through the actual renderer and active Cursor policy.
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUITE="$ROOT/.ai-suite"
+SANDBOX=$(mktemp -d "${TMPDIR:-/tmp}/proactive-contract.XXXXXX")
+trap 'rm -rf "$SANDBOX"' EXIT
+# shellcheck source=/dev/null
+source "$ROOT/tests/lib/proactive-contracts.sh"
+# shellcheck source=/dev/null
+source "$SUITE/layer2-cognitive/memory/core.sh"
+assert_proactive_policy "$SUITE/layer3-registry/directives/agent-directives.md"
+for agent in cursor claude opencode continue roo-code codex; do
+  configuration="$SANDBOX/$agent.md"
+  generate_markdown_block "$SUITE" "$SANDBOX/.$agent" "$agent" START END > "$configuration"
+  if [[ "$agent" == cursor ]]; then
+    _deploy_registry_rules "$SANDBOX/.cursor/rules" "$SUITE"
   fi
-
-  case "$adapter" in
-    cursor) out_file=".cursorrules" ;;
-    claude) out_file="CLAUDE.md" ;;
-    opencode) out_file=".opencode/instructions.md" ;;
-    continue) out_file=".continue/prompts/ai-suite.prompt" ;;
-    roo-code) out_file=".roorules" ;;
-    codex) out_file="AGENTS.md" ;;
-  esac
-
-  (
-    source "$adapter_script"
-    mkdir -p "$TMP_TEST_DIR/$adapter"
-    agent_install_project "/fake/suite" "$TMP_TEST_DIR/$adapter" > /dev/null 2>&1
-
-    full_out_file="$TMP_TEST_DIR/$adapter/$out_file"
-    if [ ! -f "$full_out_file" ]; then
-      echo "FAIL: $adapter did not generate $full_out_file"
-      exit 1
-    fi
-
-    for word in "Proactive Resolution" "analyze" "devise" "alternative approaches" "iterative process" "evolution system"; do
-      if ! grep -qi "$word" "$full_out_file"; then
-         echo "FAIL: $adapter is missing '$word' in its generated rules."
-         exit 1
-      fi
-    done
-    echo "PASS: $adapter generated valid Proactive Resolution rules."
-  ) || exit 1
+  assert_active_proactive_policy "$agent" "$configuration" "$SANDBOX"
+  printf 'PASS: %s renderer exposes the canonical proactive policy.\n' "$agent"
 done
-
-echo "PASS: All architectural contracts passed."
-exit 0

@@ -1,12 +1,5 @@
-#!/bin/bash
+#!/usr/bin/env bash
+# Semantic safety gate with missing-rule and contradictory-instruction mutations.
 set -euo pipefail
-
-FILE=".ai-suite/layer3-registry/safety/production-safety.md"
-
-if grep -q "cat << EOF > file" "$FILE" && grep -q "native agent file-writing tool" "$FILE"; then
-    echo "PASS: UTF-8 file creation constraint found in production-safety.md"
-    exit 0
-else
-    echo "FAIL: UTF-8 file creation constraint NOT found in production-safety.md"
-    exit 1
-fi
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+python3 "$ROOT_DIR/tests/test_agent_guidance.py" AgentGuidanceTests.test_file_creation_safety_rejects_lost_rules_and_unsafe_alternatives
