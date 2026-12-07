@@ -16,6 +16,7 @@ Resolve the target paths/revision, audit question, relevant project standards, a
 ## Instructions
 
 1. Map target entry points, state, dependencies, tests, and trust boundaries. State the covered scope and prioritize critical behavior when the repository is large.
+   Follow cleanup, rollback and migration commands that users reach through help text or recovery messages. Where they modify user state, exercise the advertised command in a disposable copy containing both managed and user-owned data. Check the preview, actual changes, handling of local edits and second invocation against the ownership contract.
 2. **Maintainability:** Identify coupling, unclear contracts, duplicated responsibilities, and functions exceeding applicable project bounds, with concrete maintenance impact.
 3. **Security:** Trace untrusted input, credentials, authorization, and injection paths through existing protections before reporting a reproducible risk.
 4. **Performance:** Trace actual algorithms, query counts, allocations, and resource lifecycles; label unmeasured performance claims as hypotheses, not verified bottlenecks.

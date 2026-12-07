@@ -1,5 +1,5 @@
 # Specialist review guide for TDD Team
-**Document Revision:** 1
+**Document Revision:** 2
 
 When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
 
@@ -154,3 +154,17 @@ Suppose a product lets an operator append a batch of labels. Its documented cont
 | `B,?` | rejected | `A` |
 
 Work the second row first. Submit the mixed batch using the public import command, check its rejection and reopen the store. If B survived, the error reached the caller but the first write escaped. Follow that write to the storage owner and use the repository's existing atomic batch operation or transaction if it supports the required scope. Rerun the mixed batch from a clean starting state. Then run the first row to catch a repair that rejects every import or replaces earlier data. If only a mocked writer was exercised, report persistent storage as unverified and run the check with the repository's disposable store when available.
+
+## Confirm the regression ran
+
+Suppose the import regression is named `test_import`. A second test named `test_other` passes throughout. The broken importer leaves B in storage, the fixed importer preserves A alone, and the skipped case lacks the required store. Run discovery with verbose results and look up the import case by name. The status below records what that run establishes about the import requirement.
+
+| unittest selector | Fixture | Requirement status |
+|---|---|---|
+| `-k missing` | fixed | NOT_RUN |
+| `-k other` | fixed | NOT_RUN |
+| `-k import` | skipped | BLOCKED |
+| `-k import` | broken | FAIL |
+| `-k import` | fixed | PASS |
+
+A successful process can report a skipped import or a passing unrelated test. Correct a stale selector, or supply the documented prerequisite in an authorized fixture, and rerun the original regression. If that prerequisite remains unavailable, carry the blocked criterion into the handoff. Apply the same check with the native runner's case results in other projects.

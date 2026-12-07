@@ -27,6 +27,8 @@ Instantiate UI, mobile, regulatory, or other specialists only for affected conce
 
 For a consequential change to state or interfaces, carry the actual caller, state owner, failure point and observable recovery check into the delivery checklist. When TDD is active, reuse its selected development profile and acceptance cases.
 
+For a shared product rule, reproduce the reported caller and verify the repair through another existing caller of the same owner. If coverage is requested, select the implementation scope before reading the report. Use the TDD Team coverage helper when its line metric and input format match the project's requirement.
+
 ## Execution Protocol
 
 1. **Plan:** Inspect code, tests, workspace status, and applicable rules. Record requirements, risks, intended edits, and acceptance commands in the dynamic Master To-Do list. Capture baseline failures separately.

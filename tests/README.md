@@ -4,6 +4,10 @@ Run `python3 tests/run-tests.py` from any directory. It dynamically discovers ro
 
 `lint-feature.sh` requires a feature argument, so the runner explicitly supplies `tests/test-unified-workflow.feature`. `testbed-setup-preflight.sh` requires an authorized remote host and is an operational tool, not an offline test. Run `--list-exclusions` to display this documented boundary; no failing offline tests are silently excluded.
 
+Each explicit `--match` must select at least one file within the requested
+categories. A missing selector returns exit 2 before any selected file runs.
+Overlapping selectors run each file once.
+
 Useful commands:
 
 ```sh

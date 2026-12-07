@@ -82,7 +82,7 @@ do_evolve() {
   info "Workflow: Evolve"
   printf "\n=======================================================\n"
   printf "Please ask your AI agent to run the reflection protocol:\n"
-  printf "  > Run the reflection protocol to extract new skills.\n"
+  printf "  > Run Reflection\n"
   printf "=======================================================\n\n"
   
   info "After reflection completes, run ./ai-suite evolve collect (if from remote)"
@@ -151,14 +151,14 @@ do_develop() {
   printf "AI Suite Development Environment Setup:\n"
   printf "1. The developing AI suite code must be isolated from the\n"
   printf "   running AI suite Agent config (configuration, skills, etc).\n"
-  printf "2. Enable the AI suite on your agent using --scope global.\n"
-  printf "   Do NOT use --scope project inside the AI suite source repo.\n"
-  printf "   (If you accidentally did, run scripts/clean_dev_env.sh)\n"
+  printf "2. Exercise changes with python3 tests/run-tests.py from the checkout.\n"
+  printf "   For a project install, select a disposable project outside the source tree.\n"
+  printf "   To clean up a source-tree install, preview scripts/clean_dev_env.sh --dry-run.\n"
+  printf "   The helper removes manifest-owned files. See docs/refactor-migration.md for older installs.\n"
   printf "3. To collect local evolutions from your global installation\n"
   printf "   back into the source repo, run:\n"
   printf "     ./ai-suite evolve collect --local\n"
-  printf "4. User will ONLY manually commit the developing AI suite code\n"
-  printf "   to the git repository. The agent will never auto commit.\n"
+  printf "4. Follow the project's Version Control directive for backup, review and commit.\n"
   printf "=======================================================\n\n"
 }
 

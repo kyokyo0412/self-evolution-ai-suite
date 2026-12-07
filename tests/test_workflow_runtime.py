@@ -3,6 +3,7 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import tarfile
 import unittest
@@ -14,6 +15,48 @@ class WorkflowRuntimeTests(unittest.TestCase):
     setUp = runtime.RuntimeTests.setUp
     shim = runtime.RuntimeTests.shim
     cli = runtime.RuntimeTests.cli
+
+    def test_evolve_prints_an_invocation_accepted_by_the_protocol(self):
+        result = self.cli("workflow", "evolve")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        prompts = [line.strip()[2:] for line in result.stdout.splitlines()
+                   if line.strip().startswith("> ")]
+        self.assertEqual(len(prompts), 1)
+        protocol = self.repo / ".ai-suite/layer4-evolutionary/reflection/reflection-protocol.md"
+        triggers = protocol.read_text().split("## ABSOLUTE PRECONDITIONS", 1)[0].splitlines()
+        self.assertIn(f"- `{prompts[0]}`", triggers)
+
+    def test_source_cleanup_preserves_custom_files_and_reports_edited_artifacts(self):
+        project = self.root / "future source checkout"
+        project.mkdir()
+        rules = project / ".cursorrules"
+        rules.write_bytes(b"personal rules\n")
+        result = self.cli("enable", "--agent", "cursor", "--project", str(project))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        for name in ("scripts", ".ai-suite", "ai-suite"):
+            shutil.move(str(self.repo / name), project / name)
+        helper = project / "scripts/clean_dev_env.sh"
+        custom = project / ".cursor/personal.md"
+        custom.write_bytes(b"keep me")
+        managed = next((project / ".cursor/skills").rglob("SKILL.md"))
+        original = managed.read_bytes()
+
+        def cleanup(*args):
+            return subprocess.run([str(helper), *args], cwd=self.root, env=self.env,
+                                  capture_output=True, text=True, timeout=45)
+
+        self.assertEqual(cleanup("--dry-run").returncode, 0)
+        self.assertTrue(managed.is_file())
+        managed.write_bytes(original + b"local edit")
+        self.assertNotEqual(cleanup().returncode, 0)
+        self.assertEqual(managed.read_bytes(), original + b"local edit")
+        managed.write_bytes(original)
+        for _ in range(2):
+            result = cleanup()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertFalse(managed.exists())
+            self.assertEqual(custom.read_bytes(), b"keep me")
+            self.assertEqual(rules.read_bytes(), b"personal rules\n")
 
     def test_workflow_help_invalid_commands_and_safe_delegation(self):
         for arguments in (("workflow",), ("workflow", "--help"),

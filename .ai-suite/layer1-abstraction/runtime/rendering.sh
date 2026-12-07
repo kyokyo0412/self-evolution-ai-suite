@@ -14,7 +14,8 @@ _render_skill_index() {
 }
 
 _render_base_guidance() {
-  local target="$1" agent="$2"
+  local target="$1" agent="$2" helper
+  printf -v helper '%q' "$target/scripts/memory.sh"
   cat <<GUIDANCE
 
 ### Capability selection and precedence
@@ -37,8 +38,13 @@ the authorized task scope. Keep evolution reports and leave changes uncommitted.
 ### Memory System
 Your agent name is \`$agent\`. Review project memory in \`.ai-memory/$agent/index/\`
 and global task history in \`~/.ai-suite/memory/$agent/tasks/\`.
-Use the installed \`$target/scripts/memory.sh\` helpers to discover, search and update memory:
-\`ai_memory_summary $agent\` and \`ai_memory_search $agent "keyword"\`.
+Run the installed memory helpers in Bash from the project directory. Replace
+\`keyword\` with the expression to search for.
+
+\`\`\`sh
+bash -c 'source "\$1" && ai_memory_summary $agent' bash $helper
+bash -c 'source "\$1" && ai_memory_search $agent "\$2"' bash $helper 'keyword'
+\`\`\`
 Read \`$target/skills/<skill-name>/SKILL.md\` for a selected workflow.
 
 GUIDANCE

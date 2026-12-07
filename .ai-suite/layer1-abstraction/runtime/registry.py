@@ -30,6 +30,7 @@ class Skill:
     agent: str
     domain: str
     description: str
+    triggers: tuple
     dependencies: tuple
     references: tuple
     assets: tuple
@@ -123,10 +124,10 @@ def parse_triggers(lines, path):
     else:
         result = []
         for line in lines[start + 1:]:
-            if line and not line[0].isspace():
-                break
             if not line.strip() or line.lstrip().startswith("#"):
                 continue
+            if not line[0].isspace():
+                break
             match = re.fullmatch(r"\s+-\s*(.*)", line)
             if not match:
                 raise ValueError(f"{path}: triggers must be a nonempty string list")
@@ -177,7 +178,7 @@ def skill_record(root, path, tier, agent, domain):
                     (path.parent / "scripts" / name, path.parent / "templates" / name)
                     if item.exists())
     optional[2] = tuple(dict.fromkeys((*optional[2], *bundled)))
-    return Skill(name, str(path), tier, agent, domain, description, *optional)
+    return Skill(name, str(path), tier, agent, domain, description, fields["triggers"], *optional)
 
 
 def validate_references(skill, names):

@@ -79,6 +79,12 @@ class RunnerTests(unittest.TestCase):
             runner = self.runner()
             self.assertIn(test, runner.discover(root))
             self.assertEqual(runner.main(["--root", str(root), "--match", "missing"]), 2)
+            self.assertEqual(runner.main(["--root", str(root), "--match", str(test),
+                                          "--match", "missing"]), 2)
+            args = runner.arguments(["--match", str(test), "--match", "*fixture.sh"])
+            self.assertEqual(runner.select_tests([test], args), [test])
+            args.category = ["python"]
+            self.assertEqual(runner.select_tests([test], args), [])
             preflight = root / ".ai-suite/layer4-evolutionary/validation/testbed-setup-preflight.sh"
             preflight.parent.mkdir(parents=True)
             preflight.write_text("exit 0\n")

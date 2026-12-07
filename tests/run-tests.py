@@ -233,9 +233,18 @@ def arguments(argv):
     return args
 
 
-def selected(test, args):
-    matches = not args.match or any(fnmatch.fnmatch(str(test), item) or item in str(test) for item in args.match)
-    return matches and (not args.category or category(test) in args.category)
+def select_tests(candidates, args):
+    eligible = [test for test in candidates if not args.category or category(test) in args.category]
+    if not args.match:
+        return eligible
+    selected = set()
+    for pattern in args.match:
+        matches = [test for test in eligible if fnmatch.fnmatch(str(test), pattern) or pattern in str(test)]
+        if not matches:
+            print(f"ERROR: no eligible tests matched {pattern!r}", file=sys.stderr)
+            return []
+        selected.update(matches)
+    return sorted(selected)
 
 
 def completed_result(future, test):
@@ -329,7 +338,7 @@ def main(argv=None):
         for path, reason in EXCLUSIONS.items():
             print(f"{path}: {reason}")
         return 0
-    tests = [test for test in discover(root) if selected(test, args)]
+    tests = select_tests(discover(root), args)
     if not tests:
         print("ERROR: no tests selected", file=sys.stderr)
         return 2

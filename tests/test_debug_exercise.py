@@ -27,26 +27,33 @@ class DebugExerciseTests(unittest.TestCase):
 
     def check_scenarios(self):
         outcomes = [
-            ("routing", "edge-route", "confirmed", ["R2", "R3"]),
-            ("missing", "undetermined", "open", ["M2", "M3"]),
-            ("resolved", "commit-before-timeout", "confirmed", ["M4", "M5"]),
-            ("revision", "deployed-parse", "confirmed", ["V2", "V3"]),
+            ("routing", "edge-route", "supported", ["R2", "R3"]),
+            ("missing", "undetermined", "undetermined", ["M2", "M3"]),
+            ("resolved", "commit-before-timeout", "supported", ["M4", "M5"]),
+            ("revision", "deployed-parse", "supported", ["V2", "V3"]),
+            ("slow-read", "pool-wait", "provisional", ["P2", "P3"]),
         ]
         for case, cause, confidence, evidence in outcomes:
             with self.subTest(case=case):
                 code, prompt = self.invoke(["present", case])
                 self.assertEqual(code, 0)
-                self.assertNotIn("expected", json.loads(prompt))
+                public = json.loads(prompt)
+                self.assertNotIn("expected", public)
+                self.assertIn(confidence, public["output"]["confidence"])
                 answer = dict(cause=cause, confidence=confidence, evidence=evidence)
                 self.assertEqual(self.invoke(["score", case], json.dumps(answer))[0], 0)
-                wrong = dict(answer, confidence="open" if confidence == "confirmed" else "confirmed")
-                self.assertEqual(self.invoke(["score", case], json.dumps(wrong))[0], 1)
+                for other in {"supported", "provisional", "undetermined"} - {confidence}:
+                    wrong = dict(answer, confidence=other)
+                    self.assertEqual(self.invoke(["score", case], json.dumps(wrong))[0], 1)
                 wrong = dict(answer, cause="unsupported-cause")
                 self.assertEqual(self.invoke(["score", case], json.dumps(wrong))[0], 1)
                 self.assertEqual(self.invoke(["score", case], json.dumps(dict(answer, evidence=evidence[:1])))[0], 1)
                 self.assertEqual(self.invoke(["score", case], json.dumps(dict(answer, evidence=evidence + ["made-up"])))[0], 1)
 
     def check_invalid_submissions_and_commands(self):
+        # This unrelated fleet dashboard adds no evidence about request 83.
+        padded = dict(cause="edge-route", confidence="supported", evidence=["R1", "R2", "R3"])
+        self.assertEqual(self.invoke(["score", "routing"], json.dumps(padded))[0], 1)
         for answer in ("not-json", "null", "[]", '{"evidence": [null]}', "{}"):
             self.assertEqual(self.invoke(["score", "routing"], answer)[0], 2)
         self.assertEqual(self.invoke(["present", "not-a-case"])[0], 2)

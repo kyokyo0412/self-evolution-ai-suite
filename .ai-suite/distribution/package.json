@@ -27,6 +27,8 @@
     "layer4-evolutionary/validation/validate-suite.sh"
   ],
   "required": [
+    "layer3-registry/core/scripts/tdd-team/check_coverage.py",
+    "layer3-registry/core/scripts/tdd-team/check_design.py",
     "layer2-cognitive/memory/core.sh",
     "layer2-cognitive/memory/memory.sh",
     "layer1-abstraction/_portable.sh",
@@ -408,6 +410,8 @@
     "tests/test_split_git_commits.py",
     "tests/test_tdd_capabilities.py",
     "tests/test_tdd_contracts.py",
+    "tests/test_tdd_coverage_gate.py",
+    "tests/test_tdd_design_review.py",
     "tests/test_tdd_execution_example.py",
     "tests/test_test_runner.py",
     "tests/test_timeout_fixture.py",

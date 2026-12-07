@@ -1,0 +1,122 @@
+"""Verify the installed design-review CLI contract and executable-line coverage."""
+from contextlib import redirect_stdout
+from io import StringIO
+import json
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import trace
+import unittest
+from unittest.mock import patch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+HELPER = ROOT / ".ai-suite/layer3-registry/core/scripts/tdd-team/check_design.py"
+UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery")
+WORKFLOW = ("primary-flow", "recovery")
+ARCHITECTURE = ("state-owner", "failure-boundary", "compatibility")
+
+
+def observed(status="PASS", evidence="Preview preserved the edited fields after retry."):
+    return {"status": status, "evidence": evidence}
+
+
+def report_for(keys):
+    return {"checks": {key: observed() for key in keys}}
+
+
+class DesignReviewTests(unittest.TestCase):
+    def invoke(self, tracer, report, scopes, expected):
+        args = [str(HELPER), str(report)]
+        for scope in scopes:
+            args.extend(["--scope", scope])
+        with patch.object(sys, "argv", args), redirect_stdout(StringIO()) as output:
+            with self.assertRaises(SystemExit) as result:
+                tracer.runfunc(runpy.run_path, str(HELPER), run_name="__main__")
+        document = json.loads(output.getvalue())
+        self.assertEqual(document["status"], expected, document)
+        self.assertEqual(result.exception.code == 0, expected == "PASS", document)
+
+    def test_required_checks_and_input_validation(self):
+        self.assertTrue(HELPER.is_file(), "design review CLI must be available")
+        tracer = trace.Trace(count=True, trace=False)
+        with TemporaryDirectory() as directory:
+            report = Path(directory) / "design observations.json"
+            self.invoke(tracer, report, ["ui"], "BLOCKED")
+            self.check_scopes(tracer, report)
+            self.check_evidence(tracer, report)
+            self.check_reports(tracer, report)
+            self.assert_coverage(tracer, directory)
+
+    def check_scopes(self, tracer, report):
+        for scopes, keys, expected in [
+            (["ui"], UI, "PASS"),
+            (["workflow"], WORKFLOW, "PASS"),
+            (["architecture"], ARCHITECTURE, "PASS"),
+            (["ui", "workflow", "architecture", "ui"], UI + ARCHITECTURE, "PASS"),
+            (["ui"], ARCHITECTURE, "BLOCKED"),
+            (["ui", "architecture"], UI, "BLOCKED"),
+            (["ui"], tuple(key for key in UI if key != "recovery") + ("unrelated",), "BLOCKED"),
+        ]:
+            with self.subTest(scopes=scopes, keys=keys):
+                report.write_text(json.dumps(report_for(keys)), encoding="utf-8")
+                self.invoke(tracer, report, scopes, expected)
+
+    def check_evidence(self, tracer, report):
+        for row, status in [
+            (observed("BLOCKED"), "BLOCKED"),
+            (observed("NOT_RUN"), "BLOCKED"),
+            (observed("FAIL"), "FAIL"),
+            (observed("invalid"), "BLOCKED"),
+            (observed(status=[]), "BLOCKED"),
+            (observed(evidence=""), "BLOCKED"),
+            (observed(evidence="  "), "BLOCKED"),
+            (observed(evidence="TODO"), "BLOCKED"),
+            (observed(evidence="pass"), "BLOCKED"),
+            (observed(evidence="n/a"), "BLOCKED"),
+            (observed(evidence=" n/A "), "BLOCKED"),
+            (observed(evidence=41), "BLOCKED"),
+            ({"status": "PASS"}, "BLOCKED"),
+            ("looks good", "BLOCKED"),
+        ]:
+            with self.subTest(row=row):
+                document = report_for(WORKFLOW) if status != "FAIL" else report_for(())
+                document["checks"]["primary-flow"] = row
+                report.write_text(json.dumps(document), encoding="utf-8")
+                self.invoke(tracer, report, ["workflow"], status)
+
+    def check_reports(self, tracer, report):
+        duplicated = ('{"checks":{"primary-flow":{"status":"PASS","status":"FAIL",'
+                      '"evidence":"The save button was disabled."}}}')
+        for raw in ("{", duplicated, "[]", "{}", '{"checks":[]}', '{"checks":null}'):
+            with self.subTest(report=raw):
+                report.write_text(raw, encoding="utf-8")
+                self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+    def assert_coverage(self, tracer, directory):
+        hits = {key: count for key, count in tracer.results().counts.items() if key[0] == str(HELPER)}
+        self.assertTrue(hits, "the helper must execute under the tracer")
+        trace.CoverageResults(counts=hits).write_results(show_missing=True, coverdir=directory)
+        listing, = Path(directory).glob("*.cover")
+        lines = listing.read_text(encoding="utf-8").splitlines()
+        covered = sum(bool(re.match(r"^\s*\d+:", line)) for line in lines)
+        missing = [number for number, line in enumerate(lines, 1) if line.startswith(">>>>>>")]
+        total = covered + len(missing)
+        print(f"Design review executable lines: {covered}/{total} ({100 * covered / total:.2f}%)")
+        self.assertGreater(100 * covered, 90 * total, f"uncovered executable lines: {missing}")
+
+    def test_external_process(self):
+        with TemporaryDirectory() as directory:
+            report = Path(directory) / "design observations.json"
+            report.write_text(json.dumps(report_for(WORKFLOW)), encoding="utf-8")
+            result = subprocess.run([sys.executable, str(HELPER), str(report), "--scope", "workflow"],
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["status"], "PASS")
+
+
+if __name__ == "__main__":
+    unittest.main()

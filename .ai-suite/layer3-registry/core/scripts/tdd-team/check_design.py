@@ -1,0 +1,71 @@
+"""Check that a design review records outcomes for the selected scopes."""
+import argparse
+import json
+from pathlib import Path
+import re
+
+
+WORKFLOW = ("primary-flow", "recovery")
+CHECKS = {
+    "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW),
+    "workflow": WORKFLOW,
+    "architecture": ("state-owner", "failure-boundary", "compatibility"),
+}
+STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN"}
+PLACEHOLDERS = {"todo", "tbd", "pass", "passed", "ok", "na", "none", "done",
+                "verified", "notapplicable"}
+
+
+def unique_keys(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate report key: {key}")
+        result[key] = value
+    return result
+
+
+def check_row(row):
+    if row is None:
+        return "NOT_RUN", "Record the observed result for this required check."
+    if not isinstance(row, dict):
+        return "BLOCKED", "Use a check object with status and evidence."
+    status = row.get("status")
+    evidence = row.get("evidence")
+    if not isinstance(status, str) or status not in STATUSES:
+        return "BLOCKED", "Use PASS, FAIL, BLOCKED or NOT_RUN."
+    normalized = re.sub(r"[\W_]+", "", evidence.casefold()) if isinstance(evidence, str) else ""
+    if not normalized or normalized in PLACEHOLDERS:
+        return "BLOCKED", "Record what happened or why the check could not run."
+    return status, evidence.strip()
+
+
+def review(report, scopes):
+    if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
+        raise ValueError("expected a checks object")
+    required = dict.fromkeys(check for scope in scopes for check in CHECKS[scope])
+    results = {}
+    for check in required:
+        status, evidence = check_row(report["checks"].get(check))
+        results[check] = {"status": status, "evidence": evidence}
+    statuses = {row["status"] for row in results.values()}
+    status = "FAIL" if "FAIL" in statuses else "BLOCKED" if statuses - {"PASS"} else "PASS"
+    return {"status": status, "checks": results}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path)
+    parser.add_argument("--scope", choices=CHECKS, action="append", required=True)
+    args = parser.parse_args()
+    try:
+        with args.report.open(encoding="utf-8") as stream:
+            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope)
+    except (OSError, ValueError, RecursionError) as error:
+        result = {"status": "BLOCKED", "reason": str(error)}
+    print(json.dumps(result))
+    return 0 if result["status"] == "PASS" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

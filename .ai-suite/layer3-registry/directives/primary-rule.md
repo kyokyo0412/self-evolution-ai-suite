@@ -12,6 +12,7 @@
 3. Empirical Validation Loop:
    - Code without an executable verification mechanism is incomplete.
    - Prioritize writing or modifying real test cases (@tests) that fail under the bug and pass under the fix.
+   - For a shared rule, check the repair through the reported caller and another affected caller. When inputs or stored data must survive, check their state on the path that could modify them.
    - Rely on actual runtime exit codes and trace logs for debugging, not hypothetical speculation.
    - When a handoff affects the next decision, pass the observation, its source and scope, and what remains uncertain. Recheck the evidence if the relevant revision or resource state changes before acting.
 

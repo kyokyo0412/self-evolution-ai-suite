@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise capability identity, routing metadata and standalone parity offline."""
 import importlib.util
+import json
 from pathlib import Path
 import subprocess
 import shutil
@@ -70,6 +71,22 @@ class CapabilityRegistryTests(unittest.TestCase):
         path.write_text(path.read_text().replace("name: fixture", "name: wrong"))
         self.assertNotEqual(self.validate(path).returncode, 0)
 
+    def test_catalog_exposes_workflow_routing_phrases(self):
+        catalog = subprocess.run([sys.executable, str(REGISTRY_PATH), "json",
+                                  str(ROOT / ".ai-suite"), "--agent", "codex"],
+                                 capture_output=True, text=True, timeout=10, check=True)
+        skills = {record["name"]: record for record in json.loads(catalog.stdout)}
+        self.assertIn("test-first", skills["tdd-team"]["triggers"])
+        self.assertIn("find the root cause", skills["general-debug"]["triggers"])
+
+    def test_comments_between_triggers_preserve_and_validate_following_items(self):
+        triggers = "triggers:\n  - first phrase\n# routing notes\n  - "
+        path = self.skill(triggers + "second phrase")
+        fields, _ = REGISTRY.metadata(path)
+        self.assertEqual(fields["triggers"], ("first phrase", "second phrase"))
+        path = self.skill(triggers + "true")
+        self.assertNotEqual(self.validate(path).returncode, 0)
+
     def test_standalone_validation_rejects_missing_declared_resources(self):
         path = self.skill('triggers: ["review evidence"]')
         path.write_text(path.read_text().replace("\n---\n", '\nassets: ["absent.sh"]\n---\n', 1))
@@ -100,6 +117,13 @@ class CapabilityRegistryTests(unittest.TestCase):
         fixture = lifecycle_contracts.ManagedLifecycleTests()
         fixture.setUp()
         self.addCleanup(fixture.doCleanups)
+        report = fixture.project / "coverage report.json"
+        report.write_text(json.dumps({"files": {"a.py": {"executed_lines": [1], "missing_lines": []}}}))
+        design = fixture.project / "design review.json"
+        design.write_text(json.dumps({"checks": {
+            "primary-flow": {"status": "PASS", "evidence": "Order form submitted and receipt displayed."},
+            "recovery": {"status": "PASS", "evidence": "Retry preserved the order after a disconnect."},
+        }}))
         for agent in REGISTRY.AGENTS:
             with self.subTest(agent=agent):
                 installed = fixture.lifecycle(agent, "install")
@@ -113,6 +137,18 @@ class CapabilityRegistryTests(unittest.TestCase):
                 result = fixture.run_shell('bash "$1" "$2"',
                                            directory / "meta/validate-suite.sh", main)
                 self.assertEqual(result.returncode, 0, result.stderr.decode())
+                helper = main.parent / "scripts/check_coverage.py"
+                result = subprocess.run([sys.executable, str(helper), str(report),
+                                         "--above", "90", "--file", "a.py"], cwd=fixture.project,
+                                        env=fixture.env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(json.loads(result.stdout)["status"], "PASS")
+                design_check = subprocess.run(
+                    [sys.executable, str(main.parent / "scripts/check_design.py"), str(design),
+                     "--scope", "workflow"], cwd=fixture.project, env=fixture.env,
+                    capture_output=True, text=True, timeout=10)
+                self.assertEqual(design_check.returncode, 0, design_check.stdout + design_check.stderr)
+                self.assertEqual(json.loads(design_check.stdout)["status"], "PASS")
 
 
 if __name__ == "__main__":

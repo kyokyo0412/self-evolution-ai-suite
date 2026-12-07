@@ -1,5 +1,5 @@
 # Evidence triage for system debugging
-**Document Revision:** 1
+**Document Revision:** 2
 
 ## Work one decision at a time
 
@@ -17,5 +17,6 @@
 - **A nearby error belongs to another request.** A client times out and a database alarm occurs in the same minute. The alarm belongs to a different worker. The failing request has a dispatch record and a worker acknowledgement but no completion. A comparable request completes on that worker. Keep database failure and worker delay open until a check scoped to the actual request distinguishes them. Report the missing completion with its coverage limits.
 - **The error count is zero.** The collector stopped ingesting before the incident. Zero observed errors in that window says nothing about component health. Inspect an upstream or downstream event stream with verified coverage. If none is available, report an undetermined cause and name the interval and operation to retrieve.
 - **The local code contradicts a trace.** The trace is from an older deployment and the clock offset is unknown. Match build identity and correlate a shared event before merging observations. A new source implementation cannot explain what a different deployed revision executed.
+- **A trace explains part of a slow request.** Two samples show the request waiting for a connection. Healthy requests usually acquire one immediately. This supports the observation of pool contention. Its contribution to the total latency is provisional while the subsequent query duration is unknown. Retrieve the acquisition and query timestamps for that request to compare their durations before choosing a repair.
 
 For callers, keep the handoff to the observed state, evidence reference and coverage, remaining alternative, and next check. Let the domain skill choose commands and interpret its subsystem. Use the caller's authorization and existing read-only and restoration limits.

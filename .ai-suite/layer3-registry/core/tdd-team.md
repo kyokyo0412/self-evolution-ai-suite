@@ -8,13 +8,32 @@ triggers:
   - Red-Green-Refactor
   - Gherkin
   - test-first
-references: ["references/tdd-team/review-guide.md", "references/tdd-team/development-profiles.md"]
-assets: ["assets/tdd-team/layout-examples.html"]
+references: ["references/tdd-team/review-guide.md", "references/tdd-team/development-profiles.md", "references/tdd-team/design-review.md"]
+assets: ["assets/tdd-team/layout-examples.html", "assets/tdd-team/preservation.py"]
 ---
 
 # TDD Team
 
 Deliver the requested change through five phases. Preserve existing behavior outside the agreed scope. Use repository files and executable checks; scale ceremony and documentation to the change.
+
+## Start a product fix
+
+1. Reproduce one reported example at its public entry point. Write down the expected result from the contract before changing code.
+2. Follow the value to the component that owns the rule. Find its callers. If two callers share it, use the reported caller for RED and a second caller to check the repair. Include the nearest valid input whose behavior must survive.
+3. Fix the owner and rerun the original failing assertion. Choose test inputs that distinguish the repair from the old behavior. For example, after a rejected batch import, reopen the store and compare it with its starting state. Checking the error message alone can miss a partial write.
+4. When coverage is required, select the implementation files from the change before inspecting the report. Record the test command and exit, the assertion that caught the defect, and the measured numerator and denominator. See [how to check a strict coverage target](references/tdd-team/development-profiles.md#check-a-strict-coverage-target).
+
+When the contract promises to preserve caller-owned data, put that assertion inside the same test loop as the result assertion. Fill the rows from the contract, including paths that choose a different source of data. Apply this shape in the project's test framework:
+
+```text
+for each (input, expected_result) in the contract examples:
+    before = independent copy of the caller's input
+    actual = invoke the public operation(input)
+    assert actual equals expected_result
+    assert input equals before
+```
+
+For synchronous Python callers with ordinary data arguments, copy the [runnable unittest assertion](assets/tdd-team/preservation.py) into the project's test utilities or adapt its body in an existing test. Supply the real callers and every contract example to the same invocation. The assertion checks their cross product. Before closing the requirement, identify the row that would fail if a caller wrote its computed result back into its input. See the [serialization example](references/tdd-team/development-profiles.md#test-an-input-preservation-promise).
 
 ## Inputs and authority
 
@@ -100,6 +119,8 @@ Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BV
 
 ### Phase 2 -- Contracts and architecture
 
+For substantive UI, workflow or architecture changes, select the affected scopes before implementation using the [design review](references/tdd-team/design-review.md). Walk one real task through the proposal, including a failed operation and what happens next. For a screen, show realistic content and the primary action at the narrowest supported size. For architecture, name the owner, the durable result, and the caller-visible behavior if acknowledgement is lost. Record the decisions as observable acceptance checks before replicating the design.
+
 Trace the chosen example through the real boundary. Identify the last point at which failure leaves the old state intact and the first point at which the result can be visible. For interrupted or retried operations, specify what a new caller can observe and how it decides whether to continue, retry, or stop. Establish which behavior existing callers and stored data rely on before changing a contract.
 
 For a new or substantially redesigned UI, open the [two rendered layout examples](assets/tdd-team/layout-examples.html) and use the composition exercise in the specialist guide. Decide the reading order, the strongest visual element and what moves when space runs out. Implement one representative screen with real content first. Inspect it before repeating the pattern across screens. Existing brand and platform conventions take precedence over the example styling.
@@ -125,13 +146,15 @@ Work one observable behavior at a time. Derive the test's expected result indepe
 The developer and SDET verify the domain invariant at the affected entry point using the agreed example and counterexample. Have the specialist review the observed outcomes against the original rule. If implementation evidence contradicts the model, reopen the decision with the PM and architect before changing the expected result.
 
 1. **RED**: Add a regression or specification that fails for the intended reason before a behavior-changing fix. Capture terminal logs proving tests FAIL: command, exit status, and demonstrated defect. Syntax errors and missing dependencies do not prove the intended defect. For behavior-preserving refactoring, run characterization tests against existing behavior first; explain why adding a failing behavior test would invent a change.
-2. **GREEN**: Implement the minimum fix satisfying the contract. Run new and affected existing checks. Report unavailable tools. Do not change expected results to conceal regressions.
+2. **GREEN**: Implement the minimum fix satisfying the contract. Rerun the RED case with the same selector, inputs and expected outcome, then run affected existing checks. Confirm that the intended case executed and passed in the runner's results. If a filter omits it, correct discovery and rerun. If a prerequisite skips it, record the missing prerequisite and the remaining verification gap. See [how to confirm the regression ran](references/tdd-team/review-guide.md#confirm-the-regression-ran). Report unavailable tools. Do not change expected results to conceal regressions.
 3. **REFACTOR**: Improve structure while retaining passing behavior. Apply configured formatting standards (for example, `gofmt` or `clang-format`) to changed lines only; keep blank lines free of trailing whitespace to avoid gitreview flags. Clean up only task-owned artifacts and re-run affected checks.
 4. **Principal Coding Engineer Adversarial Review**: Inspect the final diff, callers, tests, and runner error propagation against applicable guide dimensions. Prove changed critical assertions reject a relevant fault or mutation where practical. Reject vacuous assertions; no universal per-assertion mutation requirement or defect-free inference follows. Fix verified issues with regression evidence.
 
 Gate: affected required checks pass, and an Evidence-Based Review Report records findings, applicability, commands, and verification limits. Unavailable required validation prevents a claim of verified completion.
 
 ### Phase 4 -- Integration and regression
+
+For every scope selected in Phase 2, record the observed results of the design checks. Run the installed `scripts/check_design.py` against those results with the original scopes. Before reporting design verification as complete, require a passing record and the underlying observations. Resolve failures and keep blocked or unrun required checks open in the handoff. Use rendered inspection to judge composition and the project's tests to verify behavior.
 
 For each selected compatibility or recovery case, run the check through the affected entry point with a realistic baseline. Verify the result after the relevant restart, retry, version change, or interaction. If the environment cannot exercise that boundary, report exactly what the substitute check proves and what is still open.
 

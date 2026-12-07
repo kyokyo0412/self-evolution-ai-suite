@@ -53,6 +53,25 @@ class InstalledMemoryDefaults(unittest.TestCase):
         helper = self.installed(self.home)
         self.assertEqual(self.resolve(helper, self.project), self.project / ".ai-memory")
 
+    def test_rendered_memory_examples_run_from_another_shell(self):
+        helper = self.installed(self.root / "developer's project with $ in its name")
+        target = helper.parent.parent
+        library = ROOT / ".ai-suite/layer1-abstraction/runtime/rendering.sh"
+        result = subprocess.run(["bash", "-c", 'source "$1"; _render_base_guidance "$2" codex',
+                                 "render", str(library), str(target)], env=self.environment(),
+                                capture_output=True, text=True, check=True, timeout=10)
+        commands = [line for line in result.stdout.splitlines() if line.startswith("bash -c ")]
+        self.assertEqual(len(commands), 2, "summary and search need runnable examples")
+        index = target.parent / ".ai-memory/codex/index"
+        index.mkdir(parents=True)
+        (index / "sample.md").write_text("keyword from project memory\n")
+        for command, expected in zip(commands, ("sample.md", "keyword from project memory")):
+            shell = shutil.which("zsh") or "sh"
+            result = subprocess.run([shell, "-c", command], cwd=self.project, env=self.environment(),
+                                    capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(expected, result.stdout)
+
     def test_global_helper_can_be_resourced_after_changing_projects(self):
         helper = self.installed(self.home)
         other = self.root / "other-project"

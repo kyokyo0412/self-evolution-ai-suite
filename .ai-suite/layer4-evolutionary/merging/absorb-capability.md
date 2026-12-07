@@ -26,6 +26,8 @@ An installed agent uses its selected configuration only within the authorized sc
 
 Before editing a repository checkout, create and verify a local backup branch under the shared Version Control directive.
 
+When an absorbed capability changes how an agent develops software, keep one representative product task and its observable acceptance check with the review evidence. Exercise the staged workflow on that task when authorized. Record whether the resulting patch passes and whether its regression catches the original defect. Use reviewed local fixtures for this check.
+
 ## Negative Constraints (Must NOT)
 - [X] Do not break the existing evolutionary loop (`ai-suite evolve`).
 - [X] Do not auto-commit changes to git repository.

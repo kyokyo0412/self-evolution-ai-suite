@@ -25,6 +25,8 @@ the developing agent's own configuration while transforming an external target.
 4. **Cleanup:** Keep unresolved changes and recovery metadata. Clean only the sandbox created by this task after successful application or explicit discard. Report results and leave changes uncommitted unless a commit is separately in scope under the shared Version Control directive.
 5. **Handover:** Report the concrete target, accepted changes, preserved custom files, unresolved conflicts, actual validation and read-back results, and recovery locations. Reuse authorization already covering that target and diff; ask only for missing scope or an unsatisfied explicit guard. A completed comparison is not evidence that the target was updated.
 
+For a software-development capability with an existing acceptance example, reuse that example in the disposable target layout. Check that the staged agent can find its instructions and helpers and that the example produces the expected product behavior. Carry the check and its limits into the handover.
+
 ## Safety Rules & Negative Constraints (Must NOT)
 - [X] Do not create duplicate capabilities.
 - [X] Do not modify files outside the target agent's configuration directory.
