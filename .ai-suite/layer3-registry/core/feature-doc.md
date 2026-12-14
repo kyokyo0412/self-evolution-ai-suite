@@ -20,7 +20,9 @@ Resolve the feature, repository/revision, audience, scope, and desired output. U
 3. **Component Collaboration:** Map cooperating components, interface contracts, persistence, and cross-process messages. Distinguish local source behavior from external service assumptions.
 4. **Observability and Error Handling:** Explain diagnostic logs, metrics, tracing, failure propagation, and recovery using evidence from the code. Mask credentials.
 5. **Synthesis:** Answer the feature's architectural questions with concrete file/symbol citations and diagrams when they clarify the flow. Mark unsupported claims UNKNOWN rather than guessing.
-6. **Document Generation and Verification:** Honor the user's explicit output location or chat-only request; otherwise write `aigen_doc/<feature-name>.md` with a safe project-relative name. Reuse relevant existing documentation and preserve user edits. Put `**Document Revision:**` below the title; start at 1, increment once for a substantive document edit, and keep it unchanged for an identical rerun. Check source references, local links, diagram structure, and consistency with the examined source revision.
+6. **Document Generation and Verification:** Honor the user's explicit output location or chat-only request; otherwise write `aigen_doc/<feature-name>.md` with a safe project-relative name. Reuse relevant existing documentation and preserve user edits. Put `**Document Revision:**` below the title; start at 1, increment once for a substantive document edit, and keep it unchanged for an identical rerun. Check source references, local links, SVG assets, and consistency with the examined source revision.
+
+When a diagram clarifies the feature flow, follow `document-diagrams.md`: author a standalone, polished `.svg` asset and embed it with a relative Markdown image link and descriptive alt text. Do not draw diagrams using Mermaid blocks, ASCII/Unicode art, or Markdown syntax. Skip diagrams that do not clarify the feature.
 
 ## Instructions and recovery
 

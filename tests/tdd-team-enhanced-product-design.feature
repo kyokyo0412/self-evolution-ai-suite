@@ -8,3 +8,9 @@ Feature: Requirements before implementation
     Given the same scoped task
     When a material requirement cannot be inferred from local evidence
     Then only the dependent work waits for clarification
+
+  Scenario: Require distinctive art direction and rendered refinement
+    Given a new or substantially redesigned user interface
+    When the design review is completed
+    Then product-specific visual direction and iterative rendered review are recorded
+    And a generic starter layout cannot pass the visual quality gate

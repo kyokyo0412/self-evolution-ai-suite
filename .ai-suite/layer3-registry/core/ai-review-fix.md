@@ -19,6 +19,7 @@ triggers:
 3. Verify each comment against the actual code. Record false positives and their supporting evidence.
 4. Use the applicable `tdd-team` Red-Green-Refactor workflow for verified behavior defects. Run relevant tests and available linters, and preserve formatting outside changed lines.
 5. Prepare reviewed local edits and a resolution report in `aigen_doc/ai-review-fix-report.md` with URL, source revision/hash, location, finding, patch or diff, fix, suggested reply, and validation evidence. Put `**Document Revision:**` below the title; start at 1, increment once for a substantive report edit, and preserve the number when the report is unchanged.
+If the report includes a diagram, follow the installed `document-diagrams.md` directive: use a polished standalone SVG asset with a relative image link; never draw it in Mermaid, ASCII, or Markdown syntax.
 6. Report commands, observed results, unresolved items, and verification limits. Leave posting replies to the user.
 
 ## Constraints & Quality Bar

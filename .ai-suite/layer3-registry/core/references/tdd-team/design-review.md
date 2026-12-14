@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 1
+**Document Revision:** 2
 
 ## Decide before building
 
@@ -25,7 +25,7 @@ Select `ui` for an affected interface, `workflow` for a changed journey, and `ar
 
 Record `PASS` after observing the expected behavior and `FAIL` after observing a discrepancy. Use `BLOCKED` for a missing prerequisite and `NOT_RUN` for an unexecuted check. Cite the artifact or command and include the concrete observation. For rendered review, record the screen, viewport or device, and state. Give visual hierarchy a considered human or model review of the actual render. If viewing is unavailable, report the layout and accessibility measurements you could obtain and leave the visual judgment open. The checker evaluates completeness and submitted verdicts. The reviewer remains responsible for the quality and accuracy of the evidence.
 
-Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For example, an outstanding check could be recorded as follows.
+Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For a passing `visual-direction` check, also supply non-placeholder `concept` and `basis` strings. For a passing `visual-refinement` check, supply `before_render`, `after_render`, `viewport`, `weakness`, `revision` and `observed_improvement`. The checker requires these fields but does not verify that screenshots exist or judge their visual quality. For example, an outstanding check could be recorded as follows.
 
 ```json
 {
@@ -33,6 +33,22 @@ Store results under `checks`, keyed by check ID. Each row supplies `status` and 
     "hierarchy": {
       "status": "NOT_RUN",
       "evidence": "The dispatch fixture is ready. The rendered narrow queue still needs review."
+    },
+    "visual-direction": {
+      "status": "PASS",
+      "evidence": "The queue follows the existing product's editorial visual language.",
+      "concept": "Quiet editorial hierarchy for dispatching urgent work.",
+      "basis": "Existing product typography and supplied dispatch reference."
+    },
+    "visual-refinement": {
+      "status": "PASS",
+      "evidence": "The selected job is easier to identify after the revision.",
+      "before_render": "artifacts/dispatch-before.png",
+      "after_render": "artifacts/dispatch-after.png",
+      "viewport": "390x844 and 1440x900",
+      "weakness": "Urgency and the service window competed with the job title.",
+      "revision": "Made the job title the focal point and grouped schedule metadata.",
+      "observed_improvement": "The title reads first and the time window remains immediately scannable."
     }
   }
 }

@@ -123,7 +123,7 @@ For substantive UI, workflow or architecture changes, select the affected scopes
 
 Trace the chosen example through the real boundary. Identify the last point at which failure leaves the old state intact and the first point at which the result can be visible. For interrupted or retried operations, specify what a new caller can observe and how it decides whether to continue, retry, or stop. Establish which behavior existing callers and stored data rely on before changing a contract.
 
-For a new or substantially redesigned UI, open the [two rendered layout examples](assets/tdd-team/layout-examples.html) and use the composition exercise in the specialist guide. Decide the reading order, the strongest visual element and what moves when space runs out. Implement one representative screen with real content first. Inspect it before repeating the pattern across screens. Existing brand and platform conventions take precedence over the example styling.
+For a new or substantially redesigned UI, open the [two rendered layout examples](assets/tdd-team/layout-examples.html) and use the art-direction and composition exercises in the specialist guide. Decide the reading order, the product-specific visual concept, the strongest visual element and what moves when space runs out. Implement one representative screen with real content first. Inspect and refine it before repeating the pattern across screens. Existing brand and platform conventions take precedence over the example styling.
 
 For a changed screen or flow, the designer and frontend engineer use a layout sketch or lightweight prototype to walk the primary path and a relevant recovery path before implementation. Start with existing product patterns and representative content. Agree on the visual hierarchy: what the user must notice first, where the main action belongs, and how secondary actions read. Specify the trigger, visible feedback, next available action, and focus or navigation destination for consequential transitions. A small change can use an annotated existing screen or a short inline sketch.
 
@@ -158,7 +158,7 @@ For every scope selected in Phase 2, record the observed results of the design c
 
 For each selected compatibility or recovery case, run the check through the affected entry point with a realistic baseline. Verify the result after the relevant restart, retry, version change, or interaction. If the environment cannot exercise that boundary, report exactly what the substitute check proves and what is still open.
 
-For UI changes, have the interaction design lead and developer walk the rendered interface at its intended sizes. Identify what draws the eye first and locate the main action. Try the longest realistic label, the recovery path and applicable input methods, including a keyboard-only pass for web controls. If the reading order is wrong or the next action is obscured, fix the cause and render the same case again. Record the screen, size, state, defect and observed result. If a required device or render is unavailable, identify the visual or interaction checks still open.
+For UI changes, require passing `visual-direction` and `visual-refinement` checks in `scripts/check_design.py`. Have the interaction design lead and developer walk the rendered interface at its intended sizes. Identify what draws the eye first, whether the screen expresses its product-specific visual concept, and where the main action sits. Try the longest realistic label, the recovery path and applicable input methods, including a keyboard-only pass for web controls. If the result is generic, unbalanced, unfinished or obscures the next action, fix the cause and re-render the same content. Record the reference render, viewport, visible weakness, revision and observed improvement. If a required device or render is unavailable, leave the visual check open and report the gap; do not claim polish from source inspection alone.
 
 Run applicable integration, end-to-end, and regression checks in isolation. Ensure aggregate runners return nonzero for a failing child even when later children pass; exercise that property in a disposable fixture. Distinguish syntax, instruction contracts, mocked execution, and real system evidence.
 
@@ -170,6 +170,7 @@ Gate: required integration checks pass or work is explicitly reported incomplete
 
 Update affected documentation. The Technical Writer updates the primary project documentation (`README.md`) when public behavior, setup, or usage changed. Keep records proportional; UI, mobile, AI, and compliance documents apply only to affected scope.
 For any standalone Markdown document artifact created or updated in this workflow, use `**Document Revision:**` below its title. Start at 1, increment once for a substantive edit, and leave the number unchanged when the content is unchanged; routine edits to repository instructions such as `README.md` are exempt.
+If task documentation includes a diagram, apply `document-diagrams.md`: use a polished standalone SVG asset with a relative Markdown image link, not Mermaid, ASCII art, or Markdown-drawn shapes.
 
 Audit checklist items against evidence. Report changes, verification limits, a focused diff, and Git status. List all Git operations and outcomes, including the backup branch, starting and resulting HEAD, and any commits.
 
@@ -177,7 +178,7 @@ Close each acceptance criterion in the original checklist with its test name or 
 
 For material domain decisions, include the source of expertise, chosen rule, decisive test result, and any remaining domain uncertainty in that same checklist.
 
-When this task leaves changed files in a Git repository uncommitted, provide a suggested Git commit message as the final item of the final response so the user can copy it for a manual commit. Use a clear headline, a blank line, and a detailed body explaining what changed and why, in a copyable code block. Exclude unrelated changes.
+Whenever any task-owned files remain changed and uncommitted at handoff, ALWAYS provide a suggested Git commit message as the final item of the final response, even when work is incomplete, checks fail, or the agent cannot commit. Use a clear headline, a blank line, and a detailed body explaining what changed and why, in a copyable code block. Exclude unrelated changes. Omit the message only when no task-owned changes remain uncommitted.
 
 **Outer Orchestrator**: Under `loop-work` or another orchestrator, return iteration status and evidence to its workflow; completing Phase 5 does not replace its exact-N or summary contract.
 

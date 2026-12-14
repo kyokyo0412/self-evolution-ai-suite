@@ -524,6 +524,14 @@ assert_exit_nonzero "nonexistent --project path"      bash "$PROJECT_ROOT/ai-sui
 # ============================================================================
 # Cleanup + summary
 # ============================================================================
+section "test 15: uncommitted changes require a copyable commit message"
+if output=$(bash "$PROJECT_ROOT/.ai-suite/layer4-evolutionary/validation/test-tdd-team-git-commands.sh" 2>&1); then
+  pass "commit-message handoff contract"
+else
+  printf '%s\n' "$output" >&2
+  fail "commit-message handoff contract"
+fi
+
 rm -rf "$SANDBOX"
 
 printf '\n'

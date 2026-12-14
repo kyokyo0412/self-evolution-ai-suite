@@ -77,7 +77,24 @@ class TddCapabilityTests(unittest.TestCase):
                     self.assertIn(handoff, phases[phase])
             self.assertIn("correct the postal code", (staged / guide).read_text())
             self.assertIn("Worked example", (staged / guide).read_text())
+            visual_terms = (
+                "product-specific visual concept", "render, critique, revise",
+                "generic starter layout", "visual-direction", "visual-refinement",
+            )
+            for term in visual_terms:
+                with self.subTest(visual_term=term):
+                    self.assertIn(term, (staged / guide).read_text().lower())
             self.assertEqual((staged / guide).read_bytes(), (CORE / guide).read_bytes())
+
+    def test_autonomous_team_requires_the_same_visual_quality_gate(self):
+        text = (CORE / "autonomous-team.md").read_text().lower()
+        for phrase in (
+            "product-specific visual concept", "render, critique, revise",
+            "generic starter layout", "re-render the same content",
+            "visual-direction", "visual-refinement", "check_design.py --scope ui",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
 
     def test_required_checks_are_selected_before_results_and_baseline_failures_are_classified(self):
         text = (CORE / "tdd-team.md").read_text()

@@ -7,9 +7,17 @@ import re
 
 WORKFLOW = ("primary-flow", "recovery")
 CHECKS = {
-    "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW),
+    "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
+           "visual-direction", "visual-refinement"),
     "workflow": WORKFLOW,
     "architecture": ("state-owner", "failure-boundary", "compatibility"),
+}
+VISUAL_EVIDENCE_FIELDS = {
+    "visual-direction": ("concept", "basis"),
+    "visual-refinement": (
+        "before_render", "after_render", "viewport", "weakness",
+        "revision", "observed_improvement",
+    ),
 }
 STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN"}
 PLACEHOLDERS = {"todo", "tbd", "pass", "passed", "ok", "na", "none", "done",
@@ -25,7 +33,7 @@ def unique_keys(pairs):
     return result
 
 
-def check_row(row):
+def check_row(check, row):
     if row is None:
         return "NOT_RUN", "Record the observed result for this required check."
     if not isinstance(row, dict):
@@ -37,6 +45,15 @@ def check_row(row):
     normalized = re.sub(r"[\W_]+", "", evidence.casefold()) if isinstance(evidence, str) else ""
     if not normalized or normalized in PLACEHOLDERS:
         return "BLOCKED", "Record what happened or why the check could not run."
+    if status == "PASS":
+        for field in VISUAL_EVIDENCE_FIELDS.get(check, ()):
+            value = row.get(field)
+            normalized_value = (
+                re.sub(r"[\W_]+", "", value.casefold())
+                if isinstance(value, str) else ""
+            )
+            if not normalized_value or normalized_value in PLACEHOLDERS:
+                return "BLOCKED", f"Record concrete {field} evidence for a passing visual check."
     return status, evidence.strip()
 
 
@@ -46,7 +63,7 @@ def review(report, scopes):
     required = dict.fromkeys(check for scope in scopes for check in CHECKS[scope])
     results = {}
     for check in required:
-        status, evidence = check_row(report["checks"].get(check))
+        status, evidence = check_row(check, report["checks"].get(check))
         results[check] = {"status": status, "evidence": evidence}
     statuses = {row["status"] for row in results.values()}
     status = "FAIL" if "FAIL" in statuses else "BLOCKED" if statuses - {"PASS"} else "PASS"

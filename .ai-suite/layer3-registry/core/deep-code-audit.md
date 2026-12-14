@@ -27,6 +27,7 @@ Resolve the target paths/revision, audit question, relevant project standards, a
 
 Use the user's requested report location or response format. Otherwise write `aigen_doc/code_quality_audit_report.md`, preserving existing user content and updating an existing appropriate report when possible. Include a concise scope/architecture overview, prioritized findings with file/line and trigger/impact/evidence, a remediation checklist, actual commands/results, and verification limits. Mark an audit dimension not applicable with a reason when appropriate.
 When writing the Markdown report, include `**Document Revision:**` below its title. Start at 1 or increment the existing number once for a substantive report change; keep it for an unchanged rerun. This document number is separate from the audited source revision.
+If an architecture diagram helps explain findings, apply `document-diagrams.md`: author a polished standalone SVG asset and link it from the report; do not use Mermaid, ASCII, or Markdown-drawn diagrams.
 
 If access, revision, or required tooling is missing, complete independent inspection and report the blocker, uncovered scope, and next useful action. Do not invent results or retry an inaccessible dependency indefinitely.
 

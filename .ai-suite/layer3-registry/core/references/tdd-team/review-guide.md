@@ -1,5 +1,5 @@
 # Specialist review guide for TDD Team
-**Document Revision:** 2
+**Document Revision:** 3
 
 When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
 
@@ -93,21 +93,33 @@ Load only for an affected interface. UX/UI Designer, Frontend/Mobile Architect, 
 - **AI interactions**: Streaming latency, cancellation, optimistic UI rollback, skeleton/fallback states, offline recovery, and human validation checkpoints when present.
 - **Domain ergonomics**: High-density financial data tables, telemetry gauges, or clinical patient cards only for the corresponding product.
 
-### Compose the screen with its real content
+### Set art direction and compose with real content
 
 Start with the screen where a bad layout would most impede the user's goal.
 
-1. Write the user's next decision in one sentence. Put the actual title, a long item, its supporting facts and the action label in reading order. For a Chinese interface use realistic Chinese strings, dates and names in the sketch. Pick an existing product screen or supplied reference and name the specific quality to carry over, such as its quiet list dividers or generous title margin.
-2. Choose a composition from the task. Comparing appointment times calls for aligned rows with a shared date column. Reading a story calls for a comfortable text measure and a deliberate lead image when a suitable image exists. Completing a work order calls for a clear sequence from identity to location to action. An existing screen generally needs only a local adjustment.
-3. Give the first element visual priority with size, weight, placement or image scale. Align related edges. Keep the space within each group smaller than the space between groups. Reserve the strongest action treatment for the next decision. Derive text, surface, accent and status colors from the theme, and accompany meaningful status colors with text. Remove a wrapper, badge or sentence if the user loses no information or action when it disappears.
-4. If there is no established theme, choose a small set of roles once for the first screen. For example, a compact operations screen can use a medium-weight heading, regular body text, quieter metadata, a single accent for its action, and gaps of 8 units inside groups and 16 or 24 between them. Use the platform's scalable text styles and spacing units. An exhibition page may instead use a generous display heading and editorial spacing. Scale these choices to the actual content and viewing distance.
+1. Write the user's next decision in one sentence. Define a **product-specific visual concept** in one sentence that connects the audience, product promise and intended feeling. "Modern", "clean" and "beautiful" alone are not an art direction.
+2. Ground the direction in the product's existing design system, brand, supplied visual references or verified domain context. Name what to preserve and what to improve. When no visual system exists, establish a coherent art direction for the first screen: type roles, color roles, spacing rhythm, image or illustration treatment, icon style and motion behavior. Do not imitate references or invent brand facts.
+3. Choose a composition from the task and its real content. Comparing appointment times calls for aligned rows with a shared date column. Reading a story calls for a comfortable text measure and a deliberate lead image when a suitable image exists. Completing a work order calls for a clear sequence from identity to location to action. Use realistic strings in the product's supported locale. An existing screen generally needs only a local adjustment.
+4. Give the first element visual priority with size, weight, placement or image scale. Align related edges. Keep the space within each group smaller than the space between groups. Reserve the strongest action treatment for the next decision. Derive text, surface, accent and status colors from the theme, and accompany meaningful status colors with text. Remove a wrapper, badge or sentence if the user loses no information or action when it disappears.
+5. If there is no established theme, choose a small set of roles once for the first screen. For example, a compact operations screen can use a medium-weight heading, regular body text, quieter metadata, a single accent for its action, and gaps of 8 units inside groups and 16 or 24 between them. Use the platform's scalable text styles and spacing units. An exhibition page may instead use a generous display heading and editorial spacing. Scale these choices to the actual content and viewing distance.
+
+### Product visual quality bar
+
+The UI scope requires both `visual-direction` and `visual-refinement` evidence in the design review. These checks apply to new screens and substantial redesigns; keep a maintenance fix proportionate and state what was out of scope.
+
+- **Distinctive, not templated:** The screen should look made for this product and its audience. Do not ship a generic starter layout, untouched starter template, default dashboard card grid, arbitrary gradient, decorative blob, emoji icon set or repeated pill treatment as a substitute for a design idea. Use these elements only when the product's visual concept gives them a clear role.
+- **Craft the whole frame:** Refine the first viewport, not just the hero. Align typography, line length, spacing, color, imagery, icons, borders, focus, empty/loading/error/success states and primary action. Use real product copy and representative data; remove placeholder content and controls before review.
+- **Use assets with intent:** Prefer the project's approved assets and icon system. Select or create imagery that supports the product story and crop it deliberately. If the stack or task does not support custom imagery, create distinction through composition, type and detail rather than adding decorative noise.
+- **Render, critique, revise:** Inspect the actual running interface at the narrowest supported size and one representative wide size. Compare it with the visual concept and available references. Record the screenshot or preview, viewport, strongest visual choice and most visible weakness. Fix that weakness, re-render the same content and verify the intended improvement before repeating the pattern across screens.
+- **Finish the interaction:** Check hover, focus, pressed, disabled, loading, empty, error and success states that exist in the flow. Motion must communicate a state change, stay brief, and respect platform reduced-motion settings when available.
+- **Judge honestly:** A passing layout test does not establish visual quality. If the rendered result still feels generic, unbalanced, hard to scan or unfinished, revise it. If the actual render cannot be inspected, leave `visual-refinement` as `NOT_RUN` or `BLOCKED`; do not claim polished or world-class quality.
 
 | When the rendered screen shows this | Try this edit and inspect again |
 |---|---|
 | Title, badges and three buttons all demand attention | Keep one prominent action for the current state. Move infrequent commands to a quieter control. Compare the first glance at both versions. |
 | Every field sits in a separate card | Group information read together on one surface. Align labels and values. Use spacing or a divider at a genuine change of subject. |
 | A wide layout becomes tiny on a phone | Stack in decision order, keep labels next to their values and wrap long text. Check the resulting scroll and action reachability at the narrow width. |
-| The result is tidy but generic | Highlight one piece of product content that matters, such as the lead exhibition or today's urgent job. Give that item deliberate scale or placement and reduce competing decoration. |
+| The result is tidy but generic | Revisit the product-specific visual concept. Highlight one piece of product content that matters, give it deliberate scale or placement, and remove competing decoration. |
 
 ### Exercise the platform that will ship
 

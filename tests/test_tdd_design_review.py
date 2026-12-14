@@ -15,7 +15,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".ai-suite/layer3-registry/core/scripts/tdd-team/check_design.py"
-UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery")
+UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery",
+      "visual-direction", "visual-refinement")
 WORKFLOW = ("primary-flow", "recovery")
 ARCHITECTURE = ("state-owner", "failure-boundary", "compatibility")
 
@@ -25,7 +26,22 @@ def observed(status="PASS", evidence="Preview preserved the edited fields after 
 
 
 def report_for(keys):
-    return {"checks": {key: observed() for key in keys}}
+    checks = {key: observed() for key in keys}
+    if "visual-direction" in checks:
+        checks["visual-direction"].update({
+            "concept": "Quiet editorial direction for the field service workflow.",
+            "basis": "Existing product typography and supplied work-order reference.",
+        })
+    if "visual-refinement" in checks:
+        checks["visual-refinement"].update({
+            "before_render": "artifacts/dispatch-before.png",
+            "after_render": "artifacts/dispatch-after.png",
+            "viewport": "390x844 and 1440x900",
+            "weakness": "The service window was visually lost among metadata.",
+            "revision": "Moved the service window beside the job heading and reduced metadata contrast.",
+            "observed_improvement": "The service window is now the second element noticed after the job title.",
+        })
+    return {"checks": checks}
 
 
 class DesignReviewTests(unittest.TestCase):
@@ -48,6 +64,7 @@ class DesignReviewTests(unittest.TestCase):
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
             self.check_evidence(tracer, report)
+            self.check_visual_evidence(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
 
@@ -59,6 +76,9 @@ class DesignReviewTests(unittest.TestCase):
             (["ui", "workflow", "architecture", "ui"], UI + ARCHITECTURE, "PASS"),
             (["ui"], ARCHITECTURE, "BLOCKED"),
             (["ui", "architecture"], UI, "BLOCKED"),
+            (["ui"], tuple(key for key in UI if key not in {
+                "visual-direction", "visual-refinement"
+            }), "BLOCKED"),
             (["ui"], tuple(key for key in UI if key != "recovery") + ("unrelated",), "BLOCKED"),
         ]:
             with self.subTest(scopes=scopes, keys=keys):
@@ -88,6 +108,31 @@ class DesignReviewTests(unittest.TestCase):
                 report.write_text(json.dumps(document), encoding="utf-8")
                 self.invoke(tracer, report, ["workflow"], status)
 
+    def check_visual_evidence(self, tracer, report):
+        fields = {
+            "visual-direction": ("concept", "basis"),
+            "visual-refinement": (
+                "before_render", "after_render", "viewport", "weakness",
+                "revision", "observed_improvement",
+            ),
+        }
+        for check, required in fields.items():
+            for field in required:
+                for value in (None, "TODO"):
+                    with self.subTest(check=check, field=field, value=value):
+                        document = report_for(UI)
+                        if value is None:
+                            document["checks"][check].pop(field)
+                        else:
+                            document["checks"][check][field] = value
+                        report.write_text(json.dumps(document), encoding="utf-8")
+                        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        failed = report_for(UI)
+        failed["checks"]["visual-refinement"] = observed("FAIL", "The preview still clips the primary action.")
+        report.write_text(json.dumps(failed), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "FAIL")
+
     def check_reports(self, tracer, report):
         duplicated = ('{"checks":{"primary-flow":{"status":"PASS","status":"FAIL",'
                       '"evidence":"The save button was disabled."}}}')
@@ -106,7 +151,7 @@ class DesignReviewTests(unittest.TestCase):
         missing = [number for number, line in enumerate(lines, 1) if line.startswith(">>>>>>")]
         total = covered + len(missing)
         print(f"Design review executable lines: {covered}/{total} ({100 * covered / total:.2f}%)")
-        self.assertGreater(100 * covered, 90 * total, f"uncovered executable lines: {missing}")
+        self.assertGreater(100 * covered, 95 * total, f"uncovered executable lines: {missing}")
 
     def test_external_process(self):
         with TemporaryDirectory() as directory:

@@ -38,7 +38,7 @@ Validate the leading cause with an independent observation, a healthy comparison
 
 ## Write the debug report
 
-Lead with the impact, conclusion and confidence. Give the causal sequence in time order. Cite the host, artifact and line or timestamp for each decisive observation. Describe the strongest alternative and the evidence that ruled it out or keeps it open. Include actions taken, verification and restoration results, remaining uncertainty and the next discriminating check. For a standalone Markdown report use the suite's document revision convention. Redact credentials and include only relevant excerpts.
+Lead with the impact, conclusion and confidence. Give the causal sequence in time order. Cite the host, artifact and line or timestamp for each decisive observation. Describe the strongest alternative and the evidence that ruled it out or keeps it open. Include actions taken, verification and restoration results, remaining uncertainty and the next discriminating check. For a standalone Markdown report use the suite's document revision convention. If a diagram clarifies causality, follow `document-diagrams.md` and embed a polished standalone SVG asset. Redact credentials and include only relevant excerpts.
 
 Use **supported** when evidence ties the mechanism to the failing operation and distinguishes the strongest alternative, **provisional** when evidence favors a cause but leaves that alternative open, and **undetermined** when the decisive evidence is missing or incompatible. State separately whether the fix was exercised through the affected entry point.
 

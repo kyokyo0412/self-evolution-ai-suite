@@ -21,9 +21,11 @@ Establish the requested outcome, repository, acceptance cases, compatibility con
 - **Architect:** Interfaces, state integrity, failure recovery, and affected resource bounds.
 - **Developer:** Minimal maintainable implementation and deterministic cleanup.
 - **SDET / QA Lead:** Meaningful assertions, boundaries, failure paths, regression checks, and recorded test results.
-- **Technical Writer:** Update relevant existing documentation and explain operational changes. For a standalone Markdown document artifact, use `**Document Revision:**` below its title and increment it once for a substantive edit; leave unchanged documents at their current number.
+- **Technical Writer:** Update relevant existing documentation and explain operational changes. For a standalone Markdown document artifact, use `**Document Revision:**` below its title and increment it once for a substantive edit; leave unchanged documents at their current number. If a diagram helps explain the result, follow `document-diagrams.md` and create a polished standalone SVG asset linked from the Markdown.
 
 Instantiate UI, mobile, regulatory, or other specialists only for affected concerns. Use `tdd-team` when test-first or BDD stages are requested; preserve its RED/GREEN and review gates rather than running conflicting parallel workflows.
+
+For every new or substantially changed user interface, agree on a product-specific visual concept before implementation. Ground it in the existing brand, design system, user context or supplied references; use real content and a deliberate composition instead of shipping a generic starter layout. Follow the `render, critique, revise` loop: inspect the actual screen at the narrowest supported size and a representative wide size, critique hierarchy, typography, spacing, color, imagery and interaction states, fix the most visible weakness, then re-render the same content. Require the `visual-direction` and `visual-refinement` outcomes from the TDD Team UI design review; use its `check_design.py --scope ui` gate when available. Keep the design distinctive and coherent without adding decoration that does not serve the product. A missing render keeps visual quality unverified.
 
 For a consequential change to state or interfaces, carry the actual caller, state owner, failure point and observable recovery check into the delivery checklist. When TDD is active, reuse its selected development profile and acceptance cases.
 

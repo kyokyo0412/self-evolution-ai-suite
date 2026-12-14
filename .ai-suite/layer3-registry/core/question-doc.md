@@ -18,6 +18,7 @@ Resolve the question, repository/revision, relevant scope, audience, and request
 2. **Call-Chain Tracing:** Follow the relevant callers, branches, state mutations, concurrency boundaries, error handling, and recovery. Use available file/search tools (`rg` or supported Read/Grep/Glob equivalents); parallelize independent reads, preserving dependencies in execution traces.
 3. **Synthesis:** Give direct answers backed by exact code references and symbols. Distinguish source-defined behavior, observed runtime evidence, and unverified external behavior. State UNKNOWN for inaccessible or missing behavior with the evidence gap; do not guess.
 4. **Document Generation:** Honor an explicit chat-only answer or output location. Otherwise write `aigen_doc/<question-topic>.md` using a safe project-relative topic. Put `**Document Revision:**` below the title; start at 1, increment once when the document's content changes substantively, and keep the number for an unchanged rerun. Update relevant existing documentation where appropriate and preserve unrelated user content.
+When an architecture or flow diagram is useful, follow `document-diagrams.md`: create a polished standalone SVG asset and embed it with a relative image link and descriptive alt text. Do not draw diagrams in Markdown.
 5. **Verification:** Check cited files/symbols and local links against the examined revision. Run relevant safe tests only when needed to resolve a behavioral claim; report actual commands and limits.
 
 ## Output and recovery

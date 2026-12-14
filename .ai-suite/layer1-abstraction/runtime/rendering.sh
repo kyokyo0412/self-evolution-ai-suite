@@ -29,6 +29,12 @@ Within task and host policy, the agent may commit to the current working branch 
 Destructive Git operations and remote Git access require an explicit force request naming the action and target.
 List all Git operations and results, including the backup ref and starting and resulting HEAD.
 
+### Required final response for uncommitted changes
+If any task-owned files remain changed and uncommitted at handoff, ALWAYS include a suggested Git commit message as the final item of the final response.
+This applies even when work is incomplete, checks fail, or the agent cannot commit.
+Do not include unrelated changes. Use a copyable code block with a clear headline, a blank line, and a detailed body.
+If no task-owned changes remain uncommitted, omit the message.
+
 
 ### Reflection Protocol
 When the user says \`Run Reflection\`, follow $target/meta/reflection-protocol.md.
