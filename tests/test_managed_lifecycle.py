@@ -174,6 +174,16 @@ class ManagedLifecycleTests(unittest.TestCase):
                                 CORE, suite, self.root / "staged-directives")
         self.assertNotEqual(result.returncode, 0)
 
+    def test_sensory_art_direction_directive_is_mirrored_to_codex(self):
+        directive = REPO / ".ai-suite/layer3-registry/directives/sensory-art-direction.md"
+        output = self.root / "codex-directives"
+        result = self.run_shell('source "$1"; _mirror_directives "$2" "$3" codex',
+                                CORE, REPO / ".ai-suite", output)
+        self.assertEqual(result.returncode, 0, result.stderr.decode())
+        installed = output / directive.name
+        self.assertTrue(installed.is_file(), "sensory art direction must reach Codex directives")
+        self.assertEqual(installed.read_bytes(), directive.read_bytes())
+
     def test_flattened_rule_script_and_template_collisions_are_rejected(self):
         for resource in ("rules", "scripts", "templates"):
             with self.subTest(resource=resource):

@@ -8,15 +8,26 @@ import re
 WORKFLOW = ("primary-flow", "recovery")
 CHECKS = {
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
-           "visual-direction", "visual-refinement"),
+           "visual-direction", "visual-refinement", "art-direction", "aesthetic-review"),
     "workflow": WORKFLOW,
     "architecture": ("state-owner", "failure-boundary", "compatibility"),
+    "sensory": ("art-direction", "aesthetic-review"),
 }
 VISUAL_EVIDENCE_FIELDS = {
     "visual-direction": ("concept", "basis"),
     "visual-refinement": (
         "before_render", "after_render", "viewport", "weakness",
         "revision", "observed_improvement",
+    ),
+}
+ART_ROLE = "Art Director & Sensory Experience Designer"
+ART_EVIDENCE_FIELDS = {
+    "art-direction": (
+        "design_role", "designer_participation", "concept", "basis", "medium",
+    ),
+    "aesthetic-review": (
+        "reviewer_role", "reviewer_identity", "reviewer_mode", "artifact",
+        "critique", "revision", "result",
     ),
 }
 STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_RUN"}
@@ -46,14 +57,22 @@ def check_row(check, row):
     if not normalized or normalized in PLACEHOLDERS:
         return "BLOCKED", "Record what happened or why the check could not run."
     if status == "PASS":
-        for field in VISUAL_EVIDENCE_FIELDS.get(check, ()):
+        for field in (*VISUAL_EVIDENCE_FIELDS.get(check, ()),
+                      *ART_EVIDENCE_FIELDS.get(check, ())):
             value = row.get(field)
             normalized_value = (
                 re.sub(r"[\W_]+", "", value.casefold())
                 if isinstance(value, str) else ""
             )
             if not normalized_value or normalized_value in PLACEHOLDERS:
-                return "BLOCKED", f"Record concrete {field} evidence for a passing visual check."
+                return "BLOCKED", f"Record concrete {field} evidence for a passing design check."
+        if check == "art-direction" and row.get("design_role") != ART_ROLE:
+            return "BLOCKED", f"Assign the {ART_ROLE} perspective."
+        if check == "aesthetic-review":
+            if row.get("reviewer_role") != ART_ROLE:
+                return "BLOCKED", f"Record review by the {ART_ROLE} perspective."
+            if row.get("reviewer_mode") not in {"human", "AI perspective"}:
+                return "BLOCKED", "Identify the reviewer mode as human or AI perspective."
     return status, evidence.strip()
 
 

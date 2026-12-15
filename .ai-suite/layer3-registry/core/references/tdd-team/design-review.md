@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 2
+**Document Revision:** 3
 
 ## Decide before building
 
@@ -21,11 +21,11 @@
 | `failure-boundary` | Inject the relevant failure at the boundary and compare observable state before and after. For a retried write, distinguish a lost reply after commit from a rejected write. |
 | `compatibility` | Exercise an existing caller or representative earlier data that depends on the affected contract. Record the observed behavior. |
 
-Select `ui` for an affected interface, `workflow` for a changed journey, and `architecture` for a consequential ownership or contract change. UI review includes the primary flow and recovery. When several scopes apply, include their checks together.
+Select `ui` for an affected interface, `sensory` for non-UI audio, motion, haptic, spatial, or other sensory work, `workflow` for a changed journey, and `architecture` for a consequential ownership or contract change. UI review includes the primary flow and recovery. UI and sensory scopes require the `Art Director & Sensory Experience Designer` perspective through the brief, actual artifact review, and evidence-based refinement. When several scopes apply, include their checks together. Load the active agent's installed `sensory-art-direction.md` directive. Use the sensory scope for hearing, touch, motion, and spatial work that has no interface. This is the sensory scope for audio or other auditory, touch, motion, and spatial experiences.
 
 Record `PASS` after observing the expected behavior and `FAIL` after observing a discrepancy. Use `BLOCKED` for a missing prerequisite and `NOT_RUN` for an unexecuted check. Cite the artifact or command and include the concrete observation. For rendered review, record the screen, viewport or device, and state. Give visual hierarchy a considered human or model review of the actual render. If viewing is unavailable, report the layout and accessibility measurements you could obtain and leave the visual judgment open. The checker evaluates completeness and submitted verdicts. The reviewer remains responsible for the quality and accuracy of the evidence.
 
-Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For a passing `visual-direction` check, also supply non-placeholder `concept` and `basis` strings. For a passing `visual-refinement` check, supply `before_render`, `after_render`, `viewport`, `weakness`, `revision` and `observed_improvement`. The checker requires these fields but does not verify that screenshots exist or judge their visual quality. For example, an outstanding check could be recorded as follows.
+Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For a passing `visual-direction` check, also supply non-placeholder `concept` and `basis` strings. For a passing `visual-refinement` check, supply `before_render`, `after_render`, `viewport`, `weakness`, `revision` and `observed_improvement`. Both UI and sensory scopes require `art-direction` (`design_role`, `designer_participation`, `concept`, `basis`, `medium`) and `aesthetic-review` (`reviewer_role`, `reviewer_identity`, `reviewer_mode`, `artifact`, `critique`, `revision`, `result`). Use the exact role name `Art Director & Sensory Experience Designer` and identify reviewer mode as `human` or `AI perspective`. The checker verifies evidence presence, role, and mode; it cannot verify that an artifact exists or judge its sensory quality. Example artifact paths must point to actual reviewed work in a real review. For example, an outstanding check could be recorded as follows.
 
 ```json
 {
@@ -49,6 +49,26 @@ Store results under `checks`, keyed by check ID. Each row supplies `status` and 
       "weakness": "Urgency and the service window competed with the job title.",
       "revision": "Made the job title the focal point and grouped schedule metadata.",
       "observed_improvement": "The title reads first and the time window remains immediately scannable."
+    },
+    "art-direction": {
+      "status": "PASS",
+      "evidence": "The art-direction perspective shaped the brief and reviewed the prototype.",
+      "design_role": "Art Director & Sensory Experience Designer",
+      "designer_participation": "Defined the visual concept and reviewed the first render.",
+      "concept": "Quiet editorial hierarchy for dispatching urgent work.",
+      "basis": "Existing product typography and supplied dispatch reference.",
+      "medium": "Responsive web interface"
+    },
+    "aesthetic-review": {
+      "status": "PASS",
+      "evidence": "The revised screen makes urgency easier to scan.",
+      "reviewer_role": "Art Director & Sensory Experience Designer",
+      "reviewer_identity": "Assigned design practitioner",
+      "reviewer_mode": "human",
+      "artifact": "artifacts/dispatch-after.png at 390x844 and 1440x900",
+      "critique": "Urgency and the service window competed with the job title.",
+      "revision": "Made urgency legible beside the title and grouped schedule metadata.",
+      "result": "The title reads first and urgency remains immediately scannable."
     }
   }
 }
@@ -58,6 +78,7 @@ Run the checker with the affected scopes chosen before implementation. Set `skil
 
 ```sh
 python3 "$skill_dir/scripts/check_design.py" review.json --scope ui --scope architecture
+# For sensory work without an interface, use: --scope sensory
 ```
 
 Exit zero means the submitted record has a passing result for each required check. Exit one keeps the gate open. Use the checker's result to find what needs repair or verification before calling the design verified.

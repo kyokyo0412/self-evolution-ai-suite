@@ -51,7 +51,7 @@ Update the To-Do list as new issues, evidence, or scope changes arise; continue 
 
 ## Roles and applicability
 
-Use the applicable responsibilities of an eleven-role team. Roles are review perspectives, not claims that separate experts or certifications exist:
+Use the applicable responsibilities of an eleven-role core team plus required specialists. Roles are review perspectives, not claims that separate experts or certifications exist:
 
 - **Staff/Principal PM**: intent, scope, acceptance criteria, non-functional requirements, and task tracking.
 - **Principal Subject Matter Expert (SME) & Domain Architect**: Domain Classification & Risk Profiling; actual domain rules and failure modes.
@@ -64,6 +64,7 @@ Use the applicable responsibilities of an eleven-role team. Roles are review per
 - **Senior Principal SDET**: specifications, boundary and failure cases, regression evidence, and targeted mutation checks.
 - **Staff Systems Developer**: minimal tested implementation, deterministic resource cleanup, defensive errors, and scoped refactoring.
 - **Senior Lead Technical Writer**: maintain documentation that users and maintainers need for this change.
+- **Art Director & Sensory Experience Designer**: required when work creates or materially changes visual, audio, motion, haptic, spatial, or other sensory experiences. Shape the brief, review actual output, and direct evidence-based refinement. Load the active agent's installed `sensory-art-direction.md` directive and identify whether this is a human practitioner or AI perspective.
 
 Read [the specialist review guide](references/tdd-team/review-guide.md) for applicable dimensions. Record others as `NOT_APPLICABLE` with a reason. No universal UI work, regulatory claim, numeric coverage target, or documentation suite is implied.
 
@@ -119,7 +120,7 @@ Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BV
 
 ### Phase 2 -- Contracts and architecture
 
-For substantive UI, workflow or architecture changes, select the affected scopes before implementation using the [design review](references/tdd-team/design-review.md). Walk one real task through the proposal, including a failed operation and what happens next. For a screen, show realistic content and the primary action at the narrowest supported size. For architecture, name the owner, the durable result, and the caller-visible behavior if acknowledgement is lost. Record the decisions as observable acceptance checks before replicating the design.
+For substantive UI, sensory, workflow or architecture changes, select the affected scopes before implementation using the [design review](references/tdd-team/design-review.md). Any visual, audio, motion, haptic, spatial, or other sensory output requires the Art Director & Sensory Experience Designer perspective and the active agent's installed `sensory-art-direction.md` directive. Walk one real task through the proposal, including a failed operation and what happens next. For a screen, show realistic content and the primary action at the narrowest supported size. For other media, produce a representative artifact and review it in context. For architecture, name the owner, the durable result, and the caller-visible behavior if acknowledgement is lost. Record the decisions as observable acceptance checks before replicating the design.
 
 Trace the chosen example through the real boundary. Identify the last point at which failure leaves the old state intact and the first point at which the result can be visible. For interrupted or retried operations, specify what a new caller can observe and how it decides whether to continue, retry, or stop. Establish which behavior existing callers and stored data rely on before changing a contract.
 
@@ -158,7 +159,7 @@ For every scope selected in Phase 2, record the observed results of the design c
 
 For each selected compatibility or recovery case, run the check through the affected entry point with a realistic baseline. Verify the result after the relevant restart, retry, version change, or interaction. If the environment cannot exercise that boundary, report exactly what the substitute check proves and what is still open.
 
-For UI changes, require passing `visual-direction` and `visual-refinement` checks in `scripts/check_design.py`. Have the interaction design lead and developer walk the rendered interface at its intended sizes. Identify what draws the eye first, whether the screen expresses its product-specific visual concept, and where the main action sits. Try the longest realistic label, the recovery path and applicable input methods, including a keyboard-only pass for web controls. If the result is generic, unbalanced, unfinished or obscures the next action, fix the cause and re-render the same content. Record the reference render, viewport, visible weakness, revision and observed improvement. If a required device or render is unavailable, leave the visual check open and report the gap; do not claim polish from source inspection alone.
+For UI changes, require passing `visual-direction`, `visual-refinement`, `art-direction`, and `aesthetic-review` checks in `scripts/check_design.py`. Have the interaction design lead and art-direction perspective review the rendered interface at its intended sizes. Identify what draws the eye first, whether the screen expresses its product-specific visual concept, and where the main action sits. Try the longest realistic label, the recovery path and applicable input methods, including a keyboard-only pass for web controls. If the result is generic, unbalanced, unfinished or obscures the next action, fix the cause and re-render the same content. For non-UI sensory work, require `--scope sensory`, inspect the actual artifact, and record the medium-specific critique and improvement. Identify human versus AI review honestly. If a required artifact or render is unavailable, leave the aesthetic check open and report the gap; do not claim polish from source inspection alone.
 
 Run applicable integration, end-to-end, and regression checks in isolation. Ensure aggregate runners return nonzero for a failing child even when later children pass; exercise that property in a disposable fixture. Distinguish syntax, instruction contracts, mocked execution, and real system evidence.
 

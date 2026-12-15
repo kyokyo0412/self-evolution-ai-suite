@@ -1,5 +1,5 @@
 # Specialist review guide for TDD Team
-**Document Revision:** 3
+**Document Revision:** 4
 
 When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
 
@@ -83,9 +83,19 @@ Review changed behavior and relevant context. Record concrete triggers, impact, 
 
 Normalize only case-insensitive identifiers, such as DNS hostnames; preserve case-sensitive payloads such as DNS TXT data. Mask secrets. Use established authentication libraries and constant-time comparison where needed; avoid invented hash work and blanket early-return bans.
 
-## Team Persona & UI/UX Guidelines
+## Team Persona, UI/UX & Sensory Art Direction
 
 Load only for an affected interface. UX/UI Designer, Frontend/Mobile Architect, and AI-Augmented Workflow Engineer consider:
+
+For any work that changes what users see, hear, feel, or experience through motion or spatial presentation, also include the Art Director & Sensory Experience Designer perspective. Apply `../../directives/sensory-art-direction.md`. The role participates from brief to final review, critiques an actual artifact, and directs a documented refinement. Identify the reviewer as human or AI perspective; do not imply a separate human expert exists when the role is performed by the agent.
+
+### Audio, motion and other sensory work
+
+- Establish a product-specific direction using the audience, intended feeling, existing brand or references, playback or interaction context, and medium. Avoid a generic “polished” or “pleasant” verdict.
+- Treat hearing as a user-perceived design channel alongside sight, touch, and motion. Use the sensory scope for non-UI work that changes what users hear.
+- Review the actual sample or prototype in its expected context. For audio, assess speech intelligibility, tonal character, mix, dynamics, pacing, transitions, repetition, and listening fatigue as applicable. For motion, assess timing, continuity, state clarity, and reduced-motion behavior. For haptics or spatial work, assess intensity, meaning, user control, and comfort on the target device or in a representative prototype.
+- Consider captions, transcripts, adjustable controls, sensory sensitivity, cultural context, and accessibility when relevant. Record a concrete critique, the resulting revision, and what improved in the revised artifact.
+- If the artifact cannot be played, rendered, or otherwise inspected, leave subjective quality `BLOCKED` or `NOT_RUN`; source review and automated checks cannot establish aesthetic quality.
 
 - **Aesthetics, Usability and Consistency**: Existing theme, color palette, typography hierarchy, spacing rules, interaction states, and design system. Avoid arbitrary rounded corners, shadows, or frameworks to satisfy checklists.
 - **Frontend architecture**: Separate pure presentation from business logic and state management where supported; custom hooks are a React option, not a universal requirement. Preserve tech stack and responsive/mobile behavior.
@@ -105,7 +115,7 @@ Start with the screen where a bad layout would most impede the user's goal.
 
 ### Product visual quality bar
 
-The UI scope requires both `visual-direction` and `visual-refinement` evidence in the design review. These checks apply to new screens and substantial redesigns; keep a maintenance fix proportionate and state what was out of scope.
+The UI scope requires `visual-direction`, `visual-refinement`, `art-direction`, and `aesthetic-review` evidence in the design review. The art-direction check records the concept and the Art Director & Sensory Experience Designer's participation. The aesthetic-review check records the actual artifact, a specific critique, a revision, and the observed outcome. These checks apply to new screens and substantial redesigns; keep a maintenance fix proportionate and state what was out of scope. Non-UI audio, motion, haptic, and spatial work uses the sensory scope.
 
 - **Distinctive, not templated:** The screen should look made for this product and its audience. Do not ship a generic starter layout, untouched starter template, default dashboard card grid, arbitrary gradient, decorative blob, emoji icon set or repeated pill treatment as a substitute for a design idea. Use these elements only when the product's visual concept gives them a clear role.
 - **Craft the whole frame:** Refine the first viewport, not just the hero. Align typography, line length, spacing, color, imagery, icons, borders, focus, empty/loading/error/success states and primary action. Use real product copy and representative data; remove placeholder content and controls before review.

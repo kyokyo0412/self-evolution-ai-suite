@@ -71,7 +71,7 @@ class TddCapabilityTests(unittest.TestCase):
                 (1, "walk the user journey with the PM"),
                 (2, "designer and frontend engineer use a layout sketch"),
                 (3, "interaction test through a user-facing control"),
-                (4, "walk the rendered interface"),
+                (4, "review the rendered interface"),
             ):
                 with self.subTest(ui_phase=phase):
                     self.assertIn(handoff, phases[phase])
@@ -80,10 +80,13 @@ class TddCapabilityTests(unittest.TestCase):
             visual_terms = (
                 "product-specific visual concept", "render, critique, revise",
                 "generic starter layout", "visual-direction", "visual-refinement",
+                "art director & sensory experience designer", "aesthetic-review",
+                "audio", "haptic",
             )
+            guide_text = (staged / guide).read_text().lower()
             for term in visual_terms:
                 with self.subTest(visual_term=term):
-                    self.assertIn(term, (staged / guide).read_text().lower())
+                    self.assertIn(term.lower(), guide_text)
             self.assertEqual((staged / guide).read_bytes(), (CORE / guide).read_bytes())
 
     def test_autonomous_team_requires_the_same_visual_quality_gate(self):
@@ -92,9 +95,28 @@ class TddCapabilityTests(unittest.TestCase):
             "product-specific visual concept", "render, critique, revise",
             "generic starter layout", "re-render the same content",
             "visual-direction", "visual-refinement", "check_design.py --scope ui",
+            "art director & sensory experience designer", "aesthetic-review",
+            "sensory-art-direction.md",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
+
+    def test_shared_sensory_art_direction_directive_is_present_and_applied(self):
+        directive = ROOT / ".ai-suite/layer3-registry/directives/sensory-art-direction.md"
+        self.assertTrue(directive.is_file(), "shared sensory art direction directive is missing")
+        text = directive.read_text(encoding="utf-8").lower()
+        for phrase in (
+            "art director & sensory experience designer", "visual", "audio", "haptic",
+            "participate", "representative artifact", "ai perspective",
+        ):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase.lower(), text.lower())
+        for skill in ("tdd-team.md", "autonomous-team.md"):
+            with self.subTest(skill=skill):
+                self.assertIn(
+                    "sensory-art-direction.md",
+                    (CORE / skill).read_text(encoding="utf-8"),
+                )
 
     def test_required_checks_are_selected_before_results_and_baseline_failures_are_classified(self):
         text = (CORE / "tdd-team.md").read_text()

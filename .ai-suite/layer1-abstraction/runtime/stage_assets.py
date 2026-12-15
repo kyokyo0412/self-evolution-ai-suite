@@ -8,7 +8,14 @@ import sys
 from registry import array_field, discover, metadata
 
 
+def is_bytecode_cache(path):
+    path = Path(path)
+    return "__pycache__" in path.parts or path.suffix in {".pyc", ".pyo"}
+
+
 def copy_file(source, destination):
+    if is_bytecode_cache(source):
+        return
     if source.is_symlink() or not source.is_file():
         raise ValueError(f"unsupported resource: {source}")
     if destination.exists():
@@ -22,6 +29,8 @@ def copy_file(source, destination):
 def copy_resource(source, destination):
     if source.is_symlink():
         raise ValueError(f"symlink resource: {source}")
+    if is_bytecode_cache(source):
+        return
     if source.is_file():
         copy_file(source, destination)
         return
@@ -33,6 +42,7 @@ def copy_resource(source, destination):
             child = Path(directory) / name
             if child.is_symlink():
                 raise ValueError(f"symlink resource directory: {child}")
+        names[:] = [name for name in names if name != "__pycache__"]
         for name in filenames:
             child = Path(directory) / name
             copy_file(child, destination / child.relative_to(source))

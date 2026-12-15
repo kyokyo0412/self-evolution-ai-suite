@@ -16,7 +16,9 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".ai-suite/layer3-registry/core/scripts/tdd-team/check_design.py"
 UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery",
-      "visual-direction", "visual-refinement")
+      "visual-direction", "visual-refinement", "art-direction", "aesthetic-review")
+SENSORY = ("art-direction", "aesthetic-review")
+ART_ROLE = "Art Director & Sensory Experience Designer"
 WORKFLOW = ("primary-flow", "recovery")
 ARCHITECTURE = ("state-owner", "failure-boundary", "compatibility")
 
@@ -40,6 +42,24 @@ def report_for(keys):
             "weakness": "The service window was visually lost among metadata.",
             "revision": "Moved the service window beside the job heading and reduced metadata contrast.",
             "observed_improvement": "The service window is now the second element noticed after the job title.",
+        })
+    if "art-direction" in checks:
+        checks["art-direction"].update({
+            "design_role": ART_ROLE,
+            "designer_participation": "The art director shaped the brief and reviewed the first sound mix.",
+            "concept": "Warm, spacious sound for a calm onboarding experience.",
+            "basis": "Product audience needs clear and unhurried spoken guidance.",
+            "medium": "Audio and interface motion",
+        })
+    if "aesthetic-review" in checks:
+        checks["aesthetic-review"].update({
+            "reviewer_role": ART_ROLE,
+            "reviewer_identity": "Codex (AI perspective)",
+            "reviewer_mode": "AI perspective",
+            "artifact": "artifacts/onboarding-mix.wav and onboarding-preview.png",
+            "critique": "The transition chime masked the final syllable of the instruction.",
+            "revision": "Lowered the chime and delayed it until speech ended.",
+            "result": "The full instruction is clear and the transition still feels gentle.",
         })
     return {"checks": checks}
 
@@ -65,6 +85,7 @@ class DesignReviewTests(unittest.TestCase):
             self.check_scopes(tracer, report)
             self.check_evidence(tracer, report)
             self.check_visual_evidence(tracer, report)
+            self.check_art_evidence(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
 
@@ -73,6 +94,8 @@ class DesignReviewTests(unittest.TestCase):
             (["ui"], UI, "PASS"),
             (["workflow"], WORKFLOW, "PASS"),
             (["architecture"], ARCHITECTURE, "PASS"),
+            (["sensory"], SENSORY, "PASS"),
+            (["sensory"], ("art-direction",), "BLOCKED"),
             (["ui", "workflow", "architecture", "ui"], UI + ARCHITECTURE, "PASS"),
             (["ui"], ARCHITECTURE, "BLOCKED"),
             (["ui", "architecture"], UI, "BLOCKED"),
@@ -132,6 +155,39 @@ class DesignReviewTests(unittest.TestCase):
         failed["checks"]["visual-refinement"] = observed("FAIL", "The preview still clips the primary action.")
         report.write_text(json.dumps(failed), encoding="utf-8")
         self.invoke(tracer, report, ["ui"], "FAIL")
+
+    def check_art_evidence(self, tracer, report):
+        fields = {
+            "art-direction": (
+                "design_role", "designer_participation", "concept", "basis", "medium",
+            ),
+            "aesthetic-review": (
+                "reviewer_role", "reviewer_identity", "reviewer_mode", "artifact",
+                "critique", "revision", "result",
+            ),
+        }
+        for check, required in fields.items():
+            for field in required:
+                for value in (None, "TODO"):
+                    with self.subTest(check=check, field=field, value=value):
+                        document = report_for(SENSORY)
+                        if value is None:
+                            document["checks"][check].pop(field)
+                        else:
+                            document["checks"][check][field] = value
+                        report.write_text(json.dumps(document), encoding="utf-8")
+                        self.invoke(tracer, report, ["sensory"], "BLOCKED")
+
+        for check, field, value in (
+            ("art-direction", "design_role", "UI designer"),
+            ("aesthetic-review", "reviewer_role", "Frontend engineer"),
+            ("aesthetic-review", "reviewer_mode", "unverified human review"),
+        ):
+            with self.subTest(check=check, field=field, value=value):
+                document = report_for(SENSORY)
+                document["checks"][check][field] = value
+                report.write_text(json.dumps(document), encoding="utf-8")
+                self.invoke(tracer, report, ["sensory"], "BLOCKED")
 
     def check_reports(self, tracer, report):
         duplicated = ('{"checks":{"primary-flow":{"status":"PASS","status":"FAIL",'
