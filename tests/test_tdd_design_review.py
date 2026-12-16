@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".ai-suite/layer3-registry/core/scripts/tdd-team/check_design.py"
 UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery",
       "visual-direction", "visual-refinement", "art-direction", "aesthetic-review",
-      "aesthetic-rubric")
+      "aesthetic-rubric", "independent-review")
 SENSORY = ("art-direction", "aesthetic-review")
 ART_ROLE = "Art Director & Sensory Experience Designer"
 WORKFLOW = ("primary-flow", "recovery")
@@ -66,6 +66,17 @@ def report_for(keys):
             },
             "final_inspection": "artifacts/dispatch-after.png",
         })
+    if "independent-review" in checks:
+        checks["independent-review"] = observed(
+            evidence="A fresh-context reviewer approved the final render against the brief.")
+        checks["independent-review"].update({
+            "reviewer_role": "Independent Reviewer (fresh context)",
+            "reviewer_mode": "AI perspective",
+            "verdict": "approve",
+            "notes": "Hierarchy, contrast, spacing, typography, brand, and primary action read cleanly.",
+            "brief": "brief.md",
+            "artifact": "artifacts/dispatch-after.png",
+        })
     if "aesthetic-review" in checks:
         checks["aesthetic-review"].update({
             "reviewer_role": ART_ROLE,
@@ -100,6 +111,7 @@ class DesignReviewTests(unittest.TestCase):
             artifacts.mkdir()
             for name in ("dispatch-before.png", "dispatch-after.png", "onboarding-mix.wav"):
                 (artifacts / name).write_bytes(b"fixture")
+            (Path(directory) / "brief.md").write_text("# Brief\n", encoding="utf-8")
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
             self.check_evidence(tracer, report)
@@ -107,6 +119,7 @@ class DesignReviewTests(unittest.TestCase):
             self.check_art_evidence(tracer, report)
             self.check_artifact_paths(tracer, report)
             self.check_aesthetic_rubric(tracer, report)
+            self.check_independent_review(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
 
@@ -258,6 +271,48 @@ class DesignReviewTests(unittest.TestCase):
         extra["checks"]["aesthetic-rubric"]["final_inspection"] = str(
             report.parent / "artifacts" / "dispatch-after.png")
         report.write_text(json.dumps(extra), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "PASS")
+
+        report.write_text(json.dumps(report_for(SENSORY)), encoding="utf-8")
+        self.invoke(tracer, report, ["sensory"], "PASS")
+
+    def check_independent_review(self, tracer, report):
+        missing_row = report_for(UI)
+        missing_row["checks"].pop("independent-review")
+        report.write_text(json.dumps(missing_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        mutations = (
+            ("wrong role", lambda row: row.update({"reviewer_role": "Frontend engineer"})),
+            ("invalid mode", lambda row: row.update({"reviewer_mode": "peer review"})),
+            ("missing verdict", lambda row: row.pop("verdict")),
+            ("unknown verdict", lambda row: row.update({"verdict": "maybe"})),
+            ("placeholder notes", lambda row: row.update({"notes": "TODO"})),
+            ("missing brief field", lambda row: row.pop("brief")),
+            ("absent brief file", lambda row: row.update({"brief": "absent-brief.md"})),
+            ("absent artifact file", lambda row: row.update({"artifact": "artifacts/absent.png"})),
+        )
+        for label, mutate in mutations:
+            with self.subTest(case=label):
+                document = report_for(UI)
+                mutate(document["checks"]["independent-review"])
+                report.write_text(json.dumps(document), encoding="utf-8")
+                self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        rejected_pass = report_for(UI)
+        rejected_pass["checks"]["independent-review"]["verdict"] = "reject"
+        report.write_text(json.dumps(rejected_pass), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "FAIL")
+
+        rejected_fail = report_for(UI)
+        rejected_fail["checks"]["independent-review"].update(
+            {"verdict": "reject", "status": "FAIL"})
+        report.write_text(json.dumps(rejected_fail), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "FAIL")
+
+        absolute = report_for(UI)
+        absolute["checks"]["independent-review"]["brief"] = str(report.parent / "brief.md")
+        report.write_text(json.dumps(absolute), encoding="utf-8")
         self.invoke(tracer, report, ["ui"], "PASS")
 
         report.write_text(json.dumps(report_for(SENSORY)), encoding="utf-8")

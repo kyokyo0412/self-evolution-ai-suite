@@ -49,7 +49,7 @@ PROFILES = {
            "product-specific visual concept", "art direction", "visual-direction",
            "visual-refinement", "render, critique, revise", "re-render the same content",
            "generic starter layout", "sensory-art-direction.md", "aesthetic-review",
-           "aesthetic-rubric", "final_inspection",
+           "aesthetic-rubric", "final_inspection", "independent-review",
            "hearing", "haptic", "sensory scope"),
     "frontend": ("Frontend architecture", "pure presentation", "business logic", "state management",
                  "React option, not a universal requirement", "tech stack", "responsive/mobile"),

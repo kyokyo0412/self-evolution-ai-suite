@@ -7,6 +7,9 @@ import re
 
 WORKFLOW = ("primary-flow", "recovery")
 RUBRIC_CHECK = "aesthetic-rubric"
+INDEPENDENT_CHECK = "independent-review"
+INDEPENDENT_REVIEWER_ROLE = "Independent Reviewer (fresh context)"
+INDEPENDENT_VERDICTS = ("approve", "reject")
 AESTHETIC_RUBRIC_DIMENSIONS = (
     "hierarchy", "contrast", "spacing_alignment", "typography",
     "brand_consistency", "primary_action_clarity",
@@ -14,7 +17,7 @@ AESTHETIC_RUBRIC_DIMENSIONS = (
 CHECKS = {
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
            "visual-direction", "visual-refinement", "art-direction", "aesthetic-review",
-           RUBRIC_CHECK),
+           RUBRIC_CHECK, INDEPENDENT_CHECK),
     "workflow": WORKFLOW,
     "architecture": ("state-owner", "failure-boundary", "compatibility"),
     "sensory": ("art-direction", "aesthetic-review"),
@@ -30,8 +33,13 @@ ARTIFACT_PATH_FIELDS = {
     "visual-refinement": ("before_render", "after_render"),
     "aesthetic-review": ("artifact",),
     RUBRIC_CHECK: ("final_inspection",),
+    INDEPENDENT_CHECK: ("brief", "artifact"),
 }
 RUBRIC_EVIDENCE_FIELDS = {RUBRIC_CHECK: ("final_inspection",)}
+INDEPENDENT_EVIDENCE_FIELDS = {
+    INDEPENDENT_CHECK: ("reviewer_role", "reviewer_mode", "verdict", "notes",
+                        "brief", "artifact"),
+}
 ART_ROLE = "Art Director & Sensory Experience Designer"
 ART_EVIDENCE_FIELDS = {
     "art-direction": (
@@ -71,7 +79,8 @@ def check_row(check, row, base):
     if status == "PASS":
         for field in (*VISUAL_EVIDENCE_FIELDS.get(check, ()),
                       *ART_EVIDENCE_FIELDS.get(check, ()),
-                      *RUBRIC_EVIDENCE_FIELDS.get(check, ())):
+                      *RUBRIC_EVIDENCE_FIELDS.get(check, ()),
+                      *INDEPENDENT_EVIDENCE_FIELDS.get(check, ())):
             value = row.get(field)
             normalized_value = (
                 re.sub(r"[\W_]+", "", value.casefold())
@@ -97,6 +106,17 @@ def check_row(check, row, base):
                 )
                 if not normalized_value or normalized_value in PLACEHOLDERS:
                     return "BLOCKED", f"Record a concrete {dimension} verdict in the rubric."
+        if check == INDEPENDENT_CHECK:
+            if row.get("reviewer_role") != INDEPENDENT_REVIEWER_ROLE:
+                return "BLOCKED", f"Record review by the {INDEPENDENT_REVIEWER_ROLE}."
+            if row.get("reviewer_mode") not in {"human", "AI perspective"}:
+                return "BLOCKED", "Identify the reviewer mode as human or AI perspective."
+            verdict = row.get("verdict")
+            if verdict not in INDEPENDENT_VERDICTS:
+                return "BLOCKED", "Record the independent reviewer verdict as approve or reject."
+            if verdict == "reject" and status == "PASS":
+                return "FAIL", ("The independent reviewer rejected the design; "
+                                "revise, re-render, and re-review.")
         if check == "art-direction" and row.get("design_role") != ART_ROLE:
             return "BLOCKED", f"Assign the {ART_ROLE} perspective."
         if check == "aesthetic-review":
