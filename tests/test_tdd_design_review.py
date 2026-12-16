@@ -16,7 +16,8 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".ai-suite/layer3-registry/core/scripts/tdd-team/check_design.py"
 UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery",
-      "visual-direction", "visual-refinement", "art-direction", "aesthetic-review")
+      "visual-direction", "visual-refinement", "art-direction", "aesthetic-review",
+      "aesthetic-rubric")
 SENSORY = ("art-direction", "aesthetic-review")
 ART_ROLE = "Art Director & Sensory Experience Designer"
 WORKFLOW = ("primary-flow", "recovery")
@@ -50,6 +51,20 @@ def report_for(keys):
             "concept": "Warm, spacious sound for a calm onboarding experience.",
             "basis": "Product audience needs clear and unhurried spoken guidance.",
             "medium": "Audio and interface motion",
+        })
+    if "aesthetic-rubric" in checks:
+        checks["aesthetic-rubric"] = observed(
+            evidence="The final render was re-inspected against every rubric dimension.")
+        checks["aesthetic-rubric"].update({
+            "rubric": {
+                "hierarchy": "The job title reads first; urgency is the second element.",
+                "contrast": "Body text exceeds 4.5:1 contrast against its surface.",
+                "spacing_alignment": "Cards share a 4pt grid aligned to the title column.",
+                "typography": "Two type scales only; labels use the product medium weight.",
+                "brand_consistency": "Colors and radii match the dispatch design system.",
+                "primary_action_clarity": "The primary action is the only filled button.",
+            },
+            "final_inspection": "artifacts/dispatch-after.png",
         })
     if "aesthetic-review" in checks:
         checks["aesthetic-review"].update({
@@ -91,6 +106,7 @@ class DesignReviewTests(unittest.TestCase):
             self.check_visual_evidence(tracer, report)
             self.check_art_evidence(tracer, report)
             self.check_artifact_paths(tracer, report)
+            self.check_aesthetic_rubric(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
 
@@ -209,6 +225,42 @@ class DesignReviewTests(unittest.TestCase):
         absolute["checks"]["aesthetic-review"]["artifact"] = str(
             report.parent / "artifacts" / "onboarding-mix.wav")
         report.write_text(json.dumps(absolute), encoding="utf-8")
+        self.invoke(tracer, report, ["sensory"], "PASS")
+
+    def check_aesthetic_rubric(self, tracer, report):
+        missing_row = report_for(UI)
+        missing_row["checks"].pop("aesthetic-rubric")
+        report.write_text(json.dumps(missing_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        not_object = report_for(UI)
+        not_object["checks"]["aesthetic-rubric"]["rubric"] = "looks polished"
+        report.write_text(json.dumps(not_object), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        mutations = (
+            ("placeholder verdict", lambda row: row["rubric"].update({"hierarchy": "TODO"})),
+            ("missing dimension", lambda row: row["rubric"].pop("typography")),
+            ("missing inspection field", lambda row: row.pop("final_inspection")),
+            ("absent inspection file",
+             lambda row: row.update({"final_inspection": "artifacts/absent-render.png"})),
+        )
+        for label, mutate in mutations:
+            with self.subTest(case=label):
+                document = report_for(UI)
+                mutate(document["checks"]["aesthetic-rubric"])
+                report.write_text(json.dumps(document), encoding="utf-8")
+                self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        extra = report_for(UI)
+        extra["checks"]["aesthetic-rubric"]["rubric"]["motion_comfort"] = (
+            "No motion exceeds 200ms transitions.")
+        extra["checks"]["aesthetic-rubric"]["final_inspection"] = str(
+            report.parent / "artifacts" / "dispatch-after.png")
+        report.write_text(json.dumps(extra), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "PASS")
+
+        report.write_text(json.dumps(report_for(SENSORY)), encoding="utf-8")
         self.invoke(tracer, report, ["sensory"], "PASS")
 
     def check_reports(self, tracer, report):

@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 4
+**Document Revision:** 5
 
 ## Decide before building
 
@@ -25,7 +25,7 @@ Select `ui` for an affected interface, `sensory` for non-UI audio, motion, hapti
 
 Record `PASS` after observing the expected behavior and `FAIL` after observing a discrepancy. Use `BLOCKED` for a missing prerequisite and `NOT_RUN` for an unexecuted check. Cite the artifact or command and include the concrete observation. For rendered review, record the screen, viewport or device, and state. Give visual hierarchy a considered human or model review of the actual render. If viewing is unavailable, report the layout and accessibility measurements you could obtain and leave the visual judgment open. The checker evaluates completeness and submitted verdicts. The reviewer remains responsible for the quality and accuracy of the evidence.
 
-Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For a passing `visual-direction` check, also supply non-placeholder `concept` and `basis` strings. For a passing `visual-refinement` check, supply `before_render`, `after_render`, `viewport`, `weakness`, `revision` and `observed_improvement`. Both UI and sensory scopes require `art-direction` (`design_role`, `designer_participation`, `concept`, `basis`, `medium`) and `aesthetic-review` (`reviewer_role`, `reviewer_identity`, `reviewer_mode`, `artifact`, `critique`, `revision`, `result`). Use the exact role name `Art Director & Sensory Experience Designer` and identify reviewer mode as `human` or `AI perspective`. For a passing `visual-refinement` and `aesthetic-review`, `before_render`, `after_render`, and `artifact` must each name one existing file; relative paths resolve against the report file's directory, and absolute or `~`-prefixed paths resolve directly. The checker verifies evidence presence, role, mode, and artifact-path existence; it cannot judge the artifact's sensory quality. Example artifact paths must point to actual reviewed work in a real review. For example, an outstanding check could be recorded as follows.
+Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For a passing `visual-direction` check, also supply non-placeholder `concept` and `basis` strings. For a passing `visual-refinement` check, supply `before_render`, `after_render`, `viewport`, `weakness`, `revision` and `observed_improvement`. Both UI and sensory scopes require `art-direction` (`design_role`, `designer_participation`, `concept`, `basis`, `medium`) and `aesthetic-review` (`reviewer_role`, `reviewer_identity`, `reviewer_mode`, `artifact`, `critique`, `revision`, `result`). The `ui` scope additionally requires `aesthetic-rubric`: a `rubric` object with one concrete verdict per dimension (`hierarchy`, `contrast`, `spacing_alignment`, `typography`, `brand_consistency`, `primary_action_clarity`) and `final_inspection`, an existing file re-inspected after the last revision. Work the loop until the rubric supports the result: critique the render, revise, re-render the same content, and re-inspect the final artifact against every dimension. Use the exact role name `Art Director & Sensory Experience Designer` and identify reviewer mode as `human` or `AI perspective`. For a passing `visual-refinement` and `aesthetic-review`, `before_render`, `after_render`, and `artifact` must each name one existing file; relative paths resolve against the report file's directory, and absolute or `~`-prefixed paths resolve directly. The checker verifies evidence presence, role, mode, and artifact-path existence; it cannot judge the artifact's sensory quality. Example artifact paths must point to actual reviewed work in a real review. For example, an outstanding check could be recorded as follows.
 
 ```json
 {
@@ -69,6 +69,19 @@ Store results under `checks`, keyed by check ID. Each row supplies `status` and 
       "critique": "Urgency and the service window competed with the job title.",
       "revision": "Made urgency legible beside the title and grouped schedule metadata.",
       "result": "The title reads first and urgency remains immediately scannable."
+    },
+    "aesthetic-rubric": {
+      "status": "PASS",
+      "evidence": "The final render was re-inspected against every rubric dimension.",
+      "rubric": {
+        "hierarchy": "The job title reads first; urgency is the second element.",
+        "contrast": "Body text exceeds 4.5:1 contrast against its surface.",
+        "spacing_alignment": "Cards share a 4pt grid aligned to the title column.",
+        "typography": "Two type scales only; labels use the product medium weight.",
+        "brand_consistency": "Colors and radii match the dispatch design system.",
+        "primary_action_clarity": "The primary action is the only filled button."
+      },
+      "final_inspection": "artifacts/dispatch-after.png"
     }
   }
 }

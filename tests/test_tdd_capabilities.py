@@ -81,6 +81,7 @@ class TddCapabilityTests(unittest.TestCase):
                 "product-specific visual concept", "render, critique, revise",
                 "generic starter layout", "visual-direction", "visual-refinement",
                 "art director & sensory experience designer", "aesthetic-review",
+                "aesthetic-rubric",
                 "audio", "haptic",
             )
             guide_text = (staged / guide).read_text().lower()
@@ -96,6 +97,7 @@ class TddCapabilityTests(unittest.TestCase):
             "generic starter layout", "re-render the same content",
             "visual-direction", "visual-refinement", "check_design.py --scope ui",
             "art director & sensory experience designer", "aesthetic-review",
+            "aesthetic-rubric",
             "sensory-art-direction.md",
         ):
             with self.subTest(phrase=phrase):

@@ -4,7 +4,7 @@ Apply this directive whenever a product creates or materially changes an experie
 
 ## Required role
 
-Include an **Art Director & Sensory Experience Designer** perspective from the creative brief through final review. The role defines the intended aesthetic, evaluates the actual output, and directs at least one evidence-based refinement. This is a required responsibility, not a claim that a separate person or credential exists. Identify whether the perspective came from an assigned human practitioner or an AI perspective; do not represent AI review as human review. When no suitable human practitioner is available, use the best available product references and design-system evidence, disclose the limitation, and leave subjective quality unverified where evidence is insufficient.
+Include an **Art Director & Sensory Experience Designer** perspective from the creative brief through final review. The role defines the intended aesthetic, evaluates the actual output, and directs at least one evidence-based refinement. For visual work, record a concrete verdict for each rubric dimension (hierarchy, contrast, spacing and alignment, typography, brand consistency, primary-action clarity) and re-inspect the final artifact after the last revision. This is a required responsibility, not a claim that a separate person or credential exists. Identify whether the perspective came from an assigned human practitioner or an AI perspective; do not represent AI review as human review. When no suitable human practitioner is available, use the best available product references and design-system evidence, disclose the limitation, and leave subjective quality unverified where evidence is insufficient.
 
 ## Design and review
 
@@ -17,4 +17,4 @@ Include an **Art Director & Sensory Experience Designer** perspective from the c
 
 ## Evidence gate
 
-For UI work, satisfy both `art-direction` and `aesthetic-review` in addition to the UI design checks. For audio, motion, haptic, spatial, and other sensory work without a UI, use the `sensory` scope of `check_design.py`. Record the direction, participation, medium, artifact, critique, revision, reviewer identity and mode, and observed result. The checker validates that evidence is present; human or AI reviewers remain responsible for judging its substance.
+For UI work, satisfy `art-direction`, `aesthetic-review`, and `aesthetic-rubric` in addition to the UI design checks. For audio, motion, haptic, spatial, and other sensory work without a UI, use the `sensory` scope of `check_design.py`. Record the direction, participation, medium, artifact, critique, revision, rubric verdicts, reviewer identity and mode, and observed result. The checker validates that evidence is present; human or AI reviewers remain responsible for judging its substance.

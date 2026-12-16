@@ -6,9 +6,15 @@ import re
 
 
 WORKFLOW = ("primary-flow", "recovery")
+RUBRIC_CHECK = "aesthetic-rubric"
+AESTHETIC_RUBRIC_DIMENSIONS = (
+    "hierarchy", "contrast", "spacing_alignment", "typography",
+    "brand_consistency", "primary_action_clarity",
+)
 CHECKS = {
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
-           "visual-direction", "visual-refinement", "art-direction", "aesthetic-review"),
+           "visual-direction", "visual-refinement", "art-direction", "aesthetic-review",
+           RUBRIC_CHECK),
     "workflow": WORKFLOW,
     "architecture": ("state-owner", "failure-boundary", "compatibility"),
     "sensory": ("art-direction", "aesthetic-review"),
@@ -23,7 +29,9 @@ VISUAL_EVIDENCE_FIELDS = {
 ARTIFACT_PATH_FIELDS = {
     "visual-refinement": ("before_render", "after_render"),
     "aesthetic-review": ("artifact",),
+    RUBRIC_CHECK: ("final_inspection",),
 }
+RUBRIC_EVIDENCE_FIELDS = {RUBRIC_CHECK: ("final_inspection",)}
 ART_ROLE = "Art Director & Sensory Experience Designer"
 ART_EVIDENCE_FIELDS = {
     "art-direction": (
@@ -62,7 +70,8 @@ def check_row(check, row, base):
         return "BLOCKED", "Record what happened or why the check could not run."
     if status == "PASS":
         for field in (*VISUAL_EVIDENCE_FIELDS.get(check, ()),
-                      *ART_EVIDENCE_FIELDS.get(check, ())):
+                      *ART_EVIDENCE_FIELDS.get(check, ()),
+                      *RUBRIC_EVIDENCE_FIELDS.get(check, ())):
             value = row.get(field)
             normalized_value = (
                 re.sub(r"[\W_]+", "", value.casefold())
@@ -76,6 +85,18 @@ def check_row(check, row, base):
                 candidate = base / candidate
             if not candidate.is_file():
                 return "BLOCKED", f"Record an existing file path for {field} in a passing check."
+        if check == RUBRIC_CHECK:
+            rubric = row.get("rubric")
+            if not isinstance(rubric, dict):
+                return "BLOCKED", "Record a rubric object with one verdict per dimension."
+            for dimension in AESTHETIC_RUBRIC_DIMENSIONS:
+                value = rubric.get(dimension)
+                normalized_value = (
+                    re.sub(r"[\W_]+", "", value.casefold())
+                    if isinstance(value, str) else ""
+                )
+                if not normalized_value or normalized_value in PLACEHOLDERS:
+                    return "BLOCKED", f"Record a concrete {dimension} verdict in the rubric."
         if check == "art-direction" and row.get("design_role") != ART_ROLE:
             return "BLOCKED", f"Assign the {ART_ROLE} perspective."
         if check == "aesthetic-review":
