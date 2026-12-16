@@ -1,5 +1,5 @@
 # Specialist review guide for TDD Team
-**Document Revision:** 8
+**Document Revision:** 9
 
 When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
 
@@ -87,7 +87,7 @@ Normalize only case-insensitive identifiers, such as DNS hostnames; preserve cas
 
 Load only for an affected interface. UX/UI Designer, Frontend/Mobile Architect, and AI-Augmented Workflow Engineer consider:
 
-For any work that changes what users see, hear, feel, or experience through motion or spatial presentation, also include the Art Director & Sensory Experience Designer perspective. Apply the active agent's installed `sensory-art-direction.md` directive. For visual work, record the `aesthetic-rubric` check: one concrete verdict per dimension (hierarchy, contrast, spacing and alignment, typography, brand consistency, primary-action clarity) plus a `final_inspection` artifact re-inspected after the last revision. Close with the `independent-review` check: a fresh-context reviewer sees only the minimal brief and final renders, records an approve or reject verdict, and never receives the production history; a rejection restarts the revision loop. For web interfaces, run the installed `check_visual_metrics.py` against the final HTML artifact and attach its PASS report as the `visual_metrics` evidence of the rubric record. The role participates from brief to final review, critiques an actual artifact, and directs a documented refinement. Identify the reviewer as human or AI perspective; do not imply a separate human expert exists when the role is performed by the agent.
+For any work that changes what users see, hear, feel, or experience through motion or spatial presentation, also include the Art Director & Sensory Experience Designer perspective. Apply the active agent's installed `sensory-art-direction.md` directive. For visual work, record the `aesthetic-rubric` check: one concrete verdict per dimension (hierarchy, contrast, spacing and alignment, typography, brand consistency, primary-action clarity) plus a `final_inspection` artifact re-inspected after the last revision. Close with the `independent-review` check: a fresh-context reviewer sees only the minimal brief and final renders, records an approve or reject verdict, and never receives the production history; a rejection restarts the revision loop. For web interfaces, run the installed `check_visual_metrics.py` against the final HTML artifact and attach its PASS report as the `visual_metrics` evidence of the rubric record. Record the `refinement-loop` check with an `iteration_log` of critique-revise-re-render rounds, and prefer an independent reviewer from a different model family; a same-family AI reviewer requires a concrete waiver. The role participates from brief to final review, critiques an actual artifact, and directs a documented refinement. Identify the reviewer as human or AI perspective; do not imply a separate human expert exists when the role is performed by the agent.
 
 ### Audio, motion and other sensory work
 

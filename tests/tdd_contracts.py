@@ -51,6 +51,7 @@ PROFILES = {
            "generic starter layout", "sensory-art-direction.md", "aesthetic-review",
            "aesthetic-rubric", "final_inspection", "independent-review",
            "check_visual_metrics.py", "visual_metrics",
+           "refinement-loop", "iteration_log", "model family",
            "hearing", "haptic", "sensory scope"),
     "frontend": ("Frontend architecture", "pure presentation", "business logic", "state management",
                  "React option, not a universal requirement", "tech stack", "responsive/mobile"),

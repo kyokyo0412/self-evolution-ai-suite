@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 HELPER = ROOT / ".ai-suite/layer3-registry/core/scripts/tdd-team/check_design.py"
 UI = ("hierarchy", "responsive", "keyboard", "primary-flow", "recovery",
       "visual-direction", "visual-refinement", "art-direction", "aesthetic-review",
-      "aesthetic-rubric", "independent-review")
+      "aesthetic-rubric", "independent-review", "refinement-loop")
 SENSORY = ("art-direction", "aesthetic-review")
 ART_ROLE = "Art Director & Sensory Experience Designer"
 WORKFLOW = ("primary-flow", "recovery")
@@ -67,6 +67,10 @@ def report_for(keys):
             "final_inspection": "artifacts/dispatch-after.png",
             "visual_metrics": "metrics-report.json",
         })
+    if "refinement-loop" in checks:
+        checks["refinement-loop"] = observed(
+            evidence="Two refinement rounds were recorded and re-inspected.")
+        checks["refinement-loop"].update({"iteration_log": "iteration-log.json"})
     if "independent-review" in checks:
         checks["independent-review"] = observed(
             evidence="A fresh-context reviewer approved the final render against the brief.")
@@ -75,6 +79,8 @@ def report_for(keys):
             "reviewer_mode": "AI perspective",
             "verdict": "approve",
             "notes": "Hierarchy, contrast, spacing, typography, brand, and primary action read cleanly.",
+            "producer_family": "gpt",
+            "reviewer_family": "claude",
             "brief": "brief.md",
             "artifact": "artifacts/dispatch-after.png",
         })
@@ -92,10 +98,12 @@ def report_for(keys):
 
 
 class DesignReviewTests(unittest.TestCase):
-    def invoke(self, tracer, report, scopes, expected):
+    def invoke(self, tracer, report, scopes, expected, extra_args=None):
         args = [str(HELPER), str(report)]
         for scope in scopes:
             args.extend(["--scope", scope])
+        if extra_args:
+            args.extend(extra_args)
         with patch.object(sys, "argv", args), redirect_stdout(StringIO()) as output:
             with self.assertRaises(SystemExit) as result:
                 tracer.runfunc(runpy.run_path, str(HELPER), run_name="__main__")
@@ -115,6 +123,16 @@ class DesignReviewTests(unittest.TestCase):
             (Path(directory) / "brief.md").write_text("# Brief\n", encoding="utf-8")
             (Path(directory) / "metrics-report.json").write_text(
                 json.dumps({"status": "PASS", "metrics": {}}), encoding="utf-8")
+            (Path(directory) / "artifacts" / "dispatch-final.png").write_bytes(b"fixture")
+            (Path(directory) / "iteration-log.json").write_text(json.dumps({
+                "iterations": [
+                    {"before": "artifacts/dispatch-before.png",
+                     "critique": "The service window was lost among metadata.",
+                     "after": "artifacts/dispatch-after.png"},
+                    {"before": "artifacts/dispatch-after.png",
+                     "critique": "Urgency still competed with the job title.",
+                     "after": "artifacts/dispatch-final.png"},
+                ]}), encoding="utf-8")
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
             self.check_evidence(tracer, report)
@@ -123,6 +141,8 @@ class DesignReviewTests(unittest.TestCase):
             self.check_artifact_paths(tracer, report)
             self.check_aesthetic_rubric(tracer, report)
             self.check_independent_review(tracer, report)
+            self.check_refinement_loop(tracer, report)
+            self.check_reviewer_diversity(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
 
@@ -344,6 +364,108 @@ class DesignReviewTests(unittest.TestCase):
 
         report.write_text(json.dumps(report_for(SENSORY)), encoding="utf-8")
         self.invoke(tracer, report, ["sensory"], "PASS")
+
+    def check_refinement_loop(self, tracer, report):
+        missing_row = report_for(UI)
+        missing_row["checks"].pop("refinement-loop")
+        report.write_text(json.dumps(missing_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        no_field = report_for(UI)
+        no_field["checks"]["refinement-loop"].pop("iteration_log")
+        report.write_text(json.dumps(no_field), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        absent = report_for(UI)
+        absent["checks"]["refinement-loop"]["iteration_log"] = "absent-log.json"
+        report.write_text(json.dumps(absent), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        broken = report.parent / "broken-log.json"
+        broken.write_text("not json", encoding="utf-8")
+        broken_row = report_for(UI)
+        broken_row["checks"]["refinement-loop"]["iteration_log"] = "broken-log.json"
+        report.write_text(json.dumps(broken_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        shallow = report.parent / "shallow-log.json"
+        shallow.write_text(json.dumps({"iterations": [
+            {"before": "artifacts/dispatch-before.png",
+             "critique": "The service window was lost among metadata.",
+             "after": "artifacts/dispatch-after.png"}]}), encoding="utf-8")
+        shallow_row = report_for(UI)
+        shallow_row["checks"]["refinement-loop"]["iteration_log"] = "shallow-log.json"
+        report.write_text(json.dumps(shallow_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+        self.invoke(tracer, report, ["ui"], "PASS",
+                    extra_args=["--min-iterations", "1"])
+
+        weak = report.parent / "weak-log.json"
+        weak.write_text(json.dumps({"iterations": [
+            {"before": "artifacts/dispatch-before.png", "critique": "TODO",
+             "after": "artifacts/dispatch-after.png"},
+            {"before": "artifacts/dispatch-after.png",
+             "critique": "Urgency still competed with the job title.",
+             "after": "artifacts/dispatch-final.png"}]}), encoding="utf-8")
+        weak_row = report_for(UI)
+        weak_row["checks"]["refinement-loop"]["iteration_log"] = "weak-log.json"
+        report.write_text(json.dumps(weak_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        gap = report.parent / "gap-log.json"
+        gap.write_text(json.dumps({"iterations": [
+            {"before": "artifacts/absent-before.png",
+             "critique": "The service window was lost among metadata.",
+             "after": "artifacts/dispatch-after.png"},
+            {"before": "artifacts/dispatch-after.png",
+             "critique": "Urgency still competed with the job title.",
+             "after": "artifacts/dispatch-final.png"}]}), encoding="utf-8")
+        gap_row = report_for(UI)
+        gap_row["checks"]["refinement-loop"]["iteration_log"] = "gap-log.json"
+        report.write_text(json.dumps(gap_row), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        for name, payload in (
+            ("badshape-log.json", {"iterations": "two rounds"}),
+            ("nonobject-log.json", {"iterations": ["one", "two"]}),
+            ("list-log.json", []),
+        ):
+            log_file = report.parent / name
+            log_file.write_text(json.dumps(payload), encoding="utf-8")
+            row = report_for(UI)
+            row["checks"]["refinement-loop"]["iteration_log"] = name
+            report.write_text(json.dumps(row), encoding="utf-8")
+            self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+    def check_reviewer_diversity(self, tracer, report):
+        same_family = report_for(UI)
+        same_family["checks"]["independent-review"]["reviewer_family"] = "gpt"
+        report.write_text(json.dumps(same_family), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        waived = report_for(UI)
+        waived["checks"]["independent-review"].update(
+            {"reviewer_family": "gpt",
+             "waiver_reason": "Only one model family is available in this environment."})
+        report.write_text(json.dumps(waived), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "PASS")
+
+        weak_waiver = report_for(UI)
+        weak_waiver["checks"]["independent-review"].update(
+            {"reviewer_family": "gpt", "waiver_reason": "TODO"})
+        report.write_text(json.dumps(weak_waiver), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        human = report_for(UI)
+        human["checks"]["independent-review"].update(
+            {"reviewer_mode": "human", "reviewer_family": "gpt"})
+        report.write_text(json.dumps(human), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "PASS")
+
+        missing_family = report_for(UI)
+        missing_family["checks"]["independent-review"].pop("producer_family")
+        report.write_text(json.dumps(missing_family), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
 
     def check_reports(self, tracer, report):
         duplicated = ('{"checks":{"primary-flow":{"status":"PASS","status":"FAIL",'
