@@ -56,7 +56,7 @@ def report_for(keys):
             "reviewer_role": ART_ROLE,
             "reviewer_identity": "Codex (AI perspective)",
             "reviewer_mode": "AI perspective",
-            "artifact": "artifacts/onboarding-mix.wav and onboarding-preview.png",
+            "artifact": "artifacts/onboarding-mix.wav",
             "critique": "The transition chime masked the final syllable of the instruction.",
             "revision": "Lowered the chime and delayed it until speech ended.",
             "result": "The full instruction is clear and the transition still feels gentle.",
@@ -81,11 +81,16 @@ class DesignReviewTests(unittest.TestCase):
         tracer = trace.Trace(count=True, trace=False)
         with TemporaryDirectory() as directory:
             report = Path(directory) / "design observations.json"
+            artifacts = Path(directory) / "artifacts"
+            artifacts.mkdir()
+            for name in ("dispatch-before.png", "dispatch-after.png", "onboarding-mix.wav"):
+                (artifacts / name).write_bytes(b"fixture")
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
             self.check_evidence(tracer, report)
             self.check_visual_evidence(tracer, report)
             self.check_art_evidence(tracer, report)
+            self.check_artifact_paths(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
 
@@ -188,6 +193,23 @@ class DesignReviewTests(unittest.TestCase):
                 document["checks"][check][field] = value
                 report.write_text(json.dumps(document), encoding="utf-8")
                 self.invoke(tracer, report, ["sensory"], "BLOCKED")
+
+    def check_artifact_paths(self, tracer, report):
+        missing_render = report_for(UI)
+        missing_render["checks"]["visual-refinement"]["before_render"] = "artifacts/missing.png"
+        report.write_text(json.dumps(missing_render), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        missing_artifact = report_for(SENSORY)
+        missing_artifact["checks"]["aesthetic-review"]["artifact"] = "artifacts/missing.wav"
+        report.write_text(json.dumps(missing_artifact), encoding="utf-8")
+        self.invoke(tracer, report, ["sensory"], "BLOCKED")
+
+        absolute = report_for(SENSORY)
+        absolute["checks"]["aesthetic-review"]["artifact"] = str(
+            report.parent / "artifacts" / "onboarding-mix.wav")
+        report.write_text(json.dumps(absolute), encoding="utf-8")
+        self.invoke(tracer, report, ["sensory"], "PASS")
 
     def check_reports(self, tracer, report):
         duplicated = ('{"checks":{"primary-flow":{"status":"PASS","status":"FAIL",'

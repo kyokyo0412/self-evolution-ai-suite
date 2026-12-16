@@ -179,7 +179,7 @@ Close each acceptance criterion in the original checklist with its test name or 
 
 For material domain decisions, include the source of expertise, chosen rule, decisive test result, and any remaining domain uncertainty in that same checklist.
 
-Whenever any task-owned files remain changed and uncommitted at handoff, ALWAYS provide a suggested Git commit message as the final item of the final response, even when work is incomplete, checks fail, or the agent cannot commit. Use a clear headline, a blank line, and a detailed body explaining what changed and why, in a copyable code block. Exclude unrelated changes. Omit the message only when no task-owned changes remain uncommitted.
+Whenever the task leaves changed files in a Git repository uncommitted at handoff, ALWAYS provide a suggested Git commit message as the final item of the final response, even when work is incomplete, checks fail, or the agent cannot commit. Use a clear headline, a blank line, and a detailed body explaining what changed and why, in a copyable code block so the user can copy it for a manual commit. Exclude unrelated changes; omit the message only when no task-owned changes remain uncommitted.
 
 **Outer Orchestrator**: Under `loop-work` or another orchestrator, return iteration status and evidence to its workflow; completing Phase 5 does not replace its exact-N or summary contract.
 

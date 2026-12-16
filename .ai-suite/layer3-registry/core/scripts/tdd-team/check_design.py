@@ -20,6 +20,10 @@ VISUAL_EVIDENCE_FIELDS = {
         "revision", "observed_improvement",
     ),
 }
+ARTIFACT_PATH_FIELDS = {
+    "visual-refinement": ("before_render", "after_render"),
+    "aesthetic-review": ("artifact",),
+}
 ART_ROLE = "Art Director & Sensory Experience Designer"
 ART_EVIDENCE_FIELDS = {
     "art-direction": (
@@ -44,7 +48,7 @@ def unique_keys(pairs):
     return result
 
 
-def check_row(check, row):
+def check_row(check, row, base):
     if row is None:
         return "NOT_RUN", "Record the observed result for this required check."
     if not isinstance(row, dict):
@@ -66,6 +70,12 @@ def check_row(check, row):
             )
             if not normalized_value or normalized_value in PLACEHOLDERS:
                 return "BLOCKED", f"Record concrete {field} evidence for a passing design check."
+        for field in ARTIFACT_PATH_FIELDS.get(check, ()):
+            candidate = Path(row[field].strip()).expanduser()
+            if not candidate.is_absolute():
+                candidate = base / candidate
+            if not candidate.is_file():
+                return "BLOCKED", f"Record an existing file path for {field} in a passing check."
         if check == "art-direction" and row.get("design_role") != ART_ROLE:
             return "BLOCKED", f"Assign the {ART_ROLE} perspective."
         if check == "aesthetic-review":
@@ -76,13 +86,13 @@ def check_row(check, row):
     return status, evidence.strip()
 
 
-def review(report, scopes):
+def review(report, scopes, base):
     if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
         raise ValueError("expected a checks object")
     required = dict.fromkeys(check for scope in scopes for check in CHECKS[scope])
     results = {}
     for check in required:
-        status, evidence = check_row(check, report["checks"].get(check))
+        status, evidence = check_row(check, report["checks"].get(check), base)
         results[check] = {"status": status, "evidence": evidence}
     statuses = {row["status"] for row in results.values()}
     status = "FAIL" if "FAIL" in statuses else "BLOCKED" if statuses - {"PASS"} else "PASS"
@@ -96,7 +106,8 @@ def main():
     args = parser.parse_args()
     try:
         with args.report.open(encoding="utf-8") as stream:
-            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope)
+            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope,
+                        args.report.resolve().parent)
     except (OSError, ValueError, RecursionError) as error:
         result = {"status": "BLOCKED", "reason": str(error)}
     print(json.dumps(result))

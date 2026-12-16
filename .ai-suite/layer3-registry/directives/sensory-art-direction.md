@@ -1,0 +1,20 @@
+# Sensory Art Direction
+
+Apply this directive whenever a product creates or materially changes an experience users perceive through sight (visual design), hearing, motion, touch, spatial presentation, or another sensory channel. This includes interfaces, illustrations, animation, sound, voice, haptics, and immersive experiences.
+
+## Required role
+
+Include an **Art Director & Sensory Experience Designer** perspective from the creative brief through final review. The role defines the intended aesthetic, evaluates the actual output, and directs at least one evidence-based refinement. This is a required responsibility, not a claim that a separate person or credential exists. Identify whether the perspective came from an assigned human practitioner or an AI perspective; do not represent AI review as human review. When no suitable human practitioner is available, use the best available product references and design-system evidence, disclose the limitation, and leave subjective quality unverified where evidence is insufficient.
+
+## Design and review
+
+1. Define the audience, product intent, sensory medium, intended feeling, and a product-specific aesthetic concept. Ground choices in the existing design system, brand, supplied references, or verified product context. Avoid generic adjectives as a substitute for direction.
+2. Produce a representative artifact early: a rendered screen, illustration, motion preview, sound sample, voice recording, haptic prototype, or equivalent. Review it in the context and equipment where users will experience it when available.
+3. The art-direction perspective participates in shaping the brief and reviews the representative work. Record the reviewer identity and mode honestly.
+4. Record a specific critique, revise the artifact, and inspect or listen to the revised output. Explain the observed improvement. A passing code or layout test does not establish aesthetic quality.
+5. Consider accessibility, sensory comfort, reduced motion, captions or transcripts, audio clarity and listening fatigue, haptic intensity, cultural context, and user control where relevant to the medium and audience.
+6. If output cannot be rendered, played, or otherwise inspected, mark aesthetic review blocked or not run. Do not claim polished or world-class quality without direct evidence.
+
+## Evidence gate
+
+For UI work, satisfy both `art-direction` and `aesthetic-review` in addition to the UI design checks. For audio, motion, haptic, spatial, and other sensory work without a UI, use the `sensory` scope of `check_design.py`. Record the direction, participation, medium, artifact, critique, revision, reviewer identity and mode, and observed result. The checker validates that evidence is present; human or AI reviewers remain responsible for judging its substance.
