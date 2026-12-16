@@ -50,6 +50,7 @@ PROFILES = {
            "visual-refinement", "render, critique, revise", "re-render the same content",
            "generic starter layout", "sensory-art-direction.md", "aesthetic-review",
            "aesthetic-rubric", "final_inspection", "independent-review",
+           "check_visual_metrics.py", "visual_metrics",
            "hearing", "haptic", "sensory scope"),
     "frontend": ("Frontend architecture", "pure presentation", "business logic", "state management",
                  "React option, not a universal requirement", "tech stack", "responsive/mobile"),

@@ -65,6 +65,7 @@ def report_for(keys):
                 "primary_action_clarity": "The primary action is the only filled button.",
             },
             "final_inspection": "artifacts/dispatch-after.png",
+            "visual_metrics": "metrics-report.json",
         })
     if "independent-review" in checks:
         checks["independent-review"] = observed(
@@ -112,6 +113,8 @@ class DesignReviewTests(unittest.TestCase):
             for name in ("dispatch-before.png", "dispatch-after.png", "onboarding-mix.wav"):
                 (artifacts / name).write_bytes(b"fixture")
             (Path(directory) / "brief.md").write_text("# Brief\n", encoding="utf-8")
+            (Path(directory) / "metrics-report.json").write_text(
+                json.dumps({"status": "PASS", "metrics": {}}), encoding="utf-8")
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
             self.check_evidence(tracer, report)
@@ -264,6 +267,30 @@ class DesignReviewTests(unittest.TestCase):
                 mutate(document["checks"]["aesthetic-rubric"])
                 report.write_text(json.dumps(document), encoding="utf-8")
                 self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        missing_field = report_for(UI)
+        missing_field["checks"]["aesthetic-rubric"].pop("visual_metrics")
+        report.write_text(json.dumps(missing_field), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        absent_report = report_for(UI)
+        absent_report["checks"]["aesthetic-rubric"]["visual_metrics"] = "absent-metrics.json"
+        report.write_text(json.dumps(absent_report), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        broken = report.parent / "broken-metrics.json"
+        broken.write_text("not json", encoding="utf-8")
+        broken_report = report_for(UI)
+        broken_report["checks"]["aesthetic-rubric"]["visual_metrics"] = "broken-metrics.json"
+        report.write_text(json.dumps(broken_report), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
+
+        failing = report.parent / "failed-metrics.json"
+        failing.write_text(json.dumps({"status": "FAIL"}), encoding="utf-8")
+        failing_report = report_for(UI)
+        failing_report["checks"]["aesthetic-rubric"]["visual_metrics"] = "failed-metrics.json"
+        report.write_text(json.dumps(failing_report), encoding="utf-8")
+        self.invoke(tracer, report, ["ui"], "BLOCKED")
 
         extra = report_for(UI)
         extra["checks"]["aesthetic-rubric"]["rubric"]["motion_comfort"] = (

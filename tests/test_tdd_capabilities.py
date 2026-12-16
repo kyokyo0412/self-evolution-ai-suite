@@ -81,7 +81,7 @@ class TddCapabilityTests(unittest.TestCase):
                 "product-specific visual concept", "render, critique, revise",
                 "generic starter layout", "visual-direction", "visual-refinement",
                 "art director & sensory experience designer", "aesthetic-review",
-                "aesthetic-rubric", "independent-review",
+                "aesthetic-rubric", "independent-review", "check_visual_metrics.py",
                 "audio", "haptic",
             )
             guide_text = (staged / guide).read_text().lower()
@@ -110,6 +110,8 @@ class TddCapabilityTests(unittest.TestCase):
         for phrase in (
             "art director & sensory experience designer", "visual", "audio", "haptic",
             "participate", "representative artifact", "ai perspective",
+            "anti-pattern", "aesthetic principles", "8pt spacing grid",
+            "single visual focus", "one meaningful accent", "type scale", "optically",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), text.lower())

@@ -15,6 +15,25 @@ Include an **Art Director & Sensory Experience Designer** perspective from the c
 5. Consider accessibility, sensory comfort, reduced motion, captions or transcripts, audio clarity and listening fatigue, haptic intensity, cultural context, and user control where relevant to the medium and audience.
 6. If output cannot be rendered, played, or otherwise inspected, mark aesthetic review blocked or not run. Do not claim polished or world-class quality without direct evidence.
 
+## Anti-patterns
+
+Reject these generic patterns unless the product's own brand or an explicit reference requires them:
+- Purple-blue generic gradients, decorative glow, or glass effects without brand grounding.
+- Emoji used as interface icons, stock diverse-team illustrations, or placeholder copy shipped in real screens.
+- Everything centered with no dominant focus; uniform card grids where every item carries equal weight.
+- A default system font stack presented as a design choice; more than two families or three weights on one product surface.
+- Stacked shadows or oversized radii masking weak hierarchy; accent color used decoratively instead of meaningfully.
+
+## Aesthetic principles
+
+Direct with concrete, checkable principles:
+- Establish a single visual focus per screen; secondary elements yield through scale, weight, or color.
+- Use an 8pt spacing grid (4pt for dense controls) and align optically, not only mathematically, when shapes differ.
+- Keep the palette disciplined: a small neutral set plus one meaningful accent reserved for primary actions and status.
+- Build a type scale from one consistent ratio; express hierarchy through scale and weight steps, not one-off sizes.
+- Treat whitespace as structure: group related items and separate groups with space before lines or boxes.
+- Keep motion brief and consistent, with a reduced-motion alternative, so movement serves continuity.
+
 ## Evidence gate
 
-For UI work, satisfy `art-direction`, `aesthetic-review`, `aesthetic-rubric`, and `independent-review` in addition to the UI design checks. For audio, motion, haptic, spatial, and other sensory work without a UI, use the `sensory` scope of `check_design.py`. Record the direction, participation, medium, artifact, critique, revision, rubric verdicts, reviewer identity and mode, and observed result. The checker validates that evidence is present; human or AI reviewers remain responsible for judging its substance.
+For UI work, satisfy `art-direction`, `aesthetic-review`, `aesthetic-rubric`, and `independent-review` in addition to the UI design checks. Web interfaces additionally carry computable style-discipline evidence: run the installed `check_visual_metrics.py` against the final HTML artifact and require its PASS report. For audio, motion, haptic, spatial, and other sensory work without a UI, use the `sensory` scope of `check_design.py`. Record the direction, participation, medium, artifact, critique, revision, rubric verdicts, reviewer identity and mode, and observed result. The checker validates that evidence is present; human or AI reviewers remain responsible for judging its substance.

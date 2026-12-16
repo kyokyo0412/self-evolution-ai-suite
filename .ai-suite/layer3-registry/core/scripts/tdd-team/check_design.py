@@ -32,10 +32,10 @@ VISUAL_EVIDENCE_FIELDS = {
 ARTIFACT_PATH_FIELDS = {
     "visual-refinement": ("before_render", "after_render"),
     "aesthetic-review": ("artifact",),
-    RUBRIC_CHECK: ("final_inspection",),
+    RUBRIC_CHECK: ("final_inspection", "visual_metrics"),
     INDEPENDENT_CHECK: ("brief", "artifact"),
 }
-RUBRIC_EVIDENCE_FIELDS = {RUBRIC_CHECK: ("final_inspection",)}
+RUBRIC_EVIDENCE_FIELDS = {RUBRIC_CHECK: ("final_inspection", "visual_metrics")}
 INDEPENDENT_EVIDENCE_FIELDS = {
     INDEPENDENT_CHECK: ("reviewer_role", "reviewer_mode", "verdict", "notes",
                         "brief", "artifact"),
@@ -64,6 +64,13 @@ def unique_keys(pairs):
     return result
 
 
+def resolve_artifact_path(base, value):
+    candidate = Path(value.strip()).expanduser()
+    if not candidate.is_absolute():
+        candidate = base / candidate
+    return candidate
+
+
 def check_row(check, row, base):
     if row is None:
         return "NOT_RUN", "Record the observed result for this required check."
@@ -89,10 +96,7 @@ def check_row(check, row, base):
             if not normalized_value or normalized_value in PLACEHOLDERS:
                 return "BLOCKED", f"Record concrete {field} evidence for a passing design check."
         for field in ARTIFACT_PATH_FIELDS.get(check, ()):
-            candidate = Path(row[field].strip()).expanduser()
-            if not candidate.is_absolute():
-                candidate = base / candidate
-            if not candidate.is_file():
+            if not resolve_artifact_path(base, row[field]).is_file():
                 return "BLOCKED", f"Record an existing file path for {field} in a passing check."
         if check == RUBRIC_CHECK:
             rubric = row.get("rubric")
@@ -106,6 +110,13 @@ def check_row(check, row, base):
                 )
                 if not normalized_value or normalized_value in PLACEHOLDERS:
                     return "BLOCKED", f"Record a concrete {dimension} verdict in the rubric."
+            metrics_file = resolve_artifact_path(base, row["visual_metrics"])
+            try:
+                metrics = json.loads(metrics_file.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                return "BLOCKED", "Record a parseable visual metrics report."
+            if not isinstance(metrics, dict) or metrics.get("status") != "PASS":
+                return "BLOCKED", "The visual metrics report must have status PASS."
         if check == INDEPENDENT_CHECK:
             if row.get("reviewer_role") != INDEPENDENT_REVIEWER_ROLE:
                 return "BLOCKED", f"Record review by the {INDEPENDENT_REVIEWER_ROLE}."
