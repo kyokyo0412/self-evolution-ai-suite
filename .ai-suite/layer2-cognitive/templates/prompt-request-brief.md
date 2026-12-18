@@ -13,6 +13,7 @@
 
 - **Applicable rules:** `[project rules, compatibility, memory safety/resource cleanup, dynamic assertions, and tool/resource limits when relevant]`
 - **Known facts and unknowns:** `[source-backed contracts; unresolved essential context]`
+- **Sensory design, when affected:** `[audience, intended perception, representative screen/scene/cue, two feasible treatments, and conditions for comparing before and revised captures]`
 - **Validation:** `[observable success/failure cases and available commands]`
 - **Output:** `[chat or authorized project-relative file]`
 

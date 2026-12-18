@@ -33,17 +33,6 @@ Set `scope` and `agent` from the resolved selection, preserving them for every c
 
 Add `--project "$project_path"` for a selected project target. Use `--dry-run` to inspect target, scope, and planned changes before a write when supported; a dry-run is evidence of a plan, not proof an installation succeeded. For status-only requests, inspect the selected native files and ownership manifests without mutation; do not invent an unsupported `status` subcommand.
 
-## Legacy pre-manifest local migration
-
-When `enable` aborts with `[managed-artifacts] ERROR: unmanaged collision or user-edited artifact: <path>` or `legacy managed block has no ownership manifest`, the selected agent carries a pre-manifest installation: no ownership manifest exists and instruction blocks plus artifacts were deployed by an older suite version. The installer aborts transactionally and leaves the target unchanged. Migrate per agent without destruction:
-
-1. Confirm the legacy state read-only: the agent directory has no `.ai-suite-manifest.json` while suite instruction markers or legacy artifacts exist.
-2. Resolve the agent layout with `_suite_agent_layout <agent> global` and stage the incoming artifact set into a bounded temp directory with the suite's own runtime (`layout.sh`, `core.sh`, `rendering.sh`, `mirroring.sh`, `lifecycle.sh`, then `_suite_stage_agent`). Do not hand-assemble the file list.
-3. Move every existing target path that collides with a staged path, preserving relative structure, into one timestamped backup directory inside that agent's directory (for example `~/.codex/.ai-suite-legacy-backup-<date>`). Use move, never delete. Paths outside the staged set — memory, evolution records, agent-native files, user content — remain untouched.
-4. Back up the agent instruction file, then strip only the legacy block between that agent's suite markers. When markers are absent, leave the file to the installer and report it.
-5. Re-run the same enable command for that agent, then verify read-only: manifest present, exactly one marker pair, deployed skills match the staged set, and no lock directory or transaction journal remains.
-6. Report the backup directory as the rollback path. Iterate per agent; never bulk-delete agent directories or treat legacy blocks as user content to preserve verbatim.
-
 ## Instructions and verification
 
 1. Inspect status and relevant managed-artifact ownership; preserve user edits and unrelated targets. Verify the command selects the intended operation, agent, and scope.

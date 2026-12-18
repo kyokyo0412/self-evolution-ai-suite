@@ -45,6 +45,8 @@ Include evidence-backed vulnerabilities only when relevant. Never invent APIs, t
 
 ## Step 3: Presentation and handoff
 
+For a brief that changes what users see, hear, or feel, carry the audience, intended perception, and one representative moment into the brief. Ask the delivery workflow to compare two concrete treatments and explain the choice. Name the live scene, viewport, transition, or playback context for inspecting the before and revised captures. Apply the shared sensory art direction directive and TDD Team design review. Use the Open design resources reference when a project needs external material, and retain license evidence for each selected item. Keep added guidance scoped to the media that change.
+
 For Draft prompt mode, return a self-contained prompt between `---START EXECUTABLE PROMPT---` and `---END EXECUTABLE PROMPT---`, or write the explicitly requested prompt file. Clearly retain unknowns and the final implementer's validation responsibilities.
 If the requested prompt file is a standalone Markdown document, include `**Document Revision:**` below its title; start at 1 and increment once for a substantive edit, leaving an unchanged document's number intact.
 

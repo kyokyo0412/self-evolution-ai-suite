@@ -81,8 +81,6 @@ class TddCapabilityTests(unittest.TestCase):
                 "product-specific visual concept", "render, critique, revise",
                 "generic starter layout", "visual-direction", "visual-refinement",
                 "art director & sensory experience designer", "aesthetic-review",
-                "aesthetic-rubric", "independent-review", "check_visual_metrics.py",
-                "refinement-loop",
                 "audio", "haptic",
             )
             guide_text = (staged / guide).read_text().lower()
@@ -90,6 +88,20 @@ class TddCapabilityTests(unittest.TestCase):
                 with self.subTest(visual_term=term):
                     self.assertIn(term.lower(), guide_text)
             self.assertEqual((staged / guide).read_bytes(), (CORE / guide).read_bytes())
+            resources = staged / "references/tdd-team/open-design-resources.md"
+            license_file = resources.with_name("frontend-design-LICENSE.txt")
+            self.assertEqual(resources.read_bytes(),
+                             (CORE / resources.relative_to(staged)).read_bytes())
+            self.assertEqual(license_file.read_bytes(),
+                             (CORE / license_file.relative_to(staged)).read_bytes())
+            self.assertIn("](frontend-design-LICENSE.txt)", resources.read_text())
+            self.assertIn("open-design-resources.md", phases[2])
+            recursive = Path("references/tdd-team/recursive-scene-design.md")
+            checker = Path("scripts/check_scene_tree.py")
+            self.assertIn(recursive.as_posix(), phases[2])
+            self.assertEqual((staged / recursive).read_bytes(), (CORE / recursive).read_bytes())
+            self.assertEqual((staged / checker).read_bytes(),
+                             (CORE / "scripts/tdd-team/check_scene_tree.py").read_bytes())
 
     def test_autonomous_team_requires_the_same_visual_quality_gate(self):
         text = (CORE / "autonomous-team.md").read_text().lower()
@@ -98,7 +110,6 @@ class TddCapabilityTests(unittest.TestCase):
             "generic starter layout", "re-render the same content",
             "visual-direction", "visual-refinement", "check_design.py --scope ui",
             "art director & sensory experience designer", "aesthetic-review",
-            "aesthetic-rubric", "independent-review",
             "sensory-art-direction.md",
         ):
             with self.subTest(phrase=phrase):
@@ -111,9 +122,6 @@ class TddCapabilityTests(unittest.TestCase):
         for phrase in (
             "art director & sensory experience designer", "visual", "audio", "haptic",
             "participate", "representative artifact", "ai perspective",
-            "anti-pattern", "aesthetic principles", "8pt spacing grid",
-            "single visual focus", "one meaningful accent", "type scale", "optically",
-            "model family", "iteration log", "two evidence-based refinement rounds",
         ):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase.lower(), text.lower())

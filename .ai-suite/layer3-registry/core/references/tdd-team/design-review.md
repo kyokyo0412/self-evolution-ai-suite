@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 8
+**Document Revision:** 5
 
 ## Decide before building
 
@@ -7,6 +7,28 @@
 2. Sketch the primary path and one consequential failure. For each transition, name the trigger, visible feedback, next action and focus or navigation destination. Identify who owns pending input and the authoritative result.
 3. Trace the same journey through its public entry point to the state owner. Write down the invariant and the failure point that could break it. For a consequential design choice, compare two feasible approaches against the same failure and explain the choice using project evidence.
 4. Before implementation, assign each required check an expected observation and a verification method. When the outcome is observed, write the actual result alongside the evidence. Keep the checks tied to the chosen scope as the design evolves.
+
+## Compare directions on one representative moment
+
+Use [Open design resources](open-design-resources.md) when planning visual or audio treatment. Apply its substitution check before implementation and use the catalog when the project needs a suitable resource.
+
+Use this brief before scaling the design. Fill it with product content and the intended device or playback conditions.
+
+> When [user] encounters [moment], they should notice [signal] first, feel [specific tone], and understand [action or meaning]. Direction A uses [concrete choices]. Direction B changes [one meaningful choice]. Choose [direction] because [tradeoff against the user's goal, brand, or constraints]. Compare the same moment before and after correcting [observed weakness].
+
+Study what a suitable reference does with attention, rhythm, or texture. Translate that principle into original work for this product. Use suitable project assets or original assets where they contribute to the design. Keep a deliberate focal point and give supporting elements space. Remove competing treatments that obscure it.
+
+| Medium | Make one concrete design choice | Inspect the experience and refine it |
+| --- | --- | --- |
+| Web and application UI | Choose the first read and the next action. Set type roles, spacing rhythm, color roles, and an image or illustration treatment appropriate to the content. | Inspect real content at narrow and wide sizes. Compare the first glance and the action path in the initial, busy, and relevant error states. Reduce competing emphasis before adding decoration. |
+| Animation | Storyboard the anticipation, main beat, and settling pose or state. Choose the timing and easing that express intent. | Play the transition at normal speed and inspect the exact moment clarity breaks. Check rapid repeats or interruptions and the reduced motion behavior where applicable. Preserve a clear resting state. |
+| Games | Choose a visual hierarchy for playable elements, hazards, background, and HUD. Design shape, value, and motion cues so the player can distinguish them during play. | Capture the same action in ordinary and crowded gameplay. Check silhouette readability and feedback timing while playing. Reduce background contrast or effects where they mask the next decision. |
+| Audio and voice | Give speech, music, ambience, and effects separate jobs. Decide where silence helps, and whether a cue should repeat. | Listen to the same time range at comparable volume on representative playback equipment. Check intelligibility, transitions, and repeat fatigue. Test muted use or an equivalent cue when sound conveys essential information. |
+| Haptic and spatial | Define what the cue communicates, its intensity, and how the user can adjust it. | Experience the cue on the intended hardware when available. Check that it is distinct from other cues and comfortable when repeated. |
+
+For work that combines media, replay them together and inspect each changed medium. For example, compare a game pickup with sound on and muted. A quieter cue can improve the mix while worsening feedback if the animation gives no confirmation. Keep a check open when the required playback or inspection is unavailable.
+
+When a representative user or design reviewer is available, show the alternatives under the same conditions. Ask what they noticed first, what they thought happened, or which cue was distracting. Record the observation separately from the designer's interpretation. Keep the choice tied to the audience and use context.
 
 ## Review the actual experience
 
@@ -21,11 +43,13 @@
 | `failure-boundary` | Inject the relevant failure at the boundary and compare observable state before and after. For a retried write, distinguish a lost reply after commit from a rejected write. |
 | `compatibility` | Exercise an existing caller or representative earlier data that depends on the affected contract. Record the observed behavior. |
 
-Select `ui` for an affected interface, `sensory` for non-UI audio, motion, haptic, spatial, or other sensory work, `workflow` for a changed journey, and `architecture` for a consequential ownership or contract change. UI review includes the primary flow and recovery. UI and sensory scopes require the `Art Director & Sensory Experience Designer` perspective through the brief, actual artifact review, and evidence-based refinement. When several scopes apply, include their checks together. Load the active agent's installed `sensory-art-direction.md` directive. Use the sensory scope for hearing, touch, motion, and spatial work that has no interface. This is the sensory scope for audio or other auditory, touch, motion, and spatial experiences.
+Select `ui` for an affected interface, `sensory` for sensory work without an affected interface, `workflow` for a changed journey, and `architecture` for a consequential ownership or contract change. UI review includes the primary flow and recovery. UI and sensory scopes require the `Art Director & Sensory Experience Designer` perspective through the brief, artifact review, and refinement. Load the active agent's installed `sensory-art-direction.md` directive.
 
 Record `PASS` after observing the expected behavior and `FAIL` after observing a discrepancy. Use `BLOCKED` for a missing prerequisite and `NOT_RUN` for an unexecuted check. Cite the artifact or command and include the concrete observation. For rendered review, record the screen, viewport or device, and state. Give visual hierarchy a considered human or model review of the actual render. If viewing is unavailable, report the layout and accessibility measurements you could obtain and leave the visual judgment open. The checker evaluates completeness and submitted verdicts. The reviewer remains responsible for the quality and accuracy of the evidence.
 
-Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For a passing `visual-direction` check, also supply non-placeholder `concept` and `basis` strings. For a passing `visual-refinement` check, supply `before_render`, `after_render`, `viewport`, `weakness`, `revision` and `observed_improvement`. Both UI and sensory scopes require `art-direction` (`design_role`, `designer_participation`, `concept`, `basis`, `medium`) and `aesthetic-review` (`reviewer_role`, `reviewer_identity`, `reviewer_mode`, `artifact`, `critique`, `revision`, `result`). The `ui` scope additionally requires `aesthetic-rubric`: a `rubric` object with one concrete verdict per dimension (`hierarchy`, `contrast`, `spacing_alignment`, `typography`, `brand_consistency`, `primary_action_clarity`) and `final_inspection`, an existing file re-inspected after the last revision, plus `visual_metrics`, an existing `check_visual_metrics.py` report whose status is `PASS`. For web interfaces, run `check_visual_metrics.py` against the final HTML artifact; it measures palette, type scale, font families, spacing-grid discipline, and emoji usage over embedded CSS and visible text (external stylesheets and script-driven styling are out of scope). Work the loop until the rubric supports the result: critique the render, revise, re-render the same content, and re-inspect the final artifact against every dimension. The `ui` scope also requires `independent-review`: a fresh-context reviewer who has seen only the review bundle records an `approve` or `reject` verdict; a `reject` fails the gate even when the producing row claims `PASS`. The bundle contains the minimal brief (audience, intent, concept, rubric dimensions) and the final rendered artifacts — never critique history, producer notes, or test results. Run the review in a new agent session or with a human reviewer; disclose the reviewer mode honestly. Record `producer_family` and `reviewer_family`; an AI reviewer must come from a different model family, or a concrete `waiver_reason` must explain why no second family was available. The `ui` scope also requires `refinement-loop`: an `iteration_log` file holding at least two refinement rounds (configurable with `--min-iterations`), each recording existing `before` and `after` artifacts and a concrete critique. Use the exact role name `Art Director & Sensory Experience Designer` and identify reviewer mode as `human` or `AI perspective`. For a passing `visual-refinement` and `aesthetic-review`, `before_render`, `after_render`, and `artifact` must each name one existing file; relative paths resolve against the report file's directory, and absolute or `~`-prefixed paths resolve directly. The checker verifies evidence presence, role, mode, and artifact-path existence; it cannot judge the artifact's sensory quality. Example artifact paths must point to actual reviewed work in a real review. For example, an outstanding check could be recorded as follows.
+Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For passing rows, supply the additional fields shown below. Use the exact role name `Art Director & Sensory Experience Designer` and reviewer mode `human` or `AI perspective`. In `art-direction`, describe the other feasible direction in `alternative` and give the tradeoff in `selection_reason`. In `aesthetic-review`, cite the initial capture in `before_artifact` and the revised capture in `artifact`. Include the device, state, scene, or playback settings in `review_context`, with observations for every changed medium. Earlier UI and sensory reports need these additional fields to pass. The checker validates the record, including distinct capture references. A real review requires inspection of the referenced artifacts.
+
+When the product uses catalog resources, add an `external_resources` list to the `art-direction` row. Each entry needs `name`, `license` (`Apache-2.0` or `CC0-1.0`), `license_evidence` (the specific upstream license or local evidence), and `use`. Apache entries also need `notices`, a reference to where the applicable license and notices are retained. The checker validates declared evidence fields. Verify the exact asset and its terms separately. Reports with no catalog resources can omit the list.
 
 ```json
 {
@@ -57,7 +81,9 @@ Store results under `checks`, keyed by check ID. Each row supplies `status` and 
       "designer_participation": "Defined the visual concept and reviewed the first render.",
       "concept": "Quiet editorial hierarchy for dispatching urgent work.",
       "basis": "Existing product typography and supplied dispatch reference.",
-      "medium": "Responsive web interface"
+      "medium": "Responsive web interface",
+      "alternative": "Sort jobs into separate urgency cards with the time in each card.",
+      "selection_reason": "Aligned rows let dispatchers compare time windows across jobs without scanning repeated cards."
     },
     "aesthetic-review": {
       "status": "PASS",
@@ -65,41 +91,12 @@ Store results under `checks`, keyed by check ID. Each row supplies `status` and 
       "reviewer_role": "Art Director & Sensory Experience Designer",
       "reviewer_identity": "Assigned design practitioner",
       "reviewer_mode": "human",
+      "before_artifact": "artifacts/dispatch-before.png",
       "artifact": "artifacts/dispatch-after.png",
+      "review_context": "390x844 and 1440x900, same urgent job selected in a populated queue.",
       "critique": "Urgency and the service window competed with the job title.",
       "revision": "Made urgency legible beside the title and grouped schedule metadata.",
       "result": "The title reads first and urgency remains immediately scannable."
-    },
-    "aesthetic-rubric": {
-      "status": "PASS",
-      "evidence": "The final render was re-inspected against every rubric dimension.",
-      "rubric": {
-        "hierarchy": "The job title reads first; urgency is the second element.",
-        "contrast": "Body text exceeds 4.5:1 contrast against its surface.",
-        "spacing_alignment": "Cards share a 4pt grid aligned to the title column.",
-        "typography": "Two type scales only; labels use the product medium weight.",
-        "brand_consistency": "Colors and radii match the dispatch design system.",
-        "primary_action_clarity": "The primary action is the only filled button."
-      },
-      "final_inspection": "artifacts/dispatch-after.png",
-      "visual_metrics": "metrics-report.json"
-    },
-    "independent-review": {
-      "status": "PASS",
-      "evidence": "A fresh-context reviewer approved the final render against the brief.",
-      "reviewer_role": "Independent Reviewer (fresh context)",
-      "reviewer_mode": "AI perspective",
-      "verdict": "approve",
-      "notes": "Hierarchy, contrast, spacing, typography, brand, and primary action read cleanly.",
-      "producer_family": "gpt",
-      "reviewer_family": "claude",
-      "brief": "brief.md",
-      "artifact": "artifacts/dispatch-after.png"
-    },
-    "refinement-loop": {
-      "status": "PASS",
-      "evidence": "Two refinement rounds were recorded and re-inspected.",
-      "iteration_log": "iteration-log.json"
     }
   }
 }
