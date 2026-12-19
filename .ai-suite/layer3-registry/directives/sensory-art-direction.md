@@ -13,9 +13,16 @@ Include an **Art Director & Sensory Experience Designer** perspective from the c
 3. The art-direction perspective participates in shaping the brief and reviews the representative artifact. Record the reviewer identity and mode honestly.
 4. Inspect the running or playable output for each changed medium in a representative context. Capture the same content, action or time range before and after the revision. Record a specific weakness, the decision it prompted, and the observed change. If one changed medium cannot be inspected, leave the combined review open. A passing code or layout test does not establish aesthetic quality.
 5. Consider accessibility, sensory comfort, reduced motion, captions or transcripts, audio clarity and listening fatigue, haptic intensity, cultural context, and user control where relevant to the medium and audience.
-6. If output cannot be rendered, played, or otherwise inspected, mark aesthetic review blocked or not run. Do not claim polished or world-class quality without direct evidence.
+6. If output cannot be rendered, played, or otherwise inspected, mark aesthetic review blocked or not run.
+
+## Negative Constraints
+
+- [X] Do not claim polished or world-class quality without direct evidence.
+- [X] Do not accept a passive animation as proof that user controls work. Exercise each required interaction and verify its effect.
 
 ## Evidence gate
+
+Keep art review inside the design step. Return to the caller for engineering, tests and delivery. For interactive scenes including direct manipulation without widgets, preserve `scene_plan.json` beside the review and include `--scope interactive` alongside UI or sensory checks.
 
 For substantial visual work, apply TDD Team's recursive scene design protocol. Review the whole composition before authorizing the next layer of a focal branch. For sound, listen to the rough mix before detailing individual cues and verify the revised cue in the whole mix.
 

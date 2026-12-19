@@ -17,6 +17,39 @@ RUNNER = pathlib.Path(__file__).with_name("run-tests.py")
 
 
 class RunnerTests(unittest.TestCase):
+    def test_unittest_modules_execute_once_and_propagate_failures(self):
+        runner = self.runner()
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            test = pathlib.Path("tests/test_probe.py")
+            (root / test).parent.mkdir()
+            module = """import unittest
+class Probe(unittest.TestCase):
+    def test_probe(self):
+        print('ran-probe')
+        self.fail('injected defect')
+"""
+            (root / test).write_text(module)
+            result = runner.run_test(root, test, 5)
+            self.assertEqual(result["status"], "FAIL", result)
+            self.assertIn("injected defect", result["output"])
+            self.assertEqual(runner.main(["--root", directory, "--match", "test_probe.py"]), 1)
+            for suffix in ("", "\nif __name__ == '__main__': unittest.main()\n"):
+                (root / test).write_text(module.replace("self.fail('injected defect')", "pass") + suffix)
+                result = runner.run_test(root, test, 5)
+                self.assertEqual(result["status"], "PASS", result)
+                self.assertEqual(result["output"].count("ran-probe"), 1)
+            for empty in ("import unittest", "raise SystemExit(0)"):
+                (root / test).write_text(empty)
+                self.assertEqual(runner.run_test(root, test, 5)["status"], "FAIL")
+
+    def test_public_inventory_includes_tdd_modules(self):
+        root = RUNNER.parents[1]
+        manifest = json.loads((root / ".ai-suite/distribution/package.json").read_text())
+        required = {p.relative_to(root).as_posix() for p in RUNNER.parent.glob("test_tdd_*.py")}
+        self.assertTrue(required)
+        self.assertFalse(required.difference(manifest["public_files"]))
+
     def test_staging_outside_checkout_when_tempdir_is_inside(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory) / "project"

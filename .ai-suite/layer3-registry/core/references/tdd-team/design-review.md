@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 5
+**Document Revision:** 7
 
 ## Decide before building
 
@@ -46,6 +46,10 @@ When a representative user or design reviewer is available, show the alternative
 Select `ui` for an affected interface, `sensory` for sensory work without an affected interface, `workflow` for a changed journey, and `architecture` for a consequential ownership or contract change. UI review includes the primary flow and recovery. UI and sensory scopes require the `Art Director & Sensory Experience Designer` perspective through the brief, artifact review, and refinement. Load the active agent's installed `sensory-art-direction.md` directive.
 
 Record `PASS` after observing the expected behavior and `FAIL` after observing a discrepancy. Use `BLOCKED` for a missing prerequisite and `NOT_RUN` for an unexecuted check. Cite the artifact or command and include the concrete observation. For rendered review, record the screen, viewport or device, and state. Give visual hierarchy a considered human or model review of the actual render. If viewing is unavailable, report the layout and accessibility measurements you could obtain and leave the visual judgment open. The checker evaluates completeness and submitted verdicts. The reviewer remains responsible for the quality and accuracy of the evidence.
+
+For interactive scenes add `--scope interactive` to the visual scope, including when controls use direct manipulation. This requires `primary-flow`, `recovery` and `control-response`. In the latter row include `status`, `evidence` (test and build), `action`, `expected`, `observed` and `recovery`. Cite the full control checklist. Any failed control fails the row. Missing observations leave it open. The checker validates the record. Run the actual product to judge correctness.
+
+For example, in a pelican cycling viewer with Pause and Resume, pause mid-ride and compare wheel angles across frames while the unpaused baseline advances. Resume and confirm motion continues without a jump. A changing button label alone misses a disconnected animation clock.
 
 Store results under `checks`, keyed by check ID. Each row supplies `status` and an `evidence` string that identifies the source and records the observation. For passing rows, supply the additional fields shown below. Use the exact role name `Art Director & Sensory Experience Designer` and reviewer mode `human` or `AI perspective`. In `art-direction`, describe the other feasible direction in `alternative` and give the tradeoff in `selection_reason`. In `aesthetic-review`, cite the initial capture in `before_artifact` and the revised capture in `artifact`. Include the device, state, scene, or playback settings in `review_context`, with observations for every changed medium. Earlier UI and sensory reports need these additional fields to pass. The checker validates the record, including distinct capture references. A real review requires inspection of the referenced artifacts.
 
@@ -101,6 +105,20 @@ When the product uses catalog resources, add an `external_resources` list to the
   }
 }
 ```
+
+### Interactive scene example
+
+Use one directory per scenario. Before drawing, save `scene_plan.json` beside the eventual `review.json`. For example, use `{"pause":"Wheel stops","resume":"Wheel turns"}`. Keep the plan with the report when copying evidence. Passive exports use a separate directory without this file.
+
+Interactive reports require the original plan, including when upgrading an older summary-only report. Keep the summary checks above. Add a top-level `controls` object to the report with exactly the planned IDs. For each ID, use a row like this and copy the original expected result verbatim.
+
+```json
+{"status":"PASS","action":"Press Pause while moving","expected":"Wheel stops","observed":"Angle held for ten frames while the baseline advanced","recovery":"Resume restarted rotation","evidence":"ride.spec pause case on build 12"}
+```
+
+Run `python3 "$skill_dir/scripts/check_design.py" review.json --scope sensory --scope interactive` for a scene without a UI. Use `ui` in place of `sensory` for a viewer with controls on screen. The adjacent plan activates interaction checks even if the interactive flag is omitted. Compare the observed behavior with the expectation before assigning status. The script cannot infer missing requirements from an unmarked art report.
+
+### Run the review
 
 Run the checker with the affected scopes chosen before implementation. Set `skill_dir` to the installed TDD Team directory.
 

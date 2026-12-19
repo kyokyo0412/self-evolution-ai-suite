@@ -1,5 +1,7 @@
 # Recursive scene design
-**Document Revision:** 1
+**Document Revision:** 3
+
+This is a Phase 2 art substep only. Keep the caller’s acceptance checklist and control contracts. Tree ordering applies only to visual expansions. It never gates independent logic, tests or input wiring. Keep `scene_plan.json` unchanged. A checker PASS permits only the proposed art expansion. After the representative pass or a blocked render, resume the saved engineering task and return to the caller for implementation, integration, regression and handoff. A capture cannot prove that controls work.
 
 Use this workflow for new or substantially redesigned screens, compositions, animations, and game scenes. Pick one representative moment before applying the direction across the product. Use the existing design review for small changes within an established composition. For work without a visual canvas, use the staged listening workflow below.
 

@@ -8,7 +8,7 @@ triggers:
   - Red-Green-Refactor
   - Gherkin
   - test-first
-references: ["references/tdd-team/review-guide.md", "references/tdd-team/development-profiles.md", "references/tdd-team/design-review.md", "references/tdd-team/open-design-resources.md", "references/tdd-team/frontend-design-LICENSE.txt", "references/tdd-team/recursive-scene-design.md"]
+references: ["references/tdd-team/review-guide.md", "references/tdd-team/development-profiles.md", "references/tdd-team/design-review.md", "references/tdd-team/open-design-resources.md", "references/tdd-team/frontend-design-LICENSE.txt", "references/tdd-team/recursive-scene-design.md", "references/tdd-team/engineering-gate.md"]
 assets: ["assets/tdd-team/layout-examples.html", "assets/tdd-team/preservation.py"]
 ---
 
@@ -17,6 +17,14 @@ assets: ["assets/tdd-team/layout-examples.html", "assets/tdd-team/preservation.p
 Deliver the requested change through five phases. Preserve existing behavior outside the agreed scope. Use repository files and executable checks; scale ceremony and documentation to the change.
 
 ## Start a product fix
+
+For JUnit delivery work, save the requirements and design before freezing the plan. Map every leaf to its original requirement, exact acceptance text and planned JUnit selector in [the trace](references/tdd-team/engineering-gate.md#trace-each-delivery-leaf). Keep the selector with the result. Check the final trace against the request and the actual assertions.
+
+For a JUnit workflow, ask the [execution controller](references/tdd-team/engineering-gate.md#resume-the-development-cycle) for one step after each material change. Resume with the requested evidence and caller. Keep the original user goal visible. Only READY allows the final evidence review. The controller uses the delivery queue and quality gate internally.
+
+For complex delivery, use the [work queue](references/tdd-team/development-profiles.md#resume-one-function) with the existing delivery record. Keep only the active outcome, relevant constraints, last observation and next check in working context. Load examples on demand. For small fixes apply the same decisions inline.
+
+For multi-part work, keep the original outcome IDs in the acceptance checklist. Start with the smallest path from real input to the highest risk observable result. Keep unfinished outcomes visible while working on one row. After a specialist pass or context change, use the [resume example](references/tdd-team/development-profiles.md#resume-an-interrupted-change) before choosing the next action.
 
 1. Reproduce one reported example at its public entry point. Write down the expected result from the contract before changing code.
 2. Follow the value to the component that owns the rule. Find its callers. If two callers share it, use the reported caller for RED and a second caller to check the repair. Include the nearest valid input whose behavior must survive.
@@ -102,6 +110,18 @@ Choose a nearby passing feature as a pattern for APIs, error handling and tests.
 
 ### Phase 1 -- Requirements and risk
 
+For the JUnit gate, inspect the plan against the original request and run `quality_gate.py DIRECTORY --freeze` before implementation. Preserve that snapshot and the original baseline throughout retries.
+
+For code changes, select fix, feature or refactor and record risks before editing. State what must remain true across success, failure and retry. For projects emitting JUnit XML, follow the [engineering gate](references/tdd-team/engineering-gate.md) and run `quality_gate.py --plan`. Load the selected guidance as needed. Otherwise use equivalent native assertions and record the evidence directly.
+
+Search for a working sibling, prior failure and relevant test before choosing a pattern. Use [engineering recall](references/tdd-team/development-profiles.md#retrieve-engineering-evidence) when history is available. Check applicability against today's caller.
+
+For multi-part software delivery or consequential changes to persistent state, use the [delivery record](references/tdd-team/development-profiles.md#delivery-record). Reuse the checklist IDs. Discover explicit, implicit and derived outcomes, then challenge each with a plausible partial solution. Run `scripts/check_delivery.py` on the requirements before design. For a small isolated fix, use the same questions inline.
+
+For a scene, decide what the user can control before planning the artwork. Preserve requested and existing controls. For a runnable 3D viewer with unspecified controls, state a minimal assumption such as orbit and reset view. For a passive animation export, keep playback passive. Record each supported input, expected state change, visible result and recovery in the acceptance checklist. Keep these rows open through Phase 4.
+
+For an interactive scene, create a dedicated review directory now. Save `scene_plan.json` there as a JSON object mapping each control ID to its expected visible outcome. Keep this baseline separate from the mutable visual tree. Change it only when the requirement changes. See the [scene example](references/tdd-team/design-review.md#interactive-scene-example).
+
 For a consequential change, select the smallest applicable row in the [development profiles](references/tdd-team/development-profiles.md). Record the normal caller, the component that owns the durable or observable result, and one failure that could violate the requirement even if the happy path passes. Reuse the acceptance checklist for this work.
 
 For an interface change, have the interaction design lead inspect the existing screen or the brief for a new product, then walk the user journey with the PM. Identify who uses it, their starting context, the decision or action they need to take, and the completion signal they can recognize. Capture the point of friction from the request, observation, or existing product evidence. Label assumptions when direct user evidence is unavailable.
@@ -120,7 +140,21 @@ Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BV
 
 ### Phase 2 -- Contracts and architecture
 
-For a new or substantially redesigned visual composition, follow [Recursive scene design](references/tdd-team/recursive-scene-design.md). Render the full graybox before detailing a region. Check each proposed one-parent expansion with `scripts/check_scene_tree.py` before the design-modifying tool call. Carry the approved captures into Phase 4. For audio, apply the reference's staged listening workflow before refining individual cues.
+For architecture risks follow the [option comparison](references/tdd-team/engineering-gate.md#compare-architecture-options). Run `architecture.py` on the decision before implementation. Check each alternative against the same mandatory constraints and failure scenario.
+
+For unfamiliar repositories, start with `scripts/repo_map.py` on one relevant subtree. Load the owner, one affected caller and the nearest test. Verify candidate edges with the project's language tools before choosing a change boundary.
+
+Trace the changed symbol to its callers, state owner and affected tests. Use `impact.py` for supported Python functions or the project's symbol tools. Confirm candidates against actual dispatch. Link every invariant to an assertion through a real caller.
+
+Order prerequisites before dependents. Split uncertain behavior at state ownership, error or concurrency boundaries. For a consequential choice compare two feasible solutions on the same failure case and record what would reverse the decision.
+
+Before visual refinement, recursively split each outcome into owned functions. Simulate success, failure and recovery with specific inputs. Run the design stage of `check_delivery.py` and use its leaf IDs as the implementation queue. Return to that queue after specialist work.
+
+For interactive scenes, select `--scope interactive` alongside `ui` or `sensory` before art work. Define the input handler, state owner and render update first. Keep the product checklist visible.
+
+**Phase 2 art substep only.** Before entering, note the next unfinished engineering task. Limit this pass to one representative composition. For a new or substantially redesigned visual composition, follow [Recursive scene design](references/tdd-team/recursive-scene-design.md). Render the full graybox before detailing a region. Check each proposed one-parent expansion with `scripts/check_scene_tree.py` before the design-modifying tool call. Carry the approved captures into Phase 4. For audio, apply the reference's staged listening workflow before refining individual cues.
+
+Return to Phase 2 after the representative art pass. Scene approval covers appearance only. If a render is blocked, keep that review open and continue independent engineering. Complete the contracts, then continue through Phases 3, 4 and 5.
 
 For visual or audio design, use [Open design resources](references/tdd-team/open-design-resources.md) to develop a product-specific treatment and check it against an unrelated brief before implementation. Select resources only where they serve the user moment. Carry the selected catalog entries and license evidence into the art direction report.
 
@@ -144,6 +178,16 @@ The specialist proposes a domain solution and explains why it preserves the rule
 
 ### Phase 3 -- Red-Green-Refactor
 
+Before implementation on a JUnit project, use the engineering guide's `capture_run.py --baseline` command on the original build. Keep the baseline record and XML across all repair attempts.
+
+Apply the selected test techniques. For inclusive integer predicates, use `generate_cases.py` with independently established bounds. Review generated assertions and verify that they reject a plausible fault.
+
+Run `scripts/focus.py` after design, a handoff or unexpected result for complex delivery. Follow one returned step, update the existing row and resume. When a result surprises you, compare two explanations with a discriminating check before another repair. Stop repeating an unchanged attempt.
+
+Pick one open leaf. Write the check that exposes its requirement's counterexample. Implement through the actual caller and keep the failing and passing observations. Repeat until every leaf has a result or a named blocker.
+
+For interactive scenes, test each control through real input before implementing it. Demonstrate RED against missing or incorrect behavior, then connect input to state and rendered feedback. Compare with a no-input run at the same elapsed time so autoplay cannot satisfy the test. Get one working interaction through the full path before extending the artwork.
+
 For UI behavior, turn the designer's acceptance example into an interaction test through a user-facing control. Assert what the user can perceive and do next, including any preserved input after an error. Reuse the product's components and labels so the tested flow matches the design.
 
 For each new interactive control, point to the requirement that needs it. Remove extra controls with no supporting requirement. If the UI displays a limit, use the smallest limit on screen as the fixture. Try that value and one above it through the real control. For example, with two units left, a request for three must not succeed even after a retry. If switching items changes the limit, exercise that switch with the previous value still selected.
@@ -161,6 +205,16 @@ Gate: affected required checks pass, and an Evidence-Based Review Report records
 
 ### Phase 4 -- Integration and regression
 
+Use the engineering guide's `capture_run.py` command for the authorized final JUnit run. Archive prior outputs before retries. A changed build requires a new run and review.
+
+When using the engineering gate, rerun `quality_gate.py` without `--plan` against final reports. Resolve BLOCKED results before claiming completion. Inspect the original failure and current run for the same selector and build provenance.
+
+Challenge the final result from the user's entry point. Identify a plausible wrong implementation and demonstrate how the check distinguishes it. For queued work, require a current `READY` from `focus.py` before claiming all rows reviewed. Confirm the underlying observations and outstanding risks independently.
+
+Compare the current build with the one used for each passing row. Reopen rows affected by later edits to shared code, configuration or assets. Rerun those checks through their callers. Compare the final checklist with the user request in both directions to find omitted outcomes and unsupported additions. Preserve the original expectation unless the contract changed.
+
+Write `review.json` beside the original `scene_plan.json`. Reconcile its IDs with Phase 1 and the delivered controls. Replay every control on the final build after visual refinement. Exercise interruption and recovery. Record `control-response` evidence and rerun the Phase 1 checklist. Missing or broken controls block completion even when the scene tree passes.
+
 For every scope selected in Phase 2, record the observed results of the design checks. Run the installed `scripts/check_design.py` against those results with the original scopes. Before reporting design verification as complete, require a passing record and the underlying observations. Resolve failures and keep blocked or unrun required checks open in the handoff. Use rendered inspection to judge composition and the project's tests to verify behavior.
 
 For each selected compatibility or recovery case, run the check through the affected entry point with a realistic baseline. Verify the result after the relevant restart, retry, version change, or interaction. If the environment cannot exercise that boundary, report exactly what the substitute check proves and what is still open.
@@ -175,7 +229,11 @@ Gate: required integration checks pass or work is explicitly reported incomplete
 
 ### Phase 5 -- Documentation and handoff
 
-Update affected documentation. The Technical Writer updates the primary project documentation (`README.md`) when public behavior, setup, or usage changed. Keep records proportional; UI, mobile, AI, and compliance documents apply only to affected scope.
+For an authorized matched agent evaluation, use [trial capture](references/tdd-team/engineering-gate.md#capture-matched-trials). Report model trials separately from adapter fixtures.
+
+For delivery records, reconcile the original request with the saved requirements and each leaf with the final diff. Run the delivery stage of `check_delivery.py` against the final build. Inspect the actual observations against the acceptance criteria. Missing or contradictory evidence keeps the outcome open even if the record passes.
+
+Report functional results separately from art review, including any untested controls. Update affected documentation. The Technical Writer updates the primary project documentation (`README.md`) when public behavior, setup, or usage changed. Keep records proportional; UI, mobile, AI, and compliance documents apply only to affected scope.
 For any standalone Markdown document artifact created or updated in this workflow, use `**Document Revision:**` below its title. Start at 1, increment once for a substantive edit, and leave the number unchanged when the content is unchanged; routine edits to repository instructions such as `README.md` are exempt.
 If task documentation includes a diagram, apply `document-diagrams.md`: use a polished standalone SVG asset with a relative Markdown image link, not Mermaid, ASCII art, or Markdown-drawn shapes.
 
@@ -185,7 +243,7 @@ Close each acceptance criterion in the original checklist with its test name or 
 
 For material domain decisions, include the source of expertise, chosen rule, decisive test result, and any remaining domain uncertainty in that same checklist.
 
-Whenever any task-owned files remain changed and uncommitted at handoff, ALWAYS provide a suggested Git commit message as the final item of the final response, even when work is incomplete, checks fail, or the agent cannot commit. Use a clear headline, a blank line, and a detailed body explaining what changed and why, in a copyable code block. Exclude unrelated changes. Omit the message only when no task-owned changes remain uncommitted.
+If any task-owned changed files in a Git repository remain uncommitted at handoff, including staged files, ALWAYS provide a suggested Git commit message as the final item of the final response, even when work is incomplete, checks fail, or the agent cannot commit. Use a copyable code block for a manual commit with a clear headline, a blank line, and a detailed body explaining what changed and why. Exclude unrelated changes. Omit the message only when no task-owned changes remain uncommitted.
 
 **Outer Orchestrator**: Under `loop-work` or another orchestrator, return iteration status and evidence to its workflow; completing Phase 5 does not replace its exact-N or summary contract.
 

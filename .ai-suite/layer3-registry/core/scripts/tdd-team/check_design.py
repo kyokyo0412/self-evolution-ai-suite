@@ -10,10 +10,12 @@ CHECKS = {
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
            "visual-direction", "visual-refinement", "art-direction", "aesthetic-review"),
     "workflow": WORKFLOW,
+    "interactive": (*WORKFLOW, "control-response"),
     "architecture": ("state-owner", "failure-boundary", "compatibility"),
     "sensory": ("art-direction", "aesthetic-review"),
 }
-VISUAL_EVIDENCE_FIELDS = {
+DESIGN_EVIDENCE_FIELDS = {
+    "control-response": ("action", "expected", "observed", "recovery"),
     "visual-direction": ("concept", "basis"),
     "visual-refinement": (
         "before_render", "after_render", "viewport", "weakness",
@@ -80,7 +82,7 @@ def check_row(check, row):
     if not concrete(evidence):
         return "BLOCKED", "Record what happened or why the check could not run."
     if status == "PASS":
-        for field in (*VISUAL_EVIDENCE_FIELDS.get(check, ()),
+        for field in (*DESIGN_EVIDENCE_FIELDS.get(check, ()),
                       *ART_EVIDENCE_FIELDS.get(check, ())):
             if not concrete(row.get(field)):
                 return "BLOCKED", f"Record concrete {field} evidence for a passing design check."
@@ -100,14 +102,38 @@ def check_row(check, row):
     return status, evidence.strip()
 
 
-def review(report, scopes):
+def check_controls(plan, controls):
+    if not isinstance(plan, dict) or not plan or any(
+            not concrete(key) or not concrete(value) for key, value in plan.items()):
+        raise ValueError("Use a nonempty scene_plan.json mapping control IDs to expected results.")
+    if not isinstance(controls, dict) or controls.keys() != plan.keys():
+        raise ValueError("Record one controls row for every original scene_plan.json ID.")
+    results = {}
+    for key, expected in plan.items():
+        row = controls[key]
+        status, evidence = check_row("control-response", row)
+        if status == "PASS" and row["expected"] != expected:
+            status, evidence = "BLOCKED", "Restore the original expected result."
+        results[f"control/{key}"] = {"status": status, "evidence": evidence}
+    return results
+
+
+def review(report, scopes, plan=None):
     if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
         raise ValueError("expected a checks object")
+    if plan is not None or "controls" in report or "control-response" in report["checks"]:
+        scopes = [*scopes, "interactive"]
+    if "interactive" in scopes and not {"ui", "sensory"}.intersection(scopes):
+        raise ValueError("Include ui or sensory for an interactive scene.")
     required = dict.fromkeys(check for scope in scopes for check in CHECKS[scope])
     results = {}
     for check in required:
         status, evidence = check_row(check, report["checks"].get(check))
         results[check] = {"status": status, "evidence": evidence}
+    if plan is not None or "controls" in report:
+        results.update(check_controls(plan, report.get("controls")))
+    elif "interactive" in scopes:
+        results["scene-plan"] = {"status": "BLOCKED", "evidence": "Supply the original scene_plan.json."}
     statuses = {row["status"] for row in results.values()}
     status = "FAIL" if "FAIL" in statuses else "BLOCKED" if statuses - {"PASS"} else "PASS"
     return {"status": status, "checks": results}
@@ -119,8 +145,16 @@ def main():
     parser.add_argument("--scope", choices=CHECKS, action="append", required=True)
     args = parser.parse_args()
     try:
+        plan_path = args.report.with_name("scene_plan.json")
+        try:
+            plan = json.loads(plan_path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+        except FileNotFoundError:
+            plan = None
+        else:
+            if plan is None:
+                raise ValueError("Expected a scene plan object.")
         with args.report.open(encoding="utf-8") as stream:
-            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope)
+            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope, plan)
     except (OSError, ValueError, RecursionError) as error:
         result = {"status": "BLOCKED", "reason": str(error)}
     print(json.dumps(result))

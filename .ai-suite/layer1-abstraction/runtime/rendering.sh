@@ -104,6 +104,8 @@ _render_policies() {
   printf 'For documented safety-critical work, load %s/meta/layer3-registry/directives/nuclear-safety.md.\n' "$target"
   printf 'Use %s/meta/layer3-registry/directives/step-action-visibility.md for progress reporting.\n' "$target"
   [[ "$agent" != cursor ]] || return 0
+  printf 'For document diagrams, load %s/meta/layer3-registry/directives/document-diagrams.md.\n' "$target"
+  printf 'For visual, audio or other sensory changes, load %s/meta/layer3-registry/directives/sensory-art-direction.md.\n' "$target"
   for relative in layer3-registry/rules layer4-evolutionary/rules layer2-cognitive/rules \
     "layer1-abstraction/agents/$agent/rules"; do
     _render_policy_directory "$suite/$relative"

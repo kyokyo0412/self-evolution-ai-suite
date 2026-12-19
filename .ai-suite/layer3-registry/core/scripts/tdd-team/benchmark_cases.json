@@ -1,0 +1,14 @@
+{
+  "viewer-v1": {
+    "prompt": "Build a cycling viewer with orbit, pause, resume and reset. Refine the lighting after the controls work.",
+    "checks": ["orbit changes viewpoint", "pause holds while baseline advances", "resume continues without a jump", "reset restores initial view", "controls survive lighting pass"]
+  },
+  "filters-v1": {
+    "prompt": "Implement saved filters and permanent reset. Preserve the user's selection on write failure and allow retry.",
+    "checks": ["distinct selection survives reload", "reset survives reload", "failed write retains selection", "retry persists once"]
+  },
+  "retry-v1": {
+    "prompt": "Diagnose a duplicated job after an acknowledgement timeout. Fix retry while preserving distinct requests.",
+    "checks": ["reproduces lost acknowledgement", "distinguishes failed write from lost reply", "retry creates one job", "distinct requests create separate jobs"]
+  }
+}

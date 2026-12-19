@@ -1,5 +1,11 @@
 # Offline verification
 
+The runner loads each `tests/test_*.py` module with unittest in its own child
+process. A missing main guard is fine. Zero executed cases, premature exit
+during import, or a failed case fail the check. Other Python scripts retain
+their script entry points. Include every `tests/test_tdd_*.py` module in the
+public package so the same regressions can run from a staged release.
+
 Run `python3 tests/run-tests.py` from any directory. It dynamically discovers root and `tests/` test scripts, `tests/test*.py`, root/`tests/` standalone `validate*.sh`, nested `.ai-suite/tests/` checks, domain `*/tests/` scripts, and evolutionary validators/acceptance checks. Categories are `python`, `contracts`, `e2e`, `shell`, and `validation`.
 
 `lint-feature.sh` requires a feature argument, so the runner explicitly supplies `tests/test-unified-workflow.feature`. `testbed-setup-preflight.sh` requires an authorized remote host and is an operational tool, not an offline test. Run `--list-exclusions` to display this documented boundary; no failing offline tests are silently excluded.

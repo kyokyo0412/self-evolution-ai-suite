@@ -1,0 +1,32 @@
+{
+  "retry-after-timeout": {
+    "rule": "Check the durable effect before retrying a write whose acknowledgement was lost.",
+    "applies": "A retry could create a duplicate job or repeat a state transition.",
+    "invalid_if": "The new operation has a different identity or the store cannot establish the prior outcome.",
+    "source": "benchmark_cases.json"
+  },
+  "interactive-controls": {
+    "rule": "Compare real input with an equal-duration no-input run. Replay each control after visual refinement.",
+    "applies": "Animation continues automatically and can mask broken controls.",
+    "invalid_if": "The requested deliverable is a passive export.",
+    "source": "check_design.py"
+  },
+  "coverage-boundary": {
+    "rule": "Compare exact covered and executable line counts before rounding the percentage.",
+    "applies": "The coverage requirement is an exclusive line threshold.",
+    "invalid_if": "The contract specifies branches or an inclusive threshold.",
+    "source": "check_coverage.py"
+  },
+  "failure-classification": {
+    "rule": "Distinguish an assertion failure from a runner error before escalating repeated repair attempts.",
+    "applies": "The same selector appears in multiple failed JUnit reports.",
+    "invalid_if": "The report combines runner errors and assertion failures without distinguishing details.",
+    "source": "agent_controller.py"
+  },
+  "stale-prerequisite": {
+    "rule": "Recheck the prerequisite build and actual evidence before starting a dependent function.",
+    "applies": "Shared code changed after a passing test or a handoff.",
+    "invalid_if": "The functions have no dependency or shared behavior.",
+    "source": "focus.py"
+  }
+}

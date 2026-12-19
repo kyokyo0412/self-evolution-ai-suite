@@ -22,6 +22,8 @@ class TddCapabilityTests(unittest.TestCase):
             subprocess.run([sys.executable, "-B", str(copier), "--skills",
                             str(suite), tmp, "codex"], check=True, timeout=30)
             staged = Path(tmp) / "tdd-team"
+            self.assertEqual((staged / "scripts/check_design.py").read_bytes(),
+                             (CORE / "scripts/tdd-team/check_design.py").read_bytes())
             phases = re.split(r"(?m)^### Phase \d+ -- ", (staged / "SKILL.md").read_text())
             expected = {
                 0: ("select domain specialists", "missing human review"),
@@ -69,6 +71,12 @@ class TddCapabilityTests(unittest.TestCase):
             phases = re.split(r"(?m)^### Phase \d+ -- ", (staged / "SKILL.md").read_text())
             for phase, handoff in (
                 (1, "walk the user journey with the PM"),
+                (1, "each supported input"),
+                (2, "Phase 2 art substep only"),
+                (2, "--scope interactive"),
+                (3, "no-input run"),
+                (4, "Replay every control"),
+                (5, "functional results separately"),
                 (2, "designer and frontend engineer use a layout sketch"),
                 (3, "interaction test through a user-facing control"),
                 (4, "review the rendered interface"),
@@ -102,6 +110,18 @@ class TddCapabilityTests(unittest.TestCase):
             self.assertEqual((staged / recursive).read_bytes(), (CORE / recursive).read_bytes())
             self.assertEqual((staged / checker).read_bytes(),
                              (CORE / "scripts/tdd-team/check_scene_tree.py").read_bytes())
+
+    def test_scene_plan_survives_workflow_handoffs(self):
+        for path in (
+            CORE / "tdd-team.md", CORE / "autonomous-team.md",
+            CORE.parent / "directives/sensory-art-direction.md",
+            CORE / "references/tdd-team/design-review.md",
+            CORE / "references/tdd-team/recursive-scene-design.md",
+            ROOT / ".ai-suite/layer2-cognitive/meta-compiler/prompt-compiler.md",
+            ROOT / ".ai-suite/layer2-cognitive/templates/prompt-request-brief.md",
+        ):
+            with self.subTest(path=path):
+                self.assertIn("scene_plan.json", path.read_text())
 
     def test_autonomous_team_requires_the_same_visual_quality_gate(self):
         text = (CORE / "autonomous-team.md").read_text().lower()

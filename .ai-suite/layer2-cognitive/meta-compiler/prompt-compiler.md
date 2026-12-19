@@ -45,6 +45,18 @@ Include evidence-backed vulnerabilities only when relevant. Never invent APIs, t
 
 ## Step 3: Presentation and handoff
 
+For large repositories start with a narrow symbol and module query. Keep one owner, caller, test and active outcome in the working brief. Expand the search only for an unresolved dependency or contradictory observation. On a controller handoff, carry the build, failed selector and next action.
+
+For software changes carry the task type, relevant risks, affected caller, state invariant and distinguishing test into the brief. Preserve the requested coverage metric and comparison operator. Route a defect to diagnosis, a refactor to characterization and new behavior to an executable counterexample.
+
+For complex tasks, give the receiving workflow the next independently testable outcome, its prerequisites, the highest risk assumption and a check that could disprove it. Keep the original scope accessible. Bring forward only applicable, source-checked experience. On resume, discard conclusions invalidated by changed inputs.
+
+For software delivery, preserve the actor, goal and observable acceptance example for each outcome. Distinguish explicit requests, necessary implicit behavior and constraints derived from verified contracts. Keep optional ideas outside required scope. Pass each ID and its counterexample to the design and verification steps.
+
+For multi-part changes give each observable outcome a short ID in the existing brief. Carry these IDs into delivery. Preserve user constraints and label assumptions. For the highest risk outcome, describe a plausible incomplete solution and the observation that would expose it.
+
+For a scene brief, lead with the deliverable and its behavior. Distinguish a playable product from a passive export. Carry each control and expected outcome into the development checklist and preserve the original system requirements through art review. For interactive scenes, hand these cases to the delivery workflow as the basis for `scene_plan.json`.
+
 For a brief that changes what users see, hear, or feel, carry the audience, intended perception, and one representative moment into the brief. Ask the delivery workflow to compare two concrete treatments and explain the choice. Name the live scene, viewport, transition, or playback context for inspecting the before and revised captures. Apply the shared sensory art direction directive and TDD Team design review. Use the Open design resources reference when a project needs external material, and retain license evidence for each selected item. Keep added guidance scoped to the media that change.
 
 For Draft prompt mode, return a self-contained prompt between `---START EXECUTABLE PROMPT---` and `---END EXECUTABLE PROMPT---`, or write the explicitly requested prompt file. Clearly retain unknowns and the final implementer's validation responsibilities.

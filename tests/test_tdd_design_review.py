@@ -87,6 +87,8 @@ class DesignReviewTests(unittest.TestCase):
             report = Path(directory) / "design observations.json"
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
+            self.check_interactive_scene(tracer, report)
+            self.check_scene_plan(tracer, report)
             self.check_evidence(tracer, report)
             self.check_visual_evidence(tracer, report)
             self.check_art_evidence(tracer, report)
@@ -94,6 +96,63 @@ class DesignReviewTests(unittest.TestCase):
             self.check_comparative_review(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
+
+    def check_interactive_scene(self, tracer, report):
+        data = report_for(SENSORY)
+        checks = data["checks"]
+
+        def verify(expected, scopes=("sensory", "interactive")):
+            report.write_text(json.dumps(data))
+            self.invoke(tracer, report, scopes, expected)
+
+        verify("PASS", ("sensory",))
+        verify("BLOCKED")
+        checks.update(report_for(WORKFLOW)["checks"])
+        verify("BLOCKED")
+        row = checks["control-response"] = observed(evidence="ride.spec recorded wheel angles")
+        verify("BLOCKED")
+        row.update(action="Press Pause during the ride", expected="Wheel stops",
+                   observed="Wheel keeps spinning", recovery="Resume restarts pedaling")
+        row["status"] = "FAIL"
+        verify("FAIL")
+        row.update(status="PASS", observed="Wheel angle stayed fixed over ten frames")
+        verify("BLOCKED")  # A summary alone cannot certify every planned control.
+        del checks["recovery"]
+        verify("BLOCKED")
+
+    def check_scene_plan(self, tracer, report):
+        plan = report.with_name("scene_plan.json")
+        data = report_for(SENSORY)
+        checks = data["checks"]
+
+        def verify(expected, scope="sensory"):
+            report.write_text(json.dumps(data))
+            self.invoke(tracer, report, [scope], expected)
+
+        plan.write_text('{"pause":"Wheel stops","resume":"Wheel turns"}')
+        verify("BLOCKED")
+        checks.update(report_for(WORKFLOW)["checks"])
+        row = checks["control-response"] = observed(evidence="ride.spec build 12")
+        row.update(action="Pause", expected="Wheel stops", observed="Angle held",
+                   recovery="Resume restores motion")
+        verify("BLOCKED")
+        data["controls"] = {"pause": row.copy()}
+        verify("BLOCKED")
+        resume = data["controls"]["resume"] = dict(row, action="Resume")
+        verify("BLOCKED")
+        resume.update(expected="Wheel turns", observed="Angle advanced", status="FAIL")
+        verify("FAIL")
+        resume.update(status="PASS")
+        verify("PASS")
+        verify("BLOCKED", "workflow")
+        for invalid in ("null", "{}", "[]", '{"pause":"TODO"}', '{"":"Wheel stops"}'):
+            plan.write_text(invalid)
+            verify("BLOCKED")
+        plan.unlink()
+        verify("BLOCKED")
+        del data["controls"]
+        row["status"] = "FAIL"
+        verify("FAIL")
 
     def check_scopes(self, tracer, report):
         for scopes, keys, expected in [
