@@ -28,6 +28,8 @@ Before editing a repository checkout, create and verify a local backup branch un
 
 When an absorbed capability changes how an agent develops software, keep one representative product task and its observable acceptance check with the review evidence. Exercise the staged workflow on that task when authorized. Record whether the resulting patch passes and whether its regression catches the original defect. Use reviewed local fixtures for this check.
 
+Before adoption, replay the original problem or a representative new task alongside a nearby working case. Compare staged results with expected outcomes and prior behavior. Keep the candidate pending if verification is unavailable, the target fails or existing behavior regresses.
+
 ## Negative Constraints (Must NOT)
 - [X] Do not break the existing evolutionary loop (`ai-suite evolve`).
 - [X] Do not auto-commit changes to git repository.

@@ -18,6 +18,8 @@ For inline work reuse the caller's checklist. Capture the outcome, key risk and 
 
 ## Inputs and mode selection
 
+For a short product request, carry the intended user outcome, any essential inferred constraint and one observable quality criterion into the brief. Keep uncertain assumptions visible.
+
 Resolve the user's outcome, available context, intended deliverable, constraints, and acceptance evidence. Select one mode from the actual request:
 
 - **Draft prompt mode:** When the deliverable is a reusable prompt, produce that artifact and do not execute its implementation instructions. Read-only investigation needed to ground the prompt is allowed.

@@ -55,6 +55,26 @@ class AgentGuidanceTests(unittest.TestCase):
         self.assertIn("copyable code block", skill)
         self.assertIn("new branch name, base commit, and resulting HEAD", skill)
 
+    def test_product_iteration_is_bounded_and_reaches_both_delivery_paths(self):
+        rule = (DIRECTIVES / "primary-rule.md").read_text().partition(
+            "Automatic product iteration")[2].partition("## Negative")[0]
+        for obligation in (
+            "first working version", "Always run a second pass", "real entry point",
+            "data integrity", "core behavior", "before polish", "same scenario",
+            "third pass only", "no material gap", "blocked", "loop-work",
+            "required checks", "isolated fixes",
+        ):
+            with self.subTest(obligation=obligation):
+                self.assertIn(obligation, rule)
+        for skill, start, end in (
+            ("tdd-team", "### Phase 4", "### Phase 5"),
+            ("autonomous-team", "3. **Review and refactor", "## Recovery"),
+        ):
+            with self.subTest(skill=skill):
+                section = (CORE / (skill + ".md")).read_text().partition(start)[2].partition(end)[0]
+                self.assertIn("Automatic product iteration", section)
+                self.assertIn("before and after", section)
+
     def test_git_rules_render_for_every_supported_agent(self):
         suite = ROOT / ".ai-suite"
         library = suite / "layer2-cognitive/memory/core.sh"
@@ -67,6 +87,21 @@ class AgentGuidanceTests(unittest.TestCase):
                          temporary, agent], capture_output=True, text=True, timeout=30)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     rendered = " ".join(result.stdout.split())
+                    if agent == "cursor":
+                        cursor = suite / "layer1-abstraction/runtime/cursor.sh"
+                        subprocess.run(
+                            ["bash", "-c", 'source "$1" && _deploy_cursor_rule_directory "$2" "$3"',
+                             "bash", str(cursor), str(DIRECTIVES), temporary], check=True, timeout=30)
+                        policy = (Path(temporary) / "cursor-suite-primary-rule.mdc").read_text()
+                        self.assertIn("alwaysApply: true", policy)
+                    else:
+                        policy = rendered
+                    self.assertIn("Automatic product iteration", policy)
+                    for principle in ("4. Autonomous execution", "5. Continuous learning",
+                                      "verify the requested outcome", "recheck the lesson",
+                                      "absorb-capability", "regression evidence"):
+                        with self.subTest(principle=principle):
+                            self.assertIn(principle, policy)
                     for rule in (
                         "create and verify a local backup branch",
                         "commit to the current working branch",

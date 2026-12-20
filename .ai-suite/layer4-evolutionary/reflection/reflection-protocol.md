@@ -51,6 +51,7 @@ Do not modify unrelated skills or production resources.
 Add or update a companion test in `tests/` or validation. Demonstrate the observed
 failure before the correction where executable; then verify the correction.
 For test-harness changes, inject a failing child and verify the gate fails.
+Replay a nearby working case to catch regressions. In the existing report, connect the trigger and failed assumption to the verified remedy and its limits. Resume unfinished authorized work after automatic reflection.
 Record actual exit statuses, skips, and remaining limitations. Do not suppress
 failures or replace behavior checks with keyword-only checks.
 

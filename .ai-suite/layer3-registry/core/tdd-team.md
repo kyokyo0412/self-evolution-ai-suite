@@ -89,6 +89,8 @@ Review legacy features and user intent. Use the checklist as the acceptance matr
 
 Record the source of each requirement and distinguish assumptions. Give a starting state, user action and observable outcome. Test a boundary that separates plausible interpretations.
 
+For product work, identify one way a working implementation could still frustrate the user. Reuse or add an observable quality criterion for that case in the checklist.
+
 Select required checks from repository policy and affected behavior before interpreting their results. Record their scope and classify pre-existing failures as relevant regressions, unrelated baseline issues, or environment limitations with evidence. Preserve any mandatory repository gate; an unrelated baseline failure must still be disclosed but does not authorize unrelated repairs. Do not downgrade a required check after it fails. Unavailable or failing required validation prevents claiming verified completion.
 
 For domain risks, include a Domain Context Matrix in the checklist covering authoritative standards, boundaries and failure modes. Clarify material ambiguity. Use executable specifications, including Gherkin where useful.
@@ -98,6 +100,8 @@ For domain decisions the PM and domain specialist agree on a sourced domain rule
 Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Gate: acceptance criteria and test strategy are reviewable. Passing code tests are not required before the planned RED phase.
 
 ### Phase 2 -- Contracts and architecture
+
+Use the quality criterion from requirements to choose between designs. For example, a form can reject invalid input yet erase valid entries. Design for correction in place and verify that valid entries survive the retry.
 
 For interactive scenes, select `--scope interactive` alongside `ui` or `sensory` before art work. Define the input handler, state owner and render update first. Keep the product checklist visible.
 
@@ -157,6 +161,10 @@ For UI changes, require passing `visual-direction`, `visual-refinement`, `art-di
 Run applicable integration, end-to-end, and regression checks in isolation. Ensure aggregate runners return nonzero for a failing child even when later children pass; exercise that property in a disposable fixture. Distinguish syntax, instruction contracts, mocked execution, and real system evidence.
 
 Use Fault Injection and chaos testing for relevant failure models. Remote mutations require actual task-specific authority. For unavailable services/platforms, record `NOT_RUN` or `BLOCKED`, missing prerequisites, and residual risk.
+
+Apply **Automatic product iteration** from `primary-rule.md` here. Use the integrated build for the second pass. For example, interrupt a save, retry and reopen the result to detect duplicate writes. For a verified defect, return only to the affected RED case and its repair. Compare before and after in the existing checklist. Refresh affected captures and replay controls after changes.
+
+Check the original quality criterion through the real user workflow. Record the observed result in the same checklist.
 
 Gate: required integration checks pass or work is explicitly reported incomplete with evidence.
 
