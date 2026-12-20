@@ -32,17 +32,29 @@ class StagedTools(unittest.TestCase):
     def pin(self):
         """Create independent plan and runner fixtures for one simulated build."""
         contract = json.loads((self.root / "quality.json").read_text())
-        self.write("quality.lock.json", contract)
+        files = ["requirements.json", "design.json"] if "trace" in contract else []
+        if "architecture" in contract["risks"]:
+            files.append("architecture.json")
+        if "interactive" in contract["risks"] or (self.root / "scene_plan.json").exists():
+            files.append("scene_plan.json")
+        inputs = {}
+        for file in files:
+            if (self.root / file).exists():
+                raw = json.loads((self.root / file).read_text())
+                inputs[file] = hashlib.sha256(json.dumps(raw, sort_keys=True).encode()).hexdigest()
+        frozen = dict(contract=contract, inputs=inputs) if files else contract
+        self.write("quality.lock.json", frozen)
         names = ["red.xml", "green.xml"]
         if "coverage" in contract:
             names.append("coverage.json")
         hashes = {name: hashlib.sha256((self.root / name).read_bytes()).hexdigest()
                   for name in names if (self.root / name).is_file()}
-        fingerprint = hashlib.sha256(json.dumps(contract, sort_keys=True).encode()).hexdigest()
+        fingerprint = hashlib.sha256(json.dumps(frozen, sort_keys=True).encode()).hexdigest()
         if "red.xml" in hashes:
             self.write("baseline_record.json", dict(build="A", plan=fingerprint,
                        exit_code=int(contract["task"] != "refactor"), digest=hashes["red.xml"]))
-        self.write("run_record.json", dict(build="B", plan=fingerprint, exit_code=0, reports=hashes))
+        if "green.xml" in hashes:
+            self.write("run_record.json", dict(build="B", plan=fingerprint, exit_code=0, reports=hashes))
 
     def invoke(self, tool, args, status):
         script = self.scripts / tool
@@ -83,6 +95,23 @@ class Quality(StagedTools):
             return self.invoke(tool, [str(self.root), "--build", "B"], status)
 
         self.assertEqual(focus()["leaf"], "delete")
+        original = design["R1"]["children"]
+        polish = dict(original[1], id="spacing", priority="refinement")
+        setup = dict(original[0], id="snapshot", priority="core")
+        store = dict(original[0], priority="integrity", depends=["snapshot"])
+        with patch.dict(design["R1"], children=[polish, original[1], store, setup]):
+            self.write("design.json", design)
+            first = focus()
+            self.assertEqual(first["leaf"], "snapshot")
+            self.assertEqual(first["goal"], req["R1"]["goal"])
+            self.assertEqual(first["resolution"], req["R1"]["resolution"])
+            self.write("results.json", {"snapshot": dict(results["delete"], status="BLOCKED")})
+            self.assertEqual(focus()["leaf"], "refresh")
+            (self.root / "results.json").unlink()
+            with patch.dict(store, priority="urgent"):
+                self.write("design.json", design)
+                focus("BLOCKED")
+        self.write("design.json", design)
         row = results["delete"]
         self.write("results.json", {"delete": dict(row, status="BLOCKED")})
         self.assertEqual(focus()["leaf"], "refresh")
@@ -122,6 +151,19 @@ class Quality(StagedTools):
         for name in ("store.py", "toolbar.py", "test_reset.py", "run.log"):
             (self.root / name).write_text(name)
         focus("READY")
+        children = design["R1"]["children"]
+        with patch.dict(children[1], depends=["delete"]):
+            self.write("design.json", {"R1": dict(design["R1"], children=children[::-1])})
+            focus("READY")
+            self.write("results.json", {"delete": row})
+            self.assertEqual(focus()["leaf"], "refresh")
+            with patch.dict(children[0], depends=["refresh"]):
+                self.write("design.json", design)
+                focus("BLOCKED")
+                independent = dict(children[0], id="help", depends=[])
+                self.write("design.json", {"R1": dict(design["R1"], children=[*children, independent])})
+                self.assertEqual(focus()["leaf"], "help")
+        self.write("design.json", design)
         results["refresh"]["review"]["verdict"] = "FAIL"
         self.write("results.json", results)
         self.assertEqual(focus()["leaf"], "refresh")
@@ -196,6 +238,9 @@ class Quality(StagedTools):
         self.assertEqual(search("missing"), [])
         for i in range(5):
             bank[str(i)] = record
+        self.assertEqual(len(search("retry")), 1)
+        for i in range(5):
+            bank[str(i)] = dict(record, applies=f"Retry job type {i}")
         self.assertEqual(len(search("retry")), 3)
         source.unlink()
         self.assertEqual(search("retry"), [])
@@ -214,6 +259,9 @@ class Quality(StagedTools):
         self.invoke(tool, args, "CAPTURED")
         self.invoke(tool, args, "BLOCKED")
         self.assertTrue(self.invoke(tool, [bank, "reset"], "CANDIDATES")["matches"])
+        conflict = self.invoke(tool, [bank, "Temporary preview reset"], "CANDIDATES")
+        self.assertEqual(conflict["matches"], [])
+        self.assertEqual(conflict["conflicts"], [dict(id="reset", invalid_if="Temporary preview")])
         evidence.write_text("Changed observations")
         self.assertEqual(self.invoke(tool, [bank, "reset"], "CANDIDATES")["matches"], [])
         self.assertIn("digest", json.loads((self.root / "notes.json").read_text())["reset"])

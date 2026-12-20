@@ -1,9 +1,10 @@
 """Resume one function from the current delivery record without mutating it."""
 import argparse
+from graphlib import CycleError, TopologicalSorter
 import json
 from pathlib import Path
 
-from check_delivery import check, check_result, concrete, fields, read, require
+from check_delivery import PRIORITIES, check_result, concrete, fields, load_design, read, record_trace, require
 
 
 def next_step(row, build):
@@ -36,42 +37,69 @@ def functions(node):
         yield from functions(child)
 
 
+def available_tasks(tasks):
+    graph = TopologicalSorter()
+    for name, (_, leaf) in tasks.items():
+        deps = leaf.get("depends", [])
+        require(isinstance(deps, list) and all(isinstance(dep, str) and dep in tasks for dep in deps),
+                f"{name}: invalid dependency list")
+        graph.add(name, *deps)
+    cycle = None
+    try:
+        graph.prepare()
+    except CycleError as error:
+        cycle = error.args[1]
+    order = []
+    while graph.is_active():
+        ready = graph.get_ready()
+        order.extend(ready)
+        graph.done(*ready)
+    # Promote prerequisites first. A stable sort preserves dependency order within each rank.
+    rank = {name: PRIORITIES.index(tasks[name][1].get("priority", "core")) for name in order}
+    for name in reversed(order):
+        for dep in tasks[name][1].get("depends", []):
+            rank[dep] = min(rank[dep], rank[name])
+    yield from sorted(order, key=rank.get)
+    require(not cycle, f"Resolve circular prerequisites: {cycle}")
+
+
 def focus(directory, build, links=None):
     require(concrete(build), "Identify the current build")
     args = argparse.Namespace(requirements=directory / "requirements.json",
                               design=directory / "design.json", results=None, build=build)
-    leaves = check(args, links)["leaves"]
-    requirements = read(args.requirements)
+    requirements, design, leaves = load_design(args, links)
     results = directory / "results.json"
     rows = read(results) if results.exists() else {}
     require(rows.keys() <= leaves.keys(), "Reconcile obsolete result IDs with the design")
     done, blocked = set(), []
-    for key, root in read(args.design).items():
-        for leaf in functions(root):
-            name = leaf["id"]
-            row = rows.get(name, {})
-            step = next_step(row, build)
-            deps = leaf.get("depends", [])
-            require(isinstance(deps, list) and all(isinstance(dep, str) and dep in leaves for dep in deps),
-                    f"{name}: invalid dependency list")
-            if not done.issuperset(deps) or (row.get("build") == build and row.get("status") == "BLOCKED"):
-                blocked.append(name)
-                continue
-            if step:
-                return dict(status="NEXT", step=step, leaf=name, requirement=key,
-                            selector=links[name]["test"] if links else None,
-                            deferred=blocked,
-                            owner=leaf["owner"], action=leaf["action"],
-                            acceptance=requirements[key]["acceptance"],
-                            counterexample=requirements[key]["counterexample"],
-                            previous=row.get("observed"), previous_build=row.get("build"),
-                            repair=row["diagnosis"]["next_action"] if step == "repair" else None)
-            check_result(name, row, build, results.resolve().parent)
-            done.add(name)
-    require(not blocked, f"Resolve blockers or order prerequisites first: {blocked}")
-    args.results = results
-    delivery = check(args, links)
-    return dict(status="READY", build=build, trace=delivery["trace"],
+    trace, observations = {}, set()
+    base = results.resolve().parent
+    tasks = {leaf["id"]: (key, leaf) for key, root in design.items()
+             for leaf in functions(root)}
+    for name in available_tasks(tasks):
+        key, leaf = tasks[name]
+        deps = leaf.get("depends", [])
+        row = rows.get(name, {})
+        step = next_step(row, build)
+        if not done.issuperset(deps) or (row.get("build") == build and row.get("status") == "BLOCKED"):
+            blocked.append(name)
+            continue
+        if step:
+            return dict(status="NEXT", step=step, leaf=name, requirement=key,
+                        selector=links[name]["test"] if links else None,
+                        deferred=blocked,
+                        owner=leaf["owner"], action=leaf["action"],
+                        actor=requirements[key]["actor"], goal=requirements[key]["goal"],
+                        resolution=requirements[key]["resolution"],
+                        acceptance=requirements[key]["acceptance"],
+                        counterexample=requirements[key]["counterexample"],
+                        previous=row.get("observed"), previous_build=row.get("build"),
+                        repair=row["diagnosis"]["next_action"] if step == "repair" else None)
+        check_result(name, row, build, base)
+        record_trace(name, row, links, trace, observations)
+        done.add(name)
+    require(not blocked, f"Resolve blocked prerequisites: {blocked}")
+    return dict(status="READY", build=build, trace=trace,
                 next="Reconcile original scope and inspect actual runs")
 
 

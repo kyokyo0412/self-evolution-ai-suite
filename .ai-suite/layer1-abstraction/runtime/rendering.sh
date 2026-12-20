@@ -20,6 +20,7 @@ _render_base_guidance() {
 
 ### Capability selection and precedence
 Select skills by their documented invocation conditions and load detailed workflows only when relevant.
+For a new animation, game scene or visual composition, even from a one-line brief, use TDD Team's recursive scene design during art design. Continue through implementation, playback and verification in the same task.
 For complex authorized tasks use prompt-compiler Inline analysis mode and continue the task.
 For a reusable prompt request use Draft prompt mode and return the requested prompt artifact.
 Current user instructions and applicable host

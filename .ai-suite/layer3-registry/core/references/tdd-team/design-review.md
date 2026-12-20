@@ -1,7 +1,17 @@
 # Design review for product changes
-**Document Revision:** 7
+**Document Revision:** 9
 
 ## Decide before building
+
+Keep the original control expectations through review. Use different treatments
+for the concept and alternative, and distinct references for the original and
+revised render. Record `build` in the review when using the engineering gate.
+Resolve any recorded FAIL even when another perspective selected a narrower scope.
+
+For a new composite animation or scene include `--scope scene` alongside
+applicable UI and interaction scopes. Follow [recursive scene design](recursive-scene-design.md)
+and keep `scene_tree.json` beside the report. Its presence also activates the
+completion check. Audio-only work uses `sensory`.
 
 1. Name the user, the decision they need to make, and the outcome they can recognize. Pick one representative journey and the longest realistic content it needs to display. Use the product's components, layout and visual language where they fit.
 2. Sketch the primary path and one consequential failure. For each transition, name the trigger, visible feedback, next action and focus or navigation destination. Identify who owns pending input and the authoritative result.

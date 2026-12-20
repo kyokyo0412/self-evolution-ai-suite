@@ -62,6 +62,9 @@ class Delivery(unittest.TestCase):
                 check(raw=raw)
             for obj, key, value in [
                 (req, "kind", "optional"), (req, "counterexample", "TODO"),
+                (req, "counterexample", "  Reload shows all records "),
+                (req, "resolution", "NOT_RUN"), (req, "source", "---"),
+                (design, "failure", design["success"]),
                 (req, "resolution", "unresolved"), (design, "failure", ""),
                 (design, "children", {}), (leaf, "id", "reset"),
                 (result, "status", "FAIL"), (result, "build", "A"),

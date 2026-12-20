@@ -1,5 +1,6 @@
 """Check a proposed one-parent expansion of a reviewed scene tree."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -118,6 +119,42 @@ def require_review(name, node, directory):
     require(not path.is_absolute() and capture.is_relative_to(directory)
             and capture.is_file() and capture.stat().st_size > 0,
             f"{name}: review must reference a nonempty local capture")
+    return capture
+
+
+class ScenePending(ValueError):
+    """The controller can continue this art pass without new user input."""
+
+
+def finish(path):
+    if not path.exists():
+        raise ScenePending("Create scene_tree.json and render the L0 stage")
+    tree = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    root, children, depths, limit = validate(tree)
+    nodes = tree["nodes"]
+    pending = next_parent(nodes, root, children, depths, limit)
+    if pending and nodes[pending]["priority"] == "hero":
+        raise ScenePending(f"Expand {pending} by one layer after render review")
+    captures = {name: require_review(name, node, path.parent.resolve())
+                for name, node in nodes.items()}
+    heroes = [name for name in nodes if depths[name] >= 2
+              and nodes[name]["priority"] == "hero" and not children[name]]
+    require(heroes, "Refine a hero beyond the whole-frame graybox")
+    hashes = {}
+    for name in heroes:
+        region = name
+        while depths[region] > 1:
+            region = nodes[region]["parent"]
+        for file in (captures[region], captures[name]):
+            if file not in hashes:
+                with file.open("rb") as stream:
+                    digest = hashlib.sha256()
+                    for block in iter(lambda: stream.read(65536), b""):
+                        digest.update(block)
+                    hashes[file] = digest.digest()
+        require(hashes[captures[region]] != hashes[captures[name]],
+                f"{name}: supply distinct graybox and refined captures")
+    return "Reviewed hero branches complete. Resume engineering and verify the final output."
 
 
 def check_expansion(before, proposal, directory):
@@ -144,16 +181,22 @@ def check_expansion(before, proposal, directory):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path)
-    parser.add_argument("proposal", type=Path)
+    parser.add_argument("proposal", type=Path, nargs="?")
+    parser.add_argument("--finish", action="store_true")
     args = parser.parse_args()
     try:
-        before, proposal = (json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
-                            for path in (args.previous, args.proposal))
-        parent = check_expansion(before, proposal, args.previous.parent.resolve())
+        require(args.finish == (args.proposal is None), "Supply a proposal or --finish")
+        if args.finish:
+            reason = finish(args.previous)
+        else:
+            before, proposal = (json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+                                for path in (args.previous, args.proposal))
+            parent = check_expansion(before, proposal, args.previous.parent.resolve())
+            reason = f"Expand {parent} by one layer."
     except (OSError, ValueError, RecursionError, RuntimeError) as error:
         print(json.dumps({"status": "BLOCKED", "reason": str(error)}))
         return 1
-    print(json.dumps({"status": "PASS", "reason": f"Expand {parent} by one layer."}))
+    print(json.dumps({"status": "PASS", "reason": reason}))
     return 0
 
 

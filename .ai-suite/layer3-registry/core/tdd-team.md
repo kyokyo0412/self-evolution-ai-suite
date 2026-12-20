@@ -1,6 +1,6 @@
 ---
 name: tdd-team
-description: Drive scoped, evidence-based TDD/BDD delivery through requirements, architecture, regression tests, adversarial review, and documentation. Use when executing TDD, BDD, Red-Green-Refactor, Gherkin scenarios, or test-first feature implementations.
+description: Drive scoped, evidence-based TDD/BDD delivery through requirements, architecture, regression tests, adversarial review, and documentation. Use when executing TDD, BDD, Red-Green-Refactor, Gherkin scenarios, test-first feature implementations, or building animations and game scenes.
 triggers:
   - TDD
   - BDD
@@ -18,9 +18,30 @@ Deliver the requested change through five phases. Preserve existing behavior out
 
 ## Start a product fix
 
+Start with the user's observable outcome, the hardest constraint and a
+convincing-looking failure. Reuse the inline brief. For a familiar reversible
+fix, follow a verified sibling and test the boundary directly. For consequential
+choices, compare two approaches on the same case once. If a required check
+fails, reopen that outcome and its dependents.
+
+For a new animation, game scene or substantial composition, select `scene`
+at intake and read [recursive scene design](references/tdd-team/recursive-scene-design.md)
+before drawing. A first playable sketch is a checkpoint. Complete the hero
+pass, then return to functional work and inspect the final playback.
+
+Keep one active workflow. Use native checks for standalone creative work.
+For JUnit use the [execution controller](references/tdd-team/engineering-gate.md#resume-the-development-cycle) once per evidence change. It runs the queue
+and gate internally. Treat NEXT (exit 2) as an instruction to act immediately,
+then resume in this turn. On BLOCKED repair the named input or continue an
+independent outcome. Stop only when completion or a real blocker is established.
+Batch independent reads and affected checks. Reuse unchanged captures and
+decisions. Run the full applicable regression set at integration.
+
 For JUnit delivery work, save the requirements and design before freezing the plan. Map every leaf to its original requirement, exact acceptance text and planned JUnit selector in [the trace](references/tdd-team/engineering-gate.md#trace-each-delivery-leaf). Keep the selector with the result. Check the final trace against the request and the actual assertions.
 
-For a JUnit workflow, ask the [execution controller](references/tdd-team/engineering-gate.md#resume-the-development-cycle) for one step after each material change. Resume with the requested evidence and caller. Keep the original user goal visible. Only READY allows the final evidence review. The controller uses the delivery queue and quality gate internally.
+Only READY allows the final evidence review. Replay the defining action through
+the actual caller and compare the result with the original request. Reuse a
+current run if it already demonstrates that action and its expected effect.
 
 For complex delivery, use the [work queue](references/tdd-team/development-profiles.md#resume-one-function) with the existing delivery record. Keep only the active outcome, relevant constraints, last observation and next check in working context. Load examples on demand. For small fixes apply the same decisions inline.
 
@@ -110,7 +131,11 @@ Choose a nearby passing feature as a pattern for APIs, error handling and tests.
 
 ### Phase 1 -- Requirements and risk
 
-For the JUnit gate, inspect the plan against the original request and run `quality_gate.py DIRECTORY --freeze` before implementation. Preserve that snapshot and the original baseline throughout retries.
+For the JUnit gate, inspect the plan against the original request. Pick the
+perspectives that can challenge the highest risks and declare them in `reviews`
+when separate findings matter. Complete applicable Phase 2 decisions before
+running `quality_gate.py DIRECTORY --freeze` and capturing the original baseline.
+Preserve both throughout retries.
 
 For code changes, select fix, feature or refactor and record risks before editing. State what must remain true across success, failure and retry. For projects emitting JUnit XML, follow the [engineering gate](references/tdd-team/engineering-gate.md) and run `quality_gate.py --plan`. Load the selected guidance as needed. Otherwise use equivalent native assertions and record the evidence directly.
 
@@ -139,6 +164,10 @@ The PM and domain specialist walk through the user's real workflow together. The
 Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Gate: acceptance criteria and test strategy are reviewable. Passing code tests are not required before the planned RED phase.
 
 ### Phase 2 -- Contracts and architecture
+
+When priorities compete, set the delivery leaf's `priority` to `integrity`
+for state preservation, `core` for required behavior or `refinement` for
+secondary improvements. Include dependencies. All required leaves must pass.
 
 For architecture risks follow the [option comparison](references/tdd-team/engineering-gate.md#compare-architecture-options). Run `architecture.py` on the decision before implementation. Check each alternative against the same mandatory constraints and failure scenario.
 
@@ -182,7 +211,7 @@ Before implementation on a JUnit project, use the engineering guide's `capture_r
 
 Apply the selected test techniques. For inclusive integer predicates, use `generate_cases.py` with independently established bounds. Review generated assertions and verify that they reject a plausible fault.
 
-Run `scripts/focus.py` after design, a handoff or unexpected result for complex delivery. Follow one returned step, update the existing row and resume. When a result surprises you, compare two explanations with a discriminating check before another repair. Stop repeating an unchanged attempt.
+For complex delivery outside the JUnit controller, run `scripts/focus.py` after design, a handoff or unexpected result. Follow one returned step, update the existing row and resume. When a result surprises you, compare two explanations with a discriminating check before another repair. Stop repeating an unchanged attempt.
 
 Pick one open leaf. Write the check that exposes its requirement's counterexample. Implement through the actual caller and keep the failing and passing observations. Repeat until every leaf has a result or a named blocker.
 

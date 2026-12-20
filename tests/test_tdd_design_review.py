@@ -73,7 +73,8 @@ class DesignReviewTests(unittest.TestCase):
         args = [str(HELPER), str(report)]
         for scope in scopes:
             args.extend(["--scope", scope])
-        with patch.object(sys, "argv", args), redirect_stdout(StringIO()) as output:
+        with patch.object(sys, "path", [str(HELPER.parent), *sys.path]), patch.object(
+                sys, "argv", args), redirect_stdout(StringIO()) as output:
             with self.assertRaises(SystemExit) as result:
                 tracer.runfunc(runpy.run_path, str(HELPER), run_name="__main__")
         document = json.loads(output.getvalue())
@@ -95,6 +96,10 @@ class DesignReviewTests(unittest.TestCase):
             self.check_external_resources(tracer, report)
             self.check_comparative_review(tracer, report)
             self.check_reports(tracer, report)
+            report.write_text(json.dumps(report_for(SENSORY)))
+            self.invoke(tracer, report, ["scene"], "BLOCKED")
+            report.with_name("scene_tree.json").write_text("{}")
+            self.invoke(tracer, report, ["sensory"], "BLOCKED")
             self.assert_coverage(tracer, directory)
 
     def check_interactive_scene(self, tracer, report):
@@ -255,6 +260,19 @@ class DesignReviewTests(unittest.TestCase):
                 self.invoke(tracer, report, ["sensory"], "BLOCKED")
 
     def check_comparative_review(self, tracer, report):
+        for check, field, previous in (
+            ("art-direction", "alternative", "concept"),
+            ("visual-refinement", "after_render", "before_render"),
+        ):
+            document = report_for(UI)
+            row = document["checks"][check]
+            row[field] = " " + row[previous] + " "
+            report.write_text(json.dumps(document))
+            self.invoke(tracer, report, ["ui"], "BLOCKED")
+        document = report_for(UI + ARCHITECTURE)
+        document["checks"]["failure-boundary"] = observed("FAIL", "Retry lost data")
+        report.write_text(json.dumps(document))
+        self.invoke(tracer, report, ["ui"], "FAIL")
         for scope, keys in (("ui", UI), ("sensory", SENSORY)):
             for check, field, value in (
                 ("art-direction", "alternative", None),

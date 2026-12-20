@@ -6,10 +6,10 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 from architecture import evaluate
-from capture_run import check_run, locked
+from capture_run import check_run, locked, snapshot
 from check_coverage import measure
 from check_delivery import check, concrete, fields, read, require
-from check_design import CHECKS, review
+from check_design import CHECKS, review, validate_controls
 from focus import focus
 
 
@@ -22,13 +22,19 @@ def delivery_links(contract, required, baselines):
         require(concrete(name), "Supply a design leaf ID")
         fields(name, link, "requirement acceptance test")
         require(link["test"] in baselines, f"{name}: choose a planned invariant selector")
+    if contract["task"] != "refactor":
+        require(any(baselines[link["test"]] == "failure" for link in links.values()),
+                "Link a changed outcome to a failing baseline in the delivery trace")
     return links
 
 
-def plan(contract):
+def plan(contract, *, drafting=False):
     task = contract.get("task")
     risks = contract.get("risks")
     require(task in ("fix", "feature", "refactor"), "Select fix, feature or refactor")
+    reviews = contract.get("reviews", [])
+    require(isinstance(reviews, list) and all(map(concrete, reviews))
+            and len(set(reviews)) == len(reviews), "Declare unique review perspectives")
     allowed = set(CHECKS) | {"persistence", "concurrency", "multi-part"}
     require(isinstance(risks, list) and all(isinstance(r, str) and r in allowed for r in risks),
             "Declare supported risks")
@@ -52,12 +58,13 @@ def plan(contract):
     strategies = {"persistence": "restart-and-retry", "concurrency": "controlled-interleaving",
                   "multi-part": "integration", "interactive": "input-versus-autoplay",
                   "ui": "user-journey", "workflow": "recovery", "architecture": "lost-acknowledgement",
-                  "sensory": "artifact-comparison"}
+                  "sensory": "artifact-comparison", "scene": "recursive-scene-design"}
     techniques = ["differential" if task == "refactor" else "counterexample"]
     techniques.extend(strategies[risk] for risk in sorted(set(risks)))
-    links = delivery_links(contract, bool(set(risks) - set(CHECKS)) or task == "feature", baselines)
+    delivery = bool(set(risks) - set(CHECKS)) or task == "feature" or "trace" in contract
+    links = delivery_links(contract, delivery and not drafting, baselines)
     return dict(status="PLAN", skills=skills, scopes=sorted(scopes), techniques=techniques,
-                delivery=links is not None, trace=links,
+                delivery=delivery, trace=links, reviews=reviews,
                 tests={key: rule["test"] for key, rule in rules.items()},
                 coverage="coverage" in contract, baselines=baselines,
                 next="Capture baseline" if task == "refactor" else "Reproduce counterexamples")
@@ -71,8 +78,12 @@ def outcomes(path, final):
         name = ".".join(filter(None, [case.get("classname"), case.get("name")]))
         require(name and name not in results, f"Missing or duplicate selector {name}")
         results[name] = [item.tag for item in case if item.tag in ("failure", "error", "skipped")]
-        status = case.get("status", "run").lower()
+        status = case.get("status", "run").strip().lower()
         if status in ("failed", "failure") and results[name] == ["failure"]:
+            continue
+        if status in ("failed", "failure", "error", "errors"):
+            require(not final, f"Resolve reported failure for {name}")
+            results[name].append("error")
             continue
         if status not in ("run", "passed", "success", "completed"):
             results[name].append("unconfirmed")
@@ -85,13 +96,27 @@ def outcomes(path, final):
     return results
 
 
-def verify(directory, build, contract, route):
-    locked(directory, contract)
-    check_run(directory, contract, build)
+def pending_reviews(record, route):
+    rows = record.get("perspectives", {})
+    require(isinstance(rows, dict), "Supply review perspectives by name")
+    pending = []
+    for name in dict.fromkeys([*route["reviews"], *rows]):
+        row = rows.get(name)
+        if (not isinstance(row, dict) or row.get("verdict") != "PASS"
+                or not concrete(row.get("finding")) or not concrete(row.get("evidence"))):
+            pending.append(name)
+    return pending
+
+
+def verify(directory, build, contract, route, *, queue=None):
+    identity = locked(directory, contract)
+    check_run(directory, contract, build, identity)
     if "architecture" in route["scopes"]:
         route["decision"] = evaluate(read(directory / "architecture.json"))
     fields("build", {"id": build}, "id")
     record = read(directory / "engineering_review.json")
+    pending = pending_reviews(record, route)
+    require(not pending, f"Resolve review perspectives {pending}")
     fields("review", record, "finding")
     require(record.get("build") == build and record.get("verdict") == "PASS",
             "Review the current build and resolve findings")
@@ -102,13 +127,16 @@ def verify(directory, build, contract, route):
         require(baseline.get(name) == expected, f"Check baseline assertion for {name}")
         require(final.get(name) == [], f"Run {name} successfully on the final build")
     if route["delivery"]:
-        queue = focus(directory, build, route["trace"])
+        if queue is None:
+            queue = focus(directory, build, route["trace"])
         require(queue["status"] == "READY", f"Resume delivery: {queue}")
         route["trace"] = queue["trace"]
     scene = directory / "scene_plan.json"
-    if route["scopes"] or scene.exists():
-        design = review(read(directory / "review.json"), route["scopes"],
-                        read(scene) if scene.exists() else None)
+    if (route["scopes"] or scene.exists() or (directory / "scene_tree.json").exists()
+            or (directory / "review.json").exists()):
+        report = read(directory / "review.json")
+        require(report.get("build", build) == build, "Refresh design review for the current build")
+        design = review(report, route["scopes"], read(scene) if scene.exists() else None, directory)
         pending = [key for key, row in design["checks"].items() if row["status"] != "PASS"]
         require(not pending, f"Resolve design checks {pending}")
     if route["coverage"]:
@@ -122,6 +150,10 @@ def verify(directory, build, contract, route):
 
 
 def validate_design(directory, route):
+    if "architecture" in route["scopes"]:
+        evaluate(read(directory / "architecture.json"))
+    if "interactive" in route["scopes"] or (directory / "scene_plan.json").exists():
+        validate_controls(read(directory / "scene_plan.json"))
     if route["delivery"]:
         check(argparse.Namespace(requirements=directory / "requirements.json",
                                  design=directory / "design.json", results=None), route["trace"])
@@ -140,8 +172,9 @@ def main():
         route = plan(contract)
         if args.freeze:
             validate_design(args.directory, route)
+            frozen = snapshot(args.directory, contract)
             with (args.directory / "quality.lock.json").open("x", encoding="utf-8") as stream:
-                json.dump(contract, stream, indent=2)
+                json.dump(frozen, stream, indent=2)
             result = dict(route, status="FROZEN")
         else:
             result = route if args.plan else verify(args.directory, args.build, contract, route)

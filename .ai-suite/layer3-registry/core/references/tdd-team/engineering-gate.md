@@ -1,5 +1,5 @@
 # Engineering gate
-**Document Revision:** 6
+**Document Revision:** 9
 
 Set `skill_dir` to the installed TDD Team directory. Use one dedicated evidence directory per change. Keep the accepted contract through the final run. Reconcile it against the request and project rules before delivery.
 
@@ -29,9 +29,30 @@ Inspect the preview against the request before freezing. The second command crea
 - For a `refactor`, characterize existing behavior and compare outputs on the same inputs. Passing baselines are the default.
 - Declare all applicable risks. A feature or `multi-part`, `persistence` or `concurrency` invokes the [delivery queue](development-profiles.md#resume-one-function). Probe restart and retry for storage. Use a controlled interleaving for competing writes. Assert the state after both operations.
 - Add `ui`, `interactive`, `sensory`, `workflow` or `architecture` for [design review](design-review.md). An interactive scene without UI adds sensory checks. Preserve the separate control plan.
+- Add `scene` for new composite visual work including passive animations. Keep
+  the reviewed scene tree beside the report. Continue independent work during render delays.
 - For an exclusive line coverage minimum, add `"coverage":{"above":95,"files":["cart.py"]}` only when required. Use the native gate for other metrics or inclusive thresholds.
 
+Complete these decisions before freezing. Delivery traces bind `requirements.json`
+and `design.json`. Architecture risk binds the evaluated `architecture.json`.
+Interactive risk requires `scene_plan.json`. An existing control plan also binds
+the run. The controller requests `controls` when that file is missing.
+The lock records fingerprints of parsed inputs so formatting changes are harmless.
+Keep the mutable scene tree, run results and reviews separate. Older plans with
+these inputs need a fresh freeze and baseline. Basic plans keep the original format.
+
 ## Trace each delivery leaf
+
+For a fix or feature, link at least one changed outcome to a test that fails
+on the original build. Passing compatibility tests can cover preserved behavior.
+For refactoring, keep characterization tests passing. If the controller returns
+`trace` during drafting, use its selectors to complete the mapping before
+freezing. Check each assertion against the original goal.
+
+For example, a pause request may require the animation clock to stop even
+though the user only mentions the button. Derive the state transition from
+the playback contract. Compare angles before and after a tick and after
+resume. A changed icon alone would pass a weaker test.
 
 For a feature or a multi-part, persistence or concurrency risk, first complete
 the [delivery record](development-profiles.md#delivery-record) through design.
@@ -138,9 +159,27 @@ python3 "$skill_dir/scripts/quality_gate.py" . --build B
 
 BLOCKED exits nonzero. Correct the reported issue and rerun. PASS covers the supplied records. Verify the report provenance and actual behavior before handoff. The tool cannot infer missing risks or intercept an agent that skips it. For projects without compatible reports, keep the existing runner, inspect the same cases and disclose which checks were performed manually.
 
+### Review competing risks
+
+When distinct risks need separate review, add `"reviews":["product","engineering"]`
+to the plan before freezing. Include the following kind of `perspectives`
+object in the existing engineering review with the current build and overall verdict.
+
+```json
+{"perspectives":{
+  "product":{"verdict":"PASS","finding":"Quantity stayed at two after retry","evidence":"Cart.limit playback"},
+  "engineering":{"verdict":"PASS","finding":"Rejected write left stock unchanged","evidence":"Cart.retry store assertion"}
+}}
+```
+
+Name applicable perspectives and disclose self-review. Resolve the controller's
+`pending` list and any additional submitted finding before closure. Keep art
+evidence in the design review. Include its build ID for comparison. A nonzero
+runner exit triggers diagnosis even when no failing test case was reported.
+
 ## Resume the development cycle
 
-Use a dedicated directory for one change. Keep the same requirements, design, quality and result files. Refresh reports when the code changes. Run the controller after each step.
+Use a dedicated directory for one change. Keep the same requirements, design, quality and result files. Refresh reports when the code changes. Run the controller when evidence changes. For `scene-design`, follow the returned reason in the recursive art substep, finish the representative branch and resume the caller. A NEXT response is work to perform in this turn.
 
 ```sh
 python3 "$skill_dir/scripts/agent_controller.py" . --build B

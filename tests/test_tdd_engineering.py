@@ -10,6 +10,30 @@ from test_tdd_design_review import report_for, SENSORY, WORKFLOW
 
 
 class Engineering(StagedTools):
+    def test_preimplementation_decisions(self):
+        gate = "quality_gate.py"
+        controller = "agent_controller.py"
+        args = [str(self.root), "--build", "B"]
+        freeze = [str(self.root), "--freeze"]
+        plan = dict(task="fix", risks=["architecture", "interactive"],
+                    invariants={"save": dict(statement="Persist", test="Cart.save")})
+        self.write("quality.json", plan)
+        self.assertEqual(self.invoke(controller, args, "NEXT")["step"], "architecture")
+        self.invoke(gate, freeze, "BLOCKED")
+        guide = self.scripts.parent / "references/tdd-team/engineering-gate.md"
+        section = guide.read_text().split("## Compare architecture options")[1]
+        decision = json.loads(section.split("```json\n")[1].split("```", 1)[0])
+        self.write("architecture.json", decision)
+        self.assertEqual(self.invoke(controller, args, "NEXT")["step"], "controls")
+        self.write("scene_plan.json", {"save": "TODO"})
+        self.invoke(gate, freeze, "BLOCKED")
+        self.assertFalse((self.root / "quality.lock.json").exists())
+        self.write("scene_plan.json", {"save": "Saved after reload"})
+        self.invoke(gate, freeze, "FROZEN")
+        self.assertEqual(self.invoke(controller, args, "NEXT")["step"], "baseline")
+        self.write("architecture.json", dict(decision, reason="Different rationale"))
+        self.assertIn("architecture.json", self.invoke(controller, args, "BLOCKED")["reason"])
+
     def test_frozen_feature_trace(self):
         def run(tool, *args, expected=0):
             proc = subprocess.run([sys.executable, str(self.scripts / tool), *args], cwd=self.root,
@@ -46,9 +70,22 @@ raise SystemExit(int(failed))
                    evidence="green.xml", observed="Angle held at 3")})
         args = (".", "--build", "B")
         self.assertEqual(run("agent_controller.py", *args)["trace"]["stop"]["requirement"], "R")
+        for filename, field, changed in (("requirements.json", "counterexample", "Missing icon"),
+                                         ("design.json", "recovery", "Ignore input")):
+            path = self.root / filename
+            original = json.loads(path.read_text())
+            self.write(filename, {"R": dict(original["R"], **{field: changed})})
+            for tool in ("agent_controller.py", "quality_gate.py"):
+                self.assertIn(filename, run(tool, *args, expected=1)["reason"])
+            path.write_text(json.dumps(original, indent=2, sort_keys=True))
+            run("agent_controller.py", *args)
         self.write("requirements.json", {"R": dict(req, acceptance="Show pause icon")})
         for tool in ("agent_controller.py", "quality_gate.py"):
-            self.assertIn("reconcile R", run(tool, *args, expected=1)["reason"])
+            self.assertIn("requirements.json", run(tool, *args, expected=1)["reason"])
+        self.write("requirements.json", {"R": dict(req, goal="Replace goal")})
+        (self.root / "quality.lock.json").rename(self.root / "original.lock")
+        run("quality_gate.py", ".", "--freeze")
+        self.assertIn("Baseline", run("quality_gate.py", *args, expected=1)["reason"])
 
     def test_isolated_refactor_capture(self):
         self.write("quality.json", dict(task="refactor", risks=[], invariants={
@@ -96,9 +133,19 @@ raise SystemExit(int(failed))
                 red.unlink()
             self.invoke(tool, [*baseline, xml.format("<failure/>"), "1"], "CAPTURED")
             self.invoke(tool, [*baseline, xml.format("<failure/>"), "1"], "BLOCKED")
+            self.invoke(tool, [*command[:6], "raise SystemExit(6)"], "BLOCKED")
+            self.assertFalse(green.exists())
+            failed = self.invoke("agent_controller.py", args, "NEXT")
+            self.assertEqual(failed["step"], "diagnose")
+            self.assertEqual(failed["failures"][0]["kind"], "exit 6")
+            self.invoke(gate, args, "BLOCKED")
+            record.unlink()
             self.invoke(tool, [*command, "7"], "BLOCKED")
             self.assertEqual(json.loads(record.read_text())["exit_code"], 7)
             self.invoke(gate, args, "BLOCKED")
+            failed = self.invoke("agent_controller.py", args, "NEXT")
+            self.assertEqual(failed["step"], "diagnose")
+            self.assertEqual(failed["failures"][0]["kind"], "exit 7")
             self.invoke(tool, [*command, "0"], "BLOCKED")
             record.unlink()
             green.unlink()
@@ -114,6 +161,12 @@ raise SystemExit(int(failed))
             self.assertEqual(stale["step"], "capture")
             green.write_text(xml.format("") + "\n")
             self.invoke(gate, args, "BLOCKED")
+            contract["risks"] = ["interactive"]
+            self.write("quality.json", contract)
+            self.write("scene_plan.json", {"pause": "Wheel stops"})
+            self.pin()
+            self.write("scene_plan.json", {"pause": "Icon changes"})
+            self.assertIn("scene_plan.json", self.invoke(tool, [*command, "0"], "BLOCKED")["reason"])
         self.coverage(tool)
 
     def test_relabeling_and_scope_drift(self):
@@ -180,7 +233,31 @@ raise SystemExit(int(failed))
 
         green.write_text(xml())
         red.write_text(xml("<failure/>"))
+        green.write_text("<testsuites>" + xml() +
+                         '<testsuite><testcase name="other" status="failed"/></testsuite></testsuites>')
+        gate()
+        green.write_text(xml())
         gate("PASS")
+        self.write("review.json", {"checks": {"domain": {"status": "FAIL", "evidence": "Lost a row"}}})
+        self.assertIn("domain", gate()["reason"])
+        (self.root / "review.json").unlink()
+        with patch.dict(plan, reviews=["product", "engineering"]):
+            gate()
+            pending = self.invoke("agent_controller.py", args, "NEXT")
+            self.assertEqual(pending["pending"], ["product", "engineering"])
+            product = dict(verdict="PASS", finding="Quantity cap visible", evidence="Cart.limit")
+            technical = dict(verdict="FAIL", finding="Negative stock", evidence="Retry trace")
+            perspectives = dict(product=product, engineering=technical)
+            self.write("engineering_review.json", dict(review, perspectives=perspectives))
+            self.assertIn("engineering", gate()["reason"])
+            self.assertEqual(self.invoke("agent_controller.py", args, "NEXT")["pending"], ["engineering"])
+            technical.update(verdict="PASS", finding="Retry retained stock")
+            self.write("engineering_review.json", dict(review, perspectives=perspectives))
+            gate("PASS")
+            self.invoke("agent_controller.py", args, "READY")
+            with patch.dict(plan, reviews=["product", "product"]):
+                gate()
+        self.write("engineering_review.json", review)
         red.write_text(xml("<failure/>").replace('name="limit"', 'name="limit" status="failed"'))
         gate("PASS")
         for invalid in ("<", xml("<skipped/>"), xml("<error/>"), xml("<failure/>"),
@@ -213,6 +290,32 @@ raise SystemExit(int(failed))
         with patch.dict(plan, risks=["interactive", "ui", "architecture"]):
             self.assertIn("interactive", gate("PLAN", True)["scopes"])
             gate()
+            self.invoke(tool, [str(self.root), "--freeze"], "BLOCKED")
+        with patch.dict(plan, risks=["scene"]):
+            self.write("review.json", report_for(SENSORY))
+            self.assertIn("scene_tree.json", gate()["reason"])
+            self.assertEqual(self.invoke("agent_controller.py", args, "NEXT")["step"], "scene-design")
+            style = dict(light_vector=[1, -1, 0], palette=["#ffeeaa"])
+            nodes = {}
+            parent = None
+            for name in ("stage", "rider", "leg", "foot"):
+                capture = name + ".png"
+                (self.root / capture).write_bytes(name.encode())
+                nodes[name] = dict(parent=parent, position=[0, 0], size=[80, 80], priority="hero",
+                                   atomic=False, style=style, review=capture)
+                parent = name
+            tree = dict(global_style=style, nodes=nodes)
+            self.write("scene_tree.json", tree)
+            gate("PASS")
+            self.invoke("agent_controller.py", args, "READY")
+            self.write("review.json", dict(report_for(SENSORY), build="A"))
+            self.assertIn("current build", gate()["reason"])
+            self.write("review.json", dict(report_for(SENSORY), build="B"))
+            del nodes["foot"]
+            self.write("scene_tree.json", tree)
+            self.assertIn("Expand leg", gate()["reason"])
+            self.assertIn("Expand leg", self.invoke("agent_controller.py", args, "NEXT")["reason"])
+            (self.root / "scene_tree.json").unlink()
         with patch.dict(plan, risks=["interactive"]):
             data = report_for(SENSORY + WORKFLOW)
             self.write("review.json", data)
@@ -220,17 +323,31 @@ raise SystemExit(int(failed))
             control = dict(action="Press pause", expected="Wheel stops", observed="Angle held",
                            recovery="Resume restored motion", status="PASS", evidence="Playback trace")
             self.write("scene_plan.json", {"pause": control["expected"]})
+            (self.root / "quality.lock.json").unlink()
+            self.invoke(tool, [str(self.root), "--freeze"], "FROZEN")
             data["checks"]["control-response"] = control
             data["controls"] = {"pause": control}
             self.write("review.json", data)
             gate("PASS")
+            self.write("scene_plan.json", {"pause": "Icon shown"})
+            control["expected"] = "Icon shown"
+            self.write("review.json", data)
+            self.invoke(tool, args, "BLOCKED")
             (self.root / "scene_plan.json").unlink()
+            (self.root / "review.json").unlink()
         link = dict(requirement="L", acceptance="Reject three", test="Cart.limit")
         with patch.dict(plan, task="feature", risks=["persistence"], trace={"limit": link}):
             route = gate("PLAN", True)
             self.assertTrue(route["delivery"])
             self.invoke(tool, [str(self.root), "--freeze"], "BLOCKED")
             self.assertIn("restart-and-retry", route["techniques"])
+            with patch.dict(plan["invariants"], valid=preserve):
+                gate("PLAN", True)
+                with patch.dict(link, test="Cart.valid"):
+                    self.assertIn("failing baseline", gate("BLOCKED", True)["reason"])
+                    self.invoke("agent_controller.py", args, "BLOCKED")
+                    with patch.dict(plan, task="refactor"):
+                        gate("PLAN", True)
             gate()
             self.write("requirements.json", {"L": dict(source="Story 1", actor="Buyer",
                        goal="Limit quantity", acceptance="Reject three", counterexample="Accept three",

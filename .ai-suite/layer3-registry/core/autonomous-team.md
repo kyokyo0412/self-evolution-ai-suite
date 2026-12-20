@@ -17,6 +17,11 @@ Establish the requested outcome, repository, acceptance cases, compatibility con
 
 ## Team responsibilities
 
+For a new animation or game scene, apply TDD Team's recursive scene design
+even to one-line requests. Use `--scope scene` for final art review. Continue
+the engineering checklist after the art pass. Reuse the same evidence and
+follow the controller's NEXT action immediately without a second queue run.
+
 - **PM:** Requirements, scope, acceptance evidence, and dynamic Master To-Do list.
 - **Architect:** Interfaces, state integrity, failure recovery, and affected resource bounds.
 - **Developer:** Minimal maintainable implementation and deterministic cleanup.
@@ -46,7 +51,7 @@ For interactive scenes, save the control checklist as `scene_plan.json` beside t
 
 Capture the original JUnit run with `capture_run.py --baseline` before edits. Preserve its record and report on every retry. Use only current build evidence for failure recovery.
 
-For JUnit delivery, follow the engineering guide's freeze and capture steps. Keep the approved plan through retries. Capture the real test command on the final build before closing the review.
+For JUnit delivery, finish the applicable design, architecture choice and control plan before freezing. Follow the engineering guide's freeze and capture steps. Keep the approved plan through retries. Capture the real test command on the final build. Resolve each pending review perspective using its observation and evidence before closure.
 
 Use the installed `recall.py` with a short symptom query for built-in examples. Verify applicability before reuse. For architecture risks use the engineering guide's `architecture.json` comparison before starting implementation.
 
@@ -54,7 +59,7 @@ For JUnit delivery use the installed TDD Team `agent_controller.py` to resume on
 
 For JUnit projects follow TDD Team's installed `engineering-gate.md`. Plan with `quality_gate.py --plan` before edits, preserve the original invariant selectors and require a final PASS. Follow the selected techniques and load only relevant references. For other runners apply the same checks through native results.
 
-For complex delivery, follow TDD Team's installed development profiles. Run `scripts/focus.py` on the delivery directory after interruptions and failed checks. Resume one prerequisite at a time, challenge the passing result and require READY before closure. Use `scripts/recall.py` with a curated bank when available. Verify recalled rules against current code.
+For complex delivery without the JUnit controller, follow TDD Team's installed development profiles. Run `scripts/focus.py` on the delivery directory after interruptions and failed checks. Resume one prerequisite at a time, challenge the passing result and require READY before closure. Reuse the original brief and verified recall findings. Check the result through the user's entry point.
 
 For multi-part software delivery or consequential persistence changes, use TDD Team's installed development profiles and `scripts/check_delivery.py`. Check the same outcome IDs at discovery and adversarial review, recursive functional design and simulation, then final delivery. Reuse those records across skill handoffs. Compare the actual test run with each expected outcome before closure.
 

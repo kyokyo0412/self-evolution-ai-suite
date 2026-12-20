@@ -24,15 +24,23 @@ class ControllerTests(StagedTools):
         contract = dict(task="feature", risks=[], trace={"save": dict(
             requirement="R1", acceptance="Persist", test="Cart.save")}, invariants={
             "save": dict(statement="Persist", test="Cart.save")})
+        self.write("quality.json", {k: v for k, v in contract.items() if k != "trace"})
+        self.assertEqual(self.invoke(tool, args, "NEXT")["step"], "requirements")
         self.write("quality.json", contract)
         self.assertEqual(self.invoke(tool, args, "NEXT")["step"], "requirements")
-        step("requirements")
         self.write("requirements.json", {"R1": dict(kind="explicit", source="Story 4",
                    actor="Buyer", goal="Save", acceptance="Persist", counterexample="Memory only",
                    resolution="Reload")})
-        step("design")
+        self.assertEqual(self.invoke(tool, args, "NEXT")["step"], "design")
         self.write("design.json", {"R1": dict(id="save", owner="Cart", action="Save",
                    start="Empty", input="Add", success="Persist", failure="Offline", recovery="Retry")})
+        self.write("quality.json", {k: v for k, v in contract.items() if k != "trace"})
+        pending = self.invoke(tool, args, "NEXT")
+        self.assertEqual(pending["step"], "trace")
+        self.assertEqual(pending["selectors"], {"save": "Cart.save"})
+        self.invoke("quality_gate.py", [str(self.root), "--freeze"], "BLOCKED")
+        self.write("quality.json", contract)
+        self.assertEqual(self.invoke(tool, args, "NEXT")["step"], "freeze")
         step("baseline")
         xml = '<testsuite><testcase classname="Cart" name="save">{}</testcase></testsuite>'
         (self.root / "red.xml").write_text(xml.format("<failure/>"))
@@ -44,6 +52,8 @@ class ControllerTests(StagedTools):
         green = self.root / "green.xml"
         green.write_text(xml.format("<skipped/>"))
         step("execute")
+        green.write_text(xml.format("").replace("<testcase ", '<testcase status="failed" '))
+        step("diagnose")
         (self.root / "red.xml").write_text(xml.format(""))
         step("baseline")
         (self.root / "red.xml").write_text(xml.format("<failure/>"))
@@ -67,7 +77,8 @@ class ControllerTests(StagedTools):
         self.invoke(tool, args, "READY")
         contract["risks"] = ["architecture"]
         self.write("quality.json", contract)
-        step("architecture")
+        (self.root / "quality.lock.json").unlink()
+        self.assertEqual(self.invoke(tool, args, "NEXT")["step"], "architecture")
         guide = self.scripts.parent / "references/tdd-team/engineering-gate.md"
         example = guide.read_text().split("## Compare architecture options")[1]
         decision = json.loads(example.split("```json\n")[1].split("```", 1)[0])
@@ -75,6 +86,8 @@ class ControllerTests(StagedTools):
         step("design-review")
         self.write("review.json", report_for(ARCHITECTURE))
         self.invoke(tool, args, "READY")
+        self.write("architecture.json", dict(decision, reason="Changed after review"))
+        self.invoke(tool, args, "BLOCKED")
         (self.root / "review.json").unlink()
         decision["selected"] = "memory"
         self.write("architecture.json", decision)

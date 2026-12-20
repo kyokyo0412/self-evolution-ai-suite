@@ -1,5 +1,5 @@
 # Development profiles for TDD Team
-**Document Revision:** 7
+**Document Revision:** 10
 
 ## Delivery record
 
@@ -16,6 +16,14 @@ Take a second pass as a skeptical reviewer. Find the cheapest implementation tha
 ```
 
 ### Decompose and simulate
+
+Set optional `priority` on leaves when work competes. The queue orders
+`integrity` before `core` (default), then `refinement`. A prerequisite
+inherits the urgency of its most urgent dependent. For example, prepare a
+snapshot before testing rollback, then implement the ordinary save path,
+then refine spacing. A required visual or interaction outcome belongs in
+`core`. Ordering never removes a required check. NEXT includes the actor,
+goal, acceptance, counterexample and resolution for the selected leaf.
 
 In `design.json`, use one root per original ID. Sketch all roots before drilling into the riskiest branch. Split a function when it crosses ownership boundaries or has independently testable outcomes. Give each child a unique ID, owner and action. Stop at one observable behavior with one owner. Omit children at a leaf. Reuse shared implementation paths across distinct cases.
 
@@ -66,7 +74,7 @@ Suppose saved filters must survive a reload and Reset must clear them permanentl
 
 ## Resume one function
 
-Use the same directory and filenames as the delivery record. Order child lists by prerequisite, then risk. Add `"depends":["delete"]` to a leaf that needs the delete leaf. Dependencies name leaves across the whole record. Put them first and split circular responsibilities before coding. A small independent change needs no extra files.
+Use the same directory and filenames as the delivery record. Add `"depends":["delete"]` to a leaf that needs the delete leaf. The queue resolves prerequisites across the record regardless of list order. Split circular responsibilities before coding. A small independent change needs no extra files.
 
 ```sh
 python3 "$skill_dir/scripts/focus.py" . --build B
@@ -98,6 +106,12 @@ On a passing row, add a `review` object. Challenge correctness, recovery and any
 An unavailable prerequisite gets a current `BLOCKED` row with its reason in `observed`. Work on independent rows, then resolve deferred IDs. A stale build reopens observations. Recheck dependencies after a correction. `NEXT` is work remaining, even though the query succeeded. Only `READY` includes the delivery record checks. Inspect the referenced files and actual output before closure.
 
 ## Retrieve engineering evidence
+
+Inspect `conflicts` alongside `matches`. A literal sequence matching the entire
+disqualifier moves a suggestion to conflicts. Check context and negation manually.
+Equivalent rule, applicability and exception text occupy one result slot.
+Search results cannot prove applicability. Verify a candidate with the current
+caller and a counterexample before adding it to a delivery decision.
 
 Start with `python3 "$skill_dir/scripts/recall.py" "retry timeout"` to search the installed examples. These are candidate rules. Read the cited file under the scripts directory and compare its assumptions with the current case. A benchmark scenario is a suggested probe, not measured performance.
 
