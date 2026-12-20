@@ -54,13 +54,7 @@ For test-harness changes, inject a failing child and verify the gate fails.
 Record actual exit statuses, skips, and remaining limitations. Do not suppress
 failures or replace behavior checks with keyword-only checks.
 
-When agent trials are authorized and trusted adapters are available, use TDD Team's `run_trials.py` to capture separate baseline and candidate reports. Retain the initial conditions and failed trial directory. Treat fixture adapters as harness checks only.
-
-For agent behavior changes, retain a reproducible failure case and run the affected regression first. When comparable agent trials exist, use TDD Team's installed `scripts/benchmark.py` and development profiles to compare the same prompts, fixtures, model and budget. Record lost checks, gains, token use and evidence paths. A regression blocks recommending adoption. For missing trials, report behavioral impact as unmeasured. Never infer model improvement from instruction checks alone. Preserve the original failure for the next evaluation. Do not initiate paid trials or install changes without applicable authorization.
-
 ## Step 5: Evolution report and handover
-
-When the task includes curating local experience, use TDD Team's `recall.py --capture` workflow for reviewed rules with independent, sanitized evidence. Keep a concrete disqualifying case and recheck changed evidence before reuse.
 
 Write `.ai-suite/layer4-evolutionary/reflection/evolutions/REFLECTION-<ISO-timestamp>.md`
 alongside other evolution reports with these sections:

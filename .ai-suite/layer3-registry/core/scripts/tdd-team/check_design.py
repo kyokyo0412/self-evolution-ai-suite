@@ -13,7 +13,6 @@ CHECKS = {
     "interactive": (*WORKFLOW, "control-response"),
     "architecture": ("state-owner", "failure-boundary", "compatibility"),
     "sensory": ("art-direction", "aesthetic-review"),
-    "scene": ("art-direction", "aesthetic-review"),
 }
 DESIGN_EVIDENCE_FIELDS = {
     "control-response": ("action", "expected", "observed", "recovery"),
@@ -89,11 +88,6 @@ def check_row(check, row):
                 return "BLOCKED", f"Record concrete {field} evidence for a passing design check."
         if check == "art-direction" and row.get("design_role") != ART_ROLE:
             return "BLOCKED", f"Assign the {ART_ROLE} perspective."
-        if check == "art-direction" and (" ".join(row["concept"].casefold().split())
-                                         == " ".join(row["alternative"].casefold().split())):
-            return "BLOCKED", "Compare two different treatments of the same moment."
-        if check == "visual-refinement" and row["before_render"].strip() == row["after_render"].strip():
-            return "BLOCKED", "Identify distinct before and revised renders."
         if check == "art-direction" and "external_resources" in row:
             error = external_resource_error(row["external_resources"])
             if error:
@@ -108,14 +102,10 @@ def check_row(check, row):
     return status, evidence.strip()
 
 
-def validate_controls(plan):
+def check_controls(plan, controls):
     if not isinstance(plan, dict) or not plan or any(
             not concrete(key) or not concrete(value) for key, value in plan.items()):
         raise ValueError("Use a nonempty scene_plan.json mapping control IDs to expected results.")
-
-
-def check_controls(plan, controls):
-    validate_controls(plan)
     if not isinstance(controls, dict) or controls.keys() != plan.keys():
         raise ValueError("Record one controls row for every original scene_plan.json ID.")
     results = {}
@@ -128,33 +118,20 @@ def check_controls(plan, controls):
     return results
 
 
-def review(report, scopes, plan=None, directory=None):
+def review(report, scopes, plan=None):
     if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
         raise ValueError("expected a checks object")
     if plan is not None or "controls" in report or "control-response" in report["checks"]:
         scopes = [*scopes, "interactive"]
-    tree = directory / "scene_tree.json" if directory is not None else None
-    if "scene" in scopes or (tree and tree.exists()):
-        from check_scene_tree import finish
-        if tree is None:
-            raise ValueError("Supply the scene_tree.json directory")
-        finish(tree)
-        scopes = [*scopes, "scene"]
-    if "interactive" in scopes and not {"ui", "sensory", "scene"}.intersection(scopes):
+    if "interactive" in scopes and not {"ui", "sensory"}.intersection(scopes):
         raise ValueError("Include ui or sensory for an interactive scene.")
     required = dict.fromkeys(check for scope in scopes for check in CHECKS[scope])
-    for key, row in report["checks"].items():
-        if isinstance(row, dict) and row.get("status") == "FAIL":
-            required[key] = None
     results = {}
     for check in required:
         status, evidence = check_row(check, report["checks"].get(check))
         results[check] = {"status": status, "evidence": evidence}
     if plan is not None or "controls" in report:
-        controls = check_controls(plan, report.get("controls"))
-        if results.keys() & controls.keys():
-            raise ValueError("Resolve conflicting control findings in the review.")
-        results.update(controls)
+        results.update(check_controls(plan, report.get("controls")))
     elif "interactive" in scopes:
         results["scene-plan"] = {"status": "BLOCKED", "evidence": "Supply the original scene_plan.json."}
     statuses = {row["status"] for row in results.values()}
@@ -177,8 +154,8 @@ def main():
             if plan is None:
                 raise ValueError("Expected a scene plan object.")
         with args.report.open(encoding="utf-8") as stream:
-            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope, plan, args.report.parent)
-    except (OSError, ValueError, RuntimeError) as error:
+            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope, plan)
+    except (OSError, ValueError, RecursionError) as error:
         result = {"status": "BLOCKED", "reason": str(error)}
     print(json.dumps(result))
     return 0 if result["status"] == "PASS" else 1

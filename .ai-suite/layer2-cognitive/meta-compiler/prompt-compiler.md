@@ -14,6 +14,8 @@ triggers:
 
 # Prompt Compiler
 
+For inline work reuse the caller's checklist. Capture the outcome, key risk and observable check once. If already present, continue directly to the next unfinished action. Leave design comparisons and verification to the delivery workflow.
+
 ## Inputs and mode selection
 
 Resolve the user's outcome, available context, intended deliverable, constraints, and acceptance evidence. Select one mode from the actual request:
@@ -31,15 +33,6 @@ Distinguish verified facts, proposed changes, assumptions, and unknowns. When as
 
 ## Step 2: Execution brief
 
-Judge depth by the requested result, even for one sentence. In the existing brief,
-identify what must be visible or usable, the hardest relationship to get right,
-and how to expose a shallow imitation. Reuse a verified solution for routine
-work. For consequential choices compare two plausible approaches on that
-point and carry the decision into design. Infer reversible details.
-For a new animation or scene, carry the focal action, physical contacts, camera
-and playback check into TDD Team's recursive scene design. In inline mode start
-the first authorized action immediately. Reuse the brief across phases.
-
 Include only the detail needed by the task:
 
 - **Context:** Relevant paths, existing behavior, verified dependencies, and unresolved facts.
@@ -53,16 +46,6 @@ Include only the detail needed by the task:
 Include evidence-backed vulnerabilities only when relevant. Never invent APIs, tools, facts, security findings, or defect-free certification. Do not request private internal deliberation; ask for concise decisions and observable evidence.
 
 ## Step 3: Presentation and handoff
-
-For large repositories start with a narrow symbol and module query. Keep one owner, caller, test and active outcome in the working brief. Expand the search only for an unresolved dependency or contradictory observation. On a controller handoff, carry the build, failed selector and next action.
-
-For software changes carry the task type, relevant risks, affected caller, state invariant and distinguishing test into the brief. Preserve the requested coverage metric and comparison operator. Route a defect to diagnosis, a refactor to characterization and new behavior to an executable counterexample.
-
-For complex tasks, give the receiving workflow the next independently testable outcome, its prerequisites, the highest risk assumption and a check that could disprove it. Keep the original scope accessible. Bring forward only applicable, source-checked experience. On resume, discard conclusions invalidated by changed inputs.
-
-For software delivery, preserve the actor, goal and observable acceptance example for each outcome. Trace explicit requests to the user's words. For implicit behavior, explain what breaks without it. For derived constraints, identify the caller or specification. Keep optional ideas outside required scope. Carry each ID, a plausible false success and the observation that exposes it into design and verification.
-
-For multi-part changes give each observable outcome a short ID in the existing brief. Carry these IDs into delivery. Preserve user constraints and label assumptions. For the highest risk outcome, describe a plausible incomplete solution and the observation that would expose it.
 
 For a scene brief, lead with the deliverable and its behavior. Distinguish a playable product from a passive export. Carry each control and expected outcome into the development checklist and preserve the original system requirements through art review. For interactive scenes, hand these cases to the delivery workflow as the basis for `scene_plan.json`.
 

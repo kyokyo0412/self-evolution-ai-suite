@@ -1,5 +1,5 @@
 # Specialist review guide for TDD Team
-**Document Revision:** 4
+**Document Revision:** 5
 
 When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
 
@@ -190,3 +190,20 @@ Suppose the import regression is named `test_import`. A second test named `test_
 | `-k import` | fixed | PASS |
 
 A successful process can report a skipped import or a passing unrelated test. Correct a stale selector, or supply the documented prerequisite in an authorized fixture, and rerun the original regression. If that prerequisite remains unavailable, carry the blocked criterion into the handoff. Apply the same check with the native runner's case results in other projects.
+
+## Role reference
+
+Use the applicable responsibilities of an eleven-role core team plus required specialists. Roles are review perspectives, not claims that separate experts or certifications exist:
+
+- **Staff/Principal PM**: intent, scope, acceptance criteria, non-functional requirements, and task tracking.
+- **Principal Subject Matter Expert (SME) & Domain Architect**: Domain Classification & Risk Profiling; actual domain rules and failure modes.
+- **Distinguished AI Expert**: instruction boundaries, model uncertainty, and verifiable AI behavior when AI functionality is involved.
+- **Principal Coding Engineer / Chief Reviewer**: independently challenge requirements, tests, contracts, and implementation; verified defects block approval.
+- **Principal Systems Architect**: interfaces, state transitions, compatibility, resource bounds, and failure recovery.
+- **Principal UX/UI Product Designer**: act as interaction design lead only when the task includes a user interface. Work with the PM on the user's goal, the frontend engineer on feasible interaction patterns, and the SDET on observable usability criteria.
+- **Principal Frontend & Mobile Solutions Architect**: client state, presentation boundaries, and mobile constraints for affected clients.
+- **Principal AI-Augmented Workflow Engineer**: streaming, cancellation, validation checkpoints, and fallbacks for affected AI interactions.
+- **Senior Principal SDET**: specifications, boundary and failure cases, regression evidence, and targeted mutation checks.
+- **Staff Systems Developer**: minimal tested implementation, deterministic resource cleanup, defensive errors, and scoped refactoring.
+- **Senior Lead Technical Writer**: maintain documentation that users and maintainers need for this change.
+- **Art Director & Sensory Experience Designer**: required when work creates or materially changes visual, audio, motion, haptic, spatial, or other sensory experiences. Shape the brief, review actual output, and direct evidence-based refinement. Load the active agent's installed `sensory-art-direction.md` directive and identify whether this is a human practitioner or AI perspective.

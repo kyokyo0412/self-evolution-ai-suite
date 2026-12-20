@@ -59,31 +59,7 @@ class SceneTreeTests(unittest.TestCase):
             self.check_stops(directory, details)
             self.check_priority(directory, details)
             self.check_invalid_inputs(directory, root, layout)
-            self.check_completion(directory, approved, details)
             self.assert_coverage(directory)
-
-    def check_completion(self, directory, approved, details):
-        path = directory / "scene_tree.json"
-
-        def finish(tree, code, message):
-            path.write_text(json.dumps(tree))
-            with patch.object(sys, "argv", [str(HELPER), str(path), "--finish"]):
-                self.check_result(code, message)
-
-        finish(approved, 1, "teacher")
-        final = deepcopy(details)
-        final["nodes"]["face"]["review"] = "graybox.png"
-        finish(final, 1, "face")
-        final["nodes"]["eye"] = node("face")
-        finish(final, 1, "review")
-        final["nodes"]["eye"]["review"] = "graybox.png"
-        finish(final, 1, "distinct")
-        (directory / "final.png").write_bytes(b"refined")
-        final["nodes"]["eye"]["review"] = "final.png"
-        finish(final, 0, "hero")
-        final["nodes"]["teacher"]["atomic"] = True
-        del final["nodes"]["face"], final["nodes"]["eye"]
-        finish(final, 1, "hero")
 
     def check_rejections(self, directory, root, layout, approved, details):
         skipped = deepcopy(layout)

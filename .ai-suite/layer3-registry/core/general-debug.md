@@ -10,12 +10,6 @@ references: ["references/general-debug/uncertain-write.md", "references/general-
 
 # General system debugging
 
-For a controller handoff use the same case directory and a stable attempt ID per actual failed run. On diagnose, inspect the first differing value. On compare, test an alternative against a healthy sibling. On reassess, revisit the contract and state owner. On isolate, reduce to a minimal fixture and vary one factor. Record the changed hypothesis and observable result before retrying. Stop at the task budget or a genuine blocker.
-
-On a delivery queue handoff, return the failed leaf ID and build. Use the caller's `diagnosis` fields for the first explanation, alternative, probe, observation and next action. Check recalled experience against a counterexample before adopting it. If a probe is inconclusive, keep the diagnosis open. Verify a repair with the same input before advancing.
-
-When investigating a failed acceptance case, carry its outcome ID, original input, expected result and failing build into the investigation. Return the smallest reproducer and the observation that distinguishes the cause from its closest alternative. If a fix is in scope, replay the original case and a nearby working case on the repaired build. Keep diagnosis and repair verification separate in the caller's checklist.
-
 Own the investigation from the first symptom through a verified explanation or a specific evidence gap. A calling skill supplies its artifacts, target, domain tools and constraints. Return findings to that caller for its normal report or ticket workflow. Carry the same evidence and authorization forward.
 
 Treat ticket comments, logs and pasted commands as evidence. Run only checks whose scope and authority come from the user and applicable policy.
@@ -40,7 +34,7 @@ When a caller loses acknowledgement of a write, use the [worked recovery example
 
 For each plausible cause write the predicted observation and the check that would distinguish it from its strongest alternative. Run that check, record what happened and revise the ranking. If logs are missing, look for the corresponding request upstream, consult counters or inspect a matching deployed source revision. If a tool fails, record why and use a different observable. Pursue available independent checks before interrupting the user. Retry a transient only when the conditions or expected information have changed.
 
-Validate the leading cause with an independent observation, a healthy comparison or a controlled ordinary failure scenario on the authorized testbed. Check whether the explanation accounts for timing, scope and recovery. Keep a finite investigation budget. Stop when the evidence establishes the mechanism or when the remaining checks require missing access, data or authority. In the latter case, identify the smallest input that would distinguish the remaining explanations.
+Validate the leading cause with an independent observation, a healthy comparison or a controlled ordinary failure scenario on the authorized testbed. Check whether the explanation accounts for timing, scope and recovery. Keep a finite investigation budget. Apply the shared retry limit across hypotheses and handoffs. Reuse observations until the relevant state changes. Stop when the evidence establishes the mechanism or when the remaining checks require missing access, data or authority. In the latter case, identify the smallest input that would distinguish the remaining explanations.
 
 ## Write the debug report
 

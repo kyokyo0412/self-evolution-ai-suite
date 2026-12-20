@@ -20,7 +20,6 @@ _render_base_guidance() {
 
 ### Capability selection and precedence
 Select skills by their documented invocation conditions and load detailed workflows only when relevant.
-For a new animation, game scene or visual composition, even from a one-line brief, use TDD Team's recursive scene design during art design. Continue through implementation, playback and verification in the same task.
 For complex authorized tasks use prompt-compiler Inline analysis mode and continue the task.
 For a reusable prompt request use Draft prompt mode and return the requested prompt artifact.
 Current user instructions and applicable host
@@ -43,9 +42,9 @@ After a complex implementation or repeated failed attempts, apply that protocol 
 the authorized task scope. Keep evolution reports and leave changes uncommitted.
 
 ### Memory System
-Your agent name is \`$agent\`. Review project memory in \`.ai-memory/$agent/index/\`
+Your agent name is \`$agent\`. Only when prior decisions affect this task, review project memory in \`.ai-memory/$agent/index/\`
 and global task history in \`~/.ai-suite/memory/$agent/tasks/\`.
-Run the installed memory helpers in Bash from the project directory. Replace
+For that lookup, run the installed memory helpers in Bash from the project directory. Replace
 \`keyword\` with the expression to search for.
 
 \`\`\`sh
@@ -105,8 +104,6 @@ _render_policies() {
   printf 'For documented safety-critical work, load %s/meta/layer3-registry/directives/nuclear-safety.md.\n' "$target"
   printf 'Use %s/meta/layer3-registry/directives/step-action-visibility.md for progress reporting.\n' "$target"
   [[ "$agent" != cursor ]] || return 0
-  printf 'For document diagrams, load %s/meta/layer3-registry/directives/document-diagrams.md.\n' "$target"
-  printf 'For visual, audio or other sensory changes, load %s/meta/layer3-registry/directives/sensory-art-direction.md.\n' "$target"
   for relative in layer3-registry/rules layer4-evolutionary/rules layer2-cognitive/rules \
     "layer1-abstraction/agents/$agent/rules"; do
     _render_policy_directory "$suite/$relative"

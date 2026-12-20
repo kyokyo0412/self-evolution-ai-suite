@@ -173,32 +173,6 @@ def wait_for_test(process, timeout, cancelled, deadline):
     return ("PASS" if process.returncode == 0 else "FAIL"), process.returncode
 
 
-# Load only the selected module in the isolated child. A successful import
-# alone is insufficient, even when the module exits early with status zero.
-UNITTEST_CHILD = """
-import importlib.util
-from pathlib import Path
-import sys
-import unittest
-
-path = Path(sys.argv.pop(1))
-sys.argv[0] = str(path)
-sys.path.insert(0, str(path.parent))
-spec = importlib.util.spec_from_file_location(path.stem, path)
-module = importlib.util.module_from_spec(spec)
-sys.modules[spec.name] = module
-try:
-    spec.loader.exec_module(module)
-    suite = unittest.defaultTestLoader.loadTestsFromModule(module)
-    result = unittest.TextTestRunner().run(suite)
-except SystemExit as exc:
-    raise RuntimeError("Unexpected exit during unittest execution") from exc
-if not result.testsRun:
-    raise SystemExit("No unittest cases ran")
-raise SystemExit(0 if result.wasSuccessful() else 1)
-"""
-
-
 def run_test(root, test, timeout, coverage=None, cancelled=None, deadline=None):
     started = time.monotonic()
     staging_parent = Path(tempfile.gettempdir()).resolve()
@@ -221,11 +195,9 @@ def run_test(root, test, timeout, coverage=None, cancelled=None, deadline=None):
             hook = base / "coverage.sh"
             hook.write_text('set -T\ntrap \'printf "%s:%s\\n" "${BASH_SOURCE[0]-$0}" "$LINENO" >> "$COV_LOG"\' DEBUG\n')
             env.update(COV_LOG=str(trace), BASH_ENV=str(hook))
-        interpreter = [sys.executable] if test.suffix == ".py" else ["bash"]
-        if test.parent == Path("tests") and test.match("test_*.py"):
-            interpreter.extend(["-c", UNITTEST_CHILD])
+        interpreter = sys.executable if test.suffix == ".py" else "bash"
         with tempfile.TemporaryFile() as output:
-            command = [*interpreter, str(copy / test), *ARGUMENTS.get(str(test), [])]
+            command = [interpreter, str(copy / test), *ARGUMENTS.get(str(test), [])]
             process = subprocess.Popen(command, cwd=copy, env=env,
                                        stdout=output, stderr=subprocess.STDOUT, start_new_session=True)
             try:

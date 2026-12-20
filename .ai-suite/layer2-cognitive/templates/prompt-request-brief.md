@@ -11,14 +11,6 @@
 
 ## Constraints and acceptance
 
-For software changes capture `task type | risks | caller and owner | invariant | baseline and final test outcome`.
-
-For complex tasks, identify the active outcome, prerequisites, source of relevant experience, assumption at risk and next observable check. Reuse the delivery record on resume.
-
-For multi-part work reuse one line per outcome in the delivery checklist.
-
-`ID | kind and source | actor and goal | action and expected result | behavior to preserve | counterexample and resolution`
-
 - **Applicable rules:** `[project rules, compatibility, memory safety/resource cleanup, dynamic assertions, and tool/resource limits when relevant]`
 - **Known facts and unknowns:** `[source-backed contracts; unresolved essential context]`
 - **Scene behavior, when affected:** `[playable or passive, required inputs, expected visible outcomes, recovery and final replay for each scene_plan.json entry]`

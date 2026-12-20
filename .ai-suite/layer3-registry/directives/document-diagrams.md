@@ -5,6 +5,7 @@ These standards apply whenever a skill creates, updates, or publishes a document
 ## Source and embedding
 
 - Draw each diagram as a standalone `.svg` asset. Embed it in Markdown with a relative image link and descriptive alt text, such as `![Control-plane request flow](assets/request-flow.svg)`.
+- Do not draw diagrams with Mermaid fences, ASCII/Unicode art, Markdown tables, or character-based flowcharts. Do not put SVG markup in a Markdown code fence; keep the editable vector source in its own `.svg` file.
 - Keep the SVG beside the document or in a clear `assets/` subdirectory. Use meaningful filenames and preserve linked SVG assets when revising or cleaning documents.
 - Include a diagram only when it helps the reader understand a verified relationship, flow, boundary, or comparison. Split different questions into separate diagrams instead of cramming them together.
 - Existing Mermaid diagrams may be preserved or converted when compatibility requires it, but must not be used as the source for new diagrams.
@@ -26,6 +27,4 @@ These standards apply whenever a skill creates, updates, or publishes a document
 
 ## Negative Constraints
 
-- [X] Do not draw diagrams with Mermaid fences, ASCII/Unicode art, Markdown tables, or character-based flowcharts.
-- [X] Do not put SVG markup in a Markdown code fence. Keep the editable vector source in its own `.svg` file.
 - [X] Do not replace the editable SVG source with a screenshot or raster-only drawing.
