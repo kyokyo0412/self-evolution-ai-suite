@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 8
+**Document Revision:** 9
 
 ## Before implementation
 
@@ -133,8 +133,12 @@ Use one directory per scenario. Before drawing, save `scene_plan.json` beside th
 Interactive reports require the original plan, including when upgrading an older summary-only report. Keep the summary checks above. Add a top-level `controls` object to the report with exactly the planned IDs. For each ID, use a row like this and copy the original expected result verbatim.
 
 ```json
-{"status":"PASS","action":"Press Pause while moving","expected":"Wheel stops","observed":"Angle held for ten frames while the baseline advanced","recovery":"Resume restarted rotation","evidence":"ride.spec pause case on build 12"}
+{"status":"PASS","action":"Press Pause while moving","expected":"Wheel stops","observed":"Wheel stops","no_input":"Wheel turns","recovery":"Resume restarted rotation","evidence":"ride.spec build 12 held the angle for ten frames while the baseline advanced"}
 ```
+
+For each control, derive `observed` from a real test using the plan's exact outcome vocabulary. Put measurement details in `evidence`. Replay from the same start without input for the same duration and record `no_input`. Choose a start where doing nothing misses the target. Replay older prose-only records. Never copy the expectation as evidence.
+
+For measurable behavior use a named metric with inclusive bounds in the plan, for example `{"pitch":{"expected":"Side view","metric":"elevation_deg","min":-5,"max":5}}`. In the row above use the corresponding action, outcome labels, recovery and evidence, plus `"metric":"elevation_deg","value":2,"no_input":75`. Measure relative to the orbital plane with simulation time fixed. A locked camera at 75 degrees must fail. Test framing separately. The checker compares reported data and cannot authenticate a capture or discover abilities omitted from the plan.
 
 Run `python3 "$skill_dir/scripts/check_design.py" review.json --scope sensory --scope interactive` for a scene without a UI. Use `ui` in place of `sensory` for a viewer with controls on screen. The adjacent plan activates interaction checks even if the interactive flag is omitted. Compare the observed behavior with the expectation before assigning status. The script cannot infer missing requirements from an unmarked art report.
 

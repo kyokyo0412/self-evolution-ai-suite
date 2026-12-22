@@ -106,7 +106,9 @@ Choose a nearby passing feature as a pattern for APIs, error handling and tests.
 
 For a scene, apply principle 6 and decide what the user can control before planning artwork. Record each supported input, expected state change, visible result and recovery in the acceptance checklist. Keep these rows open through Phase 4. Consult the applicable rows in [product design](references/tdd-team/product-design.md).
 
-For an interactive scene, create a dedicated review directory now. Save `scene_plan.json` there as a JSON object mapping each control ID to its expected visible outcome. Keep this baseline separate from the mutable visual tree. Change it only when the requirement changes. See the [scene example](references/tdd-team/design-review.md#interactive-scene-example).
+Before listing controls, split each essential compound action into independently testable abilities. Check conventions across relevant domains, including interaction, against project evidence or a reliable reference when uncertain. Record supported abilities and justified exclusions in the checklist. Respect explicit limits. For free orbit, separate azimuth and elevation.
+
+For an interactive scene, create a dedicated review directory now. Save `scene_plan.json` there as a JSON object mapping each control ID to its expected visible outcome. Give each independent ability its own ID. Use bounded metrics for measurable outcomes. Keep this baseline separate from the mutable visual tree. Change it only when the requirement changes. See the [scene example](references/tdd-team/design-review.md#interactive-scene-example).
 
 For a consequential change, select the smallest applicable row in the [development profiles](references/tdd-team/development-profiles.md). Record the normal caller, the component that owns the durable or observable result, and one failure that could violate the requirement even if the happy path passes. Reuse the acceptance checklist for this work.
 
@@ -160,6 +162,8 @@ Review contracts against Phase 1 and write contract checks where useful. Archite
 
 The specialist proposes a domain solution and explains why it preserves the rule. The architect and developer trace it through the owning component and affected callers, then challenge it with the counterexample and a feasible alternative. To resolve conflicting rules, name the decision owner and compare the sources with the expected outcome. Record the chosen design and the requirement or test it changes. If a material product decision remains open, defer its dependent work and continue independent work.
 
+Walk each essential example from a concrete starting state through input, state owner, visible result and recovery before coding. In the existing design review, name a plausible partial implementation and the test that would reject it. If it could pass, repair the requirement and test plan first.
+
 Gate: no unresolved contradiction in required behavior or interfaces. After domain and architecture review, trace each essential requirement through the design to its test. Run `python3 scripts/check_design.py review.json --scope design` on the same record. Before Phase 3 require PASS and report the key decision and counterexample. Correct missing evidence or mark dependent work blocked. Recheck affected gates when assumptions change.
 
 ### Phase 3 -- Red-Green-Refactor
@@ -196,6 +200,8 @@ Run applicable integration, end-to-end, and regression checks in isolation. Ensu
 Use Fault Injection and chaos testing for relevant failure models. Remote mutations require actual task-specific authority. For unavailable services/platforms, record `NOT_RUN` or `BLOCKED`, missing prerequisites, and residual risk.
 
 Apply **Automatic product iteration** from `primary-rule.md` here. Use the integrated build for the second pass. For example, interrupt a save, retry and reopen the result to detect duplicate writes. For a verified defect, return only to the affected RED case and its repair. Compare before and after in the existing checklist. Refresh affected captures and replay controls after changes.
+
+On that second pass, derive a challenge from the original user goal without using the plan, control list or implementation as prompts. Try a different starting state or path on the build before consulting the checklist. Record what was unreachable or missing. Identify self-review honestly.
 
 Check the original quality criterion through the real user workflow. Record the observed result in the same checklist.
 

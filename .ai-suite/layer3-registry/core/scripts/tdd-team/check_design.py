@@ -1,6 +1,7 @@
 """Check that a design review records outcomes for the selected scopes."""
 import argparse
 import json
+import math
 from pathlib import Path
 import re
 
@@ -108,18 +109,59 @@ def check_row(check, row):
     return status, evidence.strip()
 
 
-def check_controls(plan, controls):
-    if not isinstance(plan, dict) or not plan or any(
-            not concrete(key) or not concrete(value) for key, value in plan.items()):
+def finite(value):
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def expectation(spec):
+    if concrete(spec):
+        return spec
+    if (isinstance(spec, dict) and set(spec) == {"expected", "metric", "min", "max"}
+            and concrete(spec["expected"]) and concrete(spec["metric"])
+            and finite(spec["min"]) and finite(spec["max"]) and spec["min"] <= spec["max"]):
+        return spec["expected"]
+    raise ValueError("Plan a result label or a named metric with finite ordered bounds.")
+
+
+def compare_control(spec, row):
+    if row["expected"] != expectation(spec):
+        return "BLOCKED", "Restore the original expected result."
+    if row["observed"] != row["expected"]:
+        return "FAIL", "Observed outcome differs from the planned label."
+    baseline = row.get("no_input")
+    if isinstance(spec, str):
+        if not concrete(baseline):
+            return "BLOCKED", "Record the no-input outcome label."
+        unchanged = baseline.strip().casefold() == spec.strip().casefold()
+    else:
+        value = row.get("value")
+        if row.get("metric") != spec["metric"] or not finite(value) or not finite(baseline):
+            return "BLOCKED", "Record the planned metric and both finite measurements."
+        if not spec["min"] <= value <= spec["max"]:
+            return "FAIL", "Input measurement outside planned bounds."
+        unchanged = spec["min"] <= baseline <= spec["max"]
+    if unchanged:
+        return "FAIL", "No-input run also satisfies the target. Use a discriminating start state."
+    return "PASS", row["evidence"].strip()
+
+
+def validate_plan(plan):
+    if not isinstance(plan, dict) or not plan or not all(map(concrete, plan)):
         raise ValueError("Use a nonempty scene_plan.json mapping control IDs to expected results.")
+    for spec in plan.values():
+        expectation(spec)
+
+
+def check_controls(plan, controls):
+    validate_plan(plan)
     if not isinstance(controls, dict) or controls.keys() != plan.keys():
         raise ValueError("Record one controls row for every original scene_plan.json ID.")
     results = {}
-    for key, expected in plan.items():
+    for key, spec in plan.items():
         row = controls[key]
         status, evidence = check_row("control-response", row)
-        if status == "PASS" and row["expected"] != expected:
-            status, evidence = "BLOCKED", "Restore the original expected result."
+        if status == "PASS":
+            status, evidence = compare_control(spec, row)
         results[f"control/{key}"] = {"status": status, "evidence": evidence}
     return results
 
@@ -128,6 +170,8 @@ def review(report, scopes, plan=None):
     if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
         raise ValueError("expected a checks object")
     planning = set(scopes) <= {"requirements", "design"}
+    if planning and plan is not None:
+        validate_plan(plan)
     if not planning and (plan is not None or "controls" in report or "control-response" in report["checks"]):
         scopes = [*scopes, "interactive"]
     if "interactive" in scopes and not {"ui", "sensory"}.intersection(scopes):

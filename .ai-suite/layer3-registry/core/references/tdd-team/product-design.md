@@ -1,7 +1,9 @@
 # Product design by user task
-**Document Revision:** 1
+**Document Revision:** 2
 
 Use the rows that fit the user's goal. A product can fit several rows. Treat the capabilities as candidates and keep explicit exclusions. For each essential task record an entry point, action, expected result, recovery and verification in the current checklist.
+
+For example, define side view relative to the orbital plane. Start above it. Can the user reach the plane, inspect the intended target, then restore the overview with time held fixed? For free orbit, probe horizontal and vertical drags separately. Lock elevation in a test double or replay a failing trace. The vertical test must fail even if the horizontal test passes. A side preset can satisfy a preset-only brief. Do not infer a specific gesture from a destination alone.
 
 | Product | Commonly missed need | State or contract | Acceptance example |
 |---|---|---|---|

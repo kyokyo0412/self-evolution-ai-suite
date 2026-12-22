@@ -127,6 +127,10 @@ class DesignReviewTests(unittest.TestCase):
                     report.write_text(json.dumps(data))
                     self.invoke(tracer, report, ["design"], "BLOCKED")
                     row[field] = value
+            plan.write_text('{"zoom":{"expected":"Close","metric":"distance","min":2,"max":1}}')
+            report.write_text(json.dumps(data))
+            self.invoke(tracer, report, ["design"], "BLOCKED")
+            plan.write_text('{"zoom":"Inspect item"}')
             del data["checks"]["domain"]
             report.write_text(json.dumps(data))
             self.invoke(tracer, report, ["requirements"], "BLOCKED")
@@ -173,15 +177,50 @@ class DesignReviewTests(unittest.TestCase):
         row.update(action="Pause", expected="Wheel stops", observed="Angle held",
                    recovery="Resume restores motion")
         verify("BLOCKED")
-        data["controls"] = {"pause": row.copy()}
+        data["controls"] = {"pause": dict(row, observed="Wheel stops", no_input="Wheel turns")}
         verify("BLOCKED")
         resume = data["controls"]["resume"] = dict(row, action="Resume")
         verify("BLOCKED")
         resume.update(expected="Wheel turns", observed="Angle advanced", status="FAIL")
         verify("FAIL")
-        resume.update(status="PASS")
+        resume.update(status="PASS", observed="Wheel stops", no_input="Wheel stops")
+        verify("FAIL")
+        del resume["no_input"]
+        resume.update(observed="Wheel turns")
+        verify("BLOCKED")
+        resume.update(no_input="Wheel turns")
+        verify("FAIL")
+        resume.update(no_input="Wheel stops")
         verify("PASS")
         verify("BLOCKED", "workflow")
+        plan.write_text('{"orbit":"Side view"}')
+        data["controls"] = {"orbit": dict(row, action="Drag right", expected="Side view",
+                                          observed="Azimuth changed, still overhead")}
+        verify("FAIL")
+        axis = {"expected": "Side view", "metric": "elevation_deg", "min": -5, "max": 5}
+        plan.write_text(json.dumps({"yaw": "Turned", "pitch": axis}))
+        pitch = dict(row, action="Drag vertically", expected="Side view", observed="Side view",
+                     metric="elevation_deg", value=75, no_input=75)
+        data["controls"] = {"yaw": dict(row, action="Drag right", expected="Turned",
+                                        observed="Turned", no_input="Front")}
+        verify("BLOCKED")
+        data["controls"]["pitch"] = pitch
+        verify("FAIL")  # Locked elevation despite a claimed side view.
+        pitch.update(value=5, no_input=0)
+        verify("FAIL")
+        pitch.update(no_input=75)
+        verify("PASS")
+        pitch.update(value=-5)
+        report.write_text(json.dumps(data))
+        self.invoke(tracer, report, ["interactive", "sensory"], "PASS")
+        for change in (dict(value=True), dict(value=float("nan")), dict(metric="yaw"),
+                       dict(no_input=None)):
+            data["controls"]["pitch"] = dict(pitch, **change)
+            verify("BLOCKED")
+        data["controls"]["pitch"] = pitch
+        for bad in (dict(min=6), dict(max=None), dict(metric=""), dict(expected="")):
+            plan.write_text(json.dumps({"yaw": "Turned", "pitch": dict(axis, **bad)}))
+            verify("BLOCKED")
         for invalid in ("null", "{}", "[]", '{"pause":"TODO"}', '{"":"Wheel stops"}'):
             plan.write_text(invalid)
             verify("BLOCKED")
