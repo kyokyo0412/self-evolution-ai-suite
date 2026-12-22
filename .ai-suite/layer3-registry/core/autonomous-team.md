@@ -35,6 +35,8 @@ For a shared product rule, reproduce the reported caller and verify the repair t
 
 ## Execution Protocol
 
+During Plan, follow TDD Team Phases 1 and 2 using its installed design review guide and checker. Require `--scope requirements` before design and `--scope design` after domain and architecture review before implementation. Reuse the same review.json and passing evidence across handoffs. Keep dependent work blocked on missing required evidence.
+
 Apply principle 6 in `primary-rule.md` during planning. Derive essential tasks from the original user goal, then trace each action through the owning state to its result and recovery check. For examples, consult TDD Team's installed product design reference when available.
 
 For interactive scenes, save the control checklist as `scene_plan.json` beside the final review before art work begins. Follow the TDD Team design review format for each control and add `--scope interactive` to the visual review. Return from the art substep to implementation and replay each input and recovery on the final build. For new or substantially redesigned visual compositions, load TDD Team's installed `recursive-scene-design.md`. Review the whole graybox, then run `check_scene_tree.py` before each one-parent expansion and inspect the resulting render before further work. For audio, listen to the complete rough mix before refining the focal cue, then replay the combined experience.

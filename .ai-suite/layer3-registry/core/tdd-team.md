@@ -18,6 +18,8 @@ Deliver the requested change through five phases. Preserve existing behavior out
 
 ## Start a product fix
 
+Use this example across the five phases. Complete the Phase 1 and Phase 2 gates below before step 3, even for a small fix. Reuse one [design review record](references/tdd-team/design-review.md) throughout.
+
 1. Reproduce one reported example at its public entry point. Write down the expected result from the contract before changing code.
 2. Follow the value to the component that owns the rule. Find its callers. If two callers share it, use the reported caller for RED and a second caller to check the repair. Include the nearest valid input whose behavior must survive.
 3. Fix the owner and rerun the original failing assertion. Choose test inputs that distinguish the repair from the old behavior. For example, after a rejected batch import, reopen the store and compare it with its starting state. Checking the error message alone can miss a partial write.
@@ -66,7 +68,7 @@ Use the applicable responsibilities of an eleven-role core team plus required sp
 - **Senior Lead Technical Writer**: maintain documentation that users and maintainers need for this change.
 - **Art Director & Sensory Experience Designer**: required when work creates or materially changes visual, audio, motion, haptic, spatial, or other sensory experiences. Shape the brief, review actual output, and direct evidence-based refinement. Load the active agent's installed `sensory-art-direction.md` directive and identify whether this is a human practitioner or AI perspective.
 
-Read [the specialist review guide](references/tdd-team/review-guide.md) for applicable dimensions. Record others as `NOT_APPLICABLE` with a reason. No universal UI work, regulatory claim, numeric coverage target, or documentation suite is implied.
+Read [the specialist review guide](references/tdd-team/review-guide.md) for applicable dimensions. Record only excluded conditional dimensions as `NOT_APPLICABLE` with a reason and evidence. No universal UI work, regulatory claim, numeric coverage target, or documentation suite is implied.
 
 For each consequential domain decision, select domain specialists by the specific workflow, affected users, and failure risks. Choose available practitioners or reviewers with evidence of relevant experience in that decision, such as ownership of the workflow or prior work on the same failure mode. Ground their analysis in the applicable specification, maintained domain guidance, and verified examples. Where specialties intersect, involve both perspectives on the shared decision. Identify the actual source of expertise. When a practitioner is unavailable, use the best available domain sources, disclose the basis for the specialist perspective and any missing human review, and flag decisions the sources cannot settle. Keep routine tasks proportionate.
 
@@ -122,7 +124,9 @@ Produce a Domain Context Matrix: affected domain, authoritative standards if any
 
 The PM and domain specialist walk through the user's real workflow together. The PM owns the intended outcome and scope. The specialist identifies the actors, terms, state transitions and exceptions that affect it, and gives a sourced domain rule plus a counterexample that would expose a plausible misinterpretation. Agree on the expected result and record it in the existing acceptance matrix.
 
-Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Gate: acceptance criteria and test strategy are reviewable. Passing code tests are not required before the planned RED phase.
+Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Challenge any exclusion based on assumed simplicity.
+
+Gate: before Phase 2, show the user outcome, explicit and inferred requirements, Domain Context Matrix, sourced rule, counterexample, expected result and test strategy. Run `python3 scripts/check_design.py review.json --scope requirements` from the skill directory using the actual report path. Require PASS and resolve any material uncertainty before dependent design. Passing code tests are not required before the planned RED phase.
 
 ### Phase 2 -- Contracts and architecture
 
@@ -152,9 +156,11 @@ Choose the smallest compatible design. Document changed interfaces, inputs, outp
 
 Walk the acceptance example from the actual entry point through the code that owns the behavior. Identify existing callers and data that depend on today's contract. For a consequential choice, compare the proposed change with a feasible alternative and explain the trade-off using repository evidence. Record where the rule belongs and how to check compatibility through the affected caller.
 
-Review contracts against Phase 1 and write contract checks where useful. Gate: no unresolved contradiction in required behavior or interfaces. Architectural uncertainty needing a real environment stays visible.
+Review contracts against Phase 1 and write contract checks where useful. Architectural uncertainty needing a real environment stays visible.
 
 The specialist proposes a domain solution and explains why it preserves the rule. The architect and developer trace it through the owning component and affected callers, then challenge it with the counterexample and a feasible alternative. To resolve conflicting rules, name the decision owner and compare the sources with the expected outcome. Record the chosen design and the requirement or test it changes. If a material product decision remains open, defer its dependent work and continue independent work.
+
+Gate: no unresolved contradiction in required behavior or interfaces. After domain and architecture review, trace each essential requirement through the design to its test. Run `python3 scripts/check_design.py review.json --scope design` on the same record. Before Phase 3 require PASS and report the key decision and counterexample. Correct missing evidence or mark dependent work blocked. Recheck affected gates when assumptions change.
 
 ### Phase 3 -- Red-Green-Refactor
 
@@ -177,9 +183,9 @@ Gate: affected required checks pass, and an Evidence-Based Review Report records
 
 ### Phase 4 -- Integration and regression
 
-Write `review.json` beside the original `scene_plan.json`. Reconcile its IDs with Phase 1 and the delivered controls. Replay every control on the final build after visual refinement. Exercise interruption and recovery. Record `control-response` evidence and rerun the Phase 1 checklist. Missing or broken controls block completion even when the scene tree passes.
+For interactive scenes, extend the existing `review.json` beside the original `scene_plan.json`, preserving all planning rows. Reconcile its IDs with Phase 1 and the delivered controls. Replay every control on the final build after visual refinement. Exercise interruption and recovery. Record `control-response` evidence and rerun the Phase 1 checklist. Missing or broken controls block completion even when the scene tree passes.
 
-For every scope selected in Phase 2, record the observed results of the design checks. Run the installed `scripts/check_design.py` against those results with the original scopes. Before reporting design verification as complete, require a passing record and the underlying observations. Resolve failures and keep blocked or unrun required checks open in the handoff. Use rendered inspection to judge composition and the project's tests to verify behavior.
+For every scope selected in Phase 2, record the observed results of the design checks. Run the installed `scripts/check_design.py` against those results with `--scope design` and the original delivery scopes. Before reporting design verification as complete, require a passing record and the underlying observations. Resolve failures and keep blocked or unrun required checks open in the handoff. Use rendered inspection to judge composition and the project's tests to verify behavior.
 
 For each selected compatibility or recovery case, run the check through the affected entry point with a realistic baseline. Verify the result after the relevant restart, retry, version change, or interaction. If the environment cannot exercise that boundary, report exactly what the substitute check proves and what is still open.
 

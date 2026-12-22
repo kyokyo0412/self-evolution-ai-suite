@@ -1,5 +1,25 @@
 # Design review for product changes
-**Document Revision:** 7
+**Document Revision:** 8
+
+## Before implementation
+
+Keep one task-local `review.json` outside the installed skill. Put each row below under its top-level `checks` object. Each row needs `status`, concrete `evidence` of the review and the listed text fields. Use PASS only after reviewing the substance. Report gaps as BLOCKED. The example later in this guide illustrates final sensory checks only.
+
+| Row | Required contents |
+|---|---|
+| requirements | `goal` identifies users, explicit goals and essential journeys. `constraints` covers implicit and derived needs, boundaries and assumptions. `risk` covers nonfunctional limits and failure modes. `acceptance` gives expected results and executable checks. |
+| domain | `source` cites a contract or request. `rule` explains the domain and invariant. `standards` records obligations and evidence for exclusions. `counterexample` gives a plausible violation and its expected result. |
+| design | `owner` maps domain objects, state and responsibilities. `flow` traces requirements through interfaces, algorithms and data to checks. `recovery` explains failure behavior. `decision` compares significant alternatives. `review` records how the specialist and architect challenged the design using the counterexample and resolved conflicts. |
+
+Run the installed checker on the same path at each boundary. Capture the result before proceeding.
+
+```sh
+python3 "$skill_dir/scripts/check_design.py" "$report" --scope requirements
+# Complete and review the design before the next command.
+python3 "$skill_dir/scripts/check_design.py" "$report" --scope design
+```
+
+The design scope includes both earlier rows. Planning checks defer control replay until the build exists. At integration retain these rows and combine `--scope design` with every affected delivery scope. A structural pass cannot establish that a source is authoritative or that a decision is correct.
 
 ## Decide before building
 

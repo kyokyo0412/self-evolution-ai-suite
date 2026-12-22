@@ -16,6 +16,8 @@ triggers:
 
 ## Inputs and mode selection
 
+For software delivery, carry the domain rule, source, counterexample and unresolved assumptions into the plan. Preserve both TDD Team gates before implementation. A short brief may compress the record. Only exclude conditional standards with evidence that their triggers are absent.
+
 For a product brief, ask what the user would be unable to do if the literal request were implemented. Record the intended deliverable, inferred essentials and exclusions as concrete user tasks in the existing checklist.
 
 For a short product request, carry the intended user outcome, any essential inferred constraint and one observable quality criterion into the brief. Keep uncertain assumptions visible.

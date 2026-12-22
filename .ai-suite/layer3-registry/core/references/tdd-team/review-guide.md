@@ -1,7 +1,7 @@
 # Specialist review guide for TDD Team
-**Document Revision:** 4
+**Document Revision:** 5
 
-When applicable, use these dimensions to design tests and review changes. Mark other dimensions `NOT_APPLICABLE` with a reason. These are review aids, not universal mandates or certification.
+Always complete domain analysis and design review. When applicable, use specialist dimensions to design tests and review changes. Mark only excluded conditional dimensions `NOT_APPLICABLE` and cite the absent trigger. Challenge whether lack of domain knowledge led to an exclusion. If no external standard applies, explain why and identify the project contract governing the behavior.
 
 ## Domain Classification & Risk Profiling
 

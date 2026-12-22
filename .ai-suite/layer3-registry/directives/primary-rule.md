@@ -38,6 +38,10 @@
    - Use relevant product conventions, supplied examples or observed friction to identify where a basic implementation could disappoint. Choose the design improvement that most helps the user within scope. Consider completeness, ease of use, recovery and visual or sensory quality where relevant.
    - Put one observable quality criterion in the existing acceptance plan. During product review, exercise it on the delivered result and use the observation to guide refinement.
 
+7. Engineering process integrity:
+   - For software implementation, complete requirements, domain analysis, system design, review and test planning before changing product behavior. Then implement, verify and reconcile outcomes. Scale detail to risk. A small fix can use concise evidence for each activity.
+   - Identify applicable standards before excluding any. Only conditional dimensions whose triggers are absent may use `NOT_APPLICABLE`, with evidence. Apply triggered obligations. Optional techniques remain discretionary. Missing knowledge, time or tooling leaves required work open. Resolve gaps or block dependent work and continue independent tasks.
+
 ## Negative Constraints (Must NOT)
 - [X] **Do not invent parameters, APIs, or configuration keys**: Never fabricate parameters, APIs, database fields, or configuration keys not proven by @context or specifications.
 - [X] **Do not prioritize assumptions over evidence**: Distinguish observed implementation, intended requirements, and unresolved discrepancies.

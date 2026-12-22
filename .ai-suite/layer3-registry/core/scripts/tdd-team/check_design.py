@@ -6,7 +6,10 @@ import re
 
 
 WORKFLOW = ("primary-flow", "recovery")
+REQUIREMENTS = ("requirements", "domain")
 CHECKS = {
+    "requirements": REQUIREMENTS,
+    "design": (*REQUIREMENTS, "design"),
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
            "visual-direction", "visual-refinement", "art-direction", "aesthetic-review"),
     "workflow": WORKFLOW,
@@ -15,6 +18,9 @@ CHECKS = {
     "sensory": ("art-direction", "aesthetic-review"),
 }
 DESIGN_EVIDENCE_FIELDS = {
+    "requirements": ("goal", "constraints", "risk", "acceptance"),
+    "domain": ("source", "rule", "standards", "counterexample"),
+    "design": ("owner", "flow", "recovery", "decision", "review"),
     "control-response": ("action", "expected", "observed", "recovery"),
     "visual-direction": ("concept", "basis"),
     "visual-refinement": (
@@ -121,7 +127,8 @@ def check_controls(plan, controls):
 def review(report, scopes, plan=None):
     if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
         raise ValueError("expected a checks object")
-    if plan is not None or "controls" in report or "control-response" in report["checks"]:
+    planning = set(scopes) <= {"requirements", "design"}
+    if not planning and (plan is not None or "controls" in report or "control-response" in report["checks"]):
         scopes = [*scopes, "interactive"]
     if "interactive" in scopes and not {"ui", "sensory"}.intersection(scopes):
         raise ValueError("Include ui or sensory for an interactive scene.")
@@ -130,7 +137,7 @@ def review(report, scopes, plan=None):
     for check in required:
         status, evidence = check_row(check, report["checks"].get(check))
         results[check] = {"status": status, "evidence": evidence}
-    if plan is not None or "controls" in report:
+    if not planning and (plan is not None or "controls" in report):
         results.update(check_controls(plan, report.get("controls")))
     elif "interactive" in scopes:
         results["scene-plan"] = {"status": "BLOCKED", "evidence": "Supply the original scene_plan.json."}

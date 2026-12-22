@@ -87,6 +87,7 @@ class DesignReviewTests(unittest.TestCase):
             report = Path(directory) / "design observations.json"
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
+            self.check_phase_gates(tracer, report)
             self.check_interactive_scene(tracer, report)
             self.check_scene_plan(tracer, report)
             self.check_evidence(tracer, report)
@@ -96,6 +97,42 @@ class DesignReviewTests(unittest.TestCase):
             self.check_comparative_review(tracer, report)
             self.check_reports(tracer, report)
             self.assert_coverage(tracer, directory)
+
+    def check_phase_gates(self, tracer, report):
+        rows = {
+            "requirements": dict(goal="Reserve available units", constraints="Respect holds",
+                                 risk="Concurrent orders", acceptance="Only one order succeeds"),
+            "domain": dict(source="Inventory contract section 2", rule="Subtract holds",
+                           standards="Internal stock policy applies", counterexample="Five held, reject one"),
+            "design": dict(owner="Stock ledger", flow="Order calls reserve", recovery="Roll back",
+                           decision="Atomic update prevents oversell", review="Reject stale count reads"),
+        }
+        data = {"checks": {key: dict(observed(), **fields) for key, fields in rows.items()}}
+        plan = report.with_name("scene_plan.json")
+        plan.write_text('{"zoom":"Inspect item"}')
+        try:
+            for phase in ("requirements", "design"):
+                report.write_text(json.dumps(data))
+                self.invoke(tracer, report, [phase], "PASS")
+            self.invoke(tracer, report, ["design", "sensory"], "BLOCKED")
+            for status in ("NOT_APPLICABLE", "NOT_RUN", "BLOCKED", "FAIL"):
+                data["checks"]["domain"]["status"] = status
+                report.write_text(json.dumps(data))
+                self.invoke(tracer, report, ["design"], "FAIL" if status == "FAIL" else "BLOCKED")
+            data["checks"]["domain"]["status"] = "PASS"
+            for name, fields in rows.items():
+                row = data["checks"][name]
+                for field, value in fields.items():
+                    row[field] = "NOT_APPLICABLE"
+                    report.write_text(json.dumps(data))
+                    self.invoke(tracer, report, ["design"], "BLOCKED")
+                    row[field] = value
+            del data["checks"]["domain"]
+            report.write_text(json.dumps(data))
+            self.invoke(tracer, report, ["requirements"], "BLOCKED")
+            self.invoke(tracer, report, ["design"], "BLOCKED")
+        finally:
+            plan.unlink()
 
     def check_interactive_scene(self, tracer, report):
         data = report_for(SENSORY)
