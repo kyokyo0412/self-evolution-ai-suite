@@ -34,7 +34,7 @@ When a caller loses acknowledgement of a write, use the [worked recovery example
 
 For each plausible cause write the predicted observation and the check that would distinguish it from its strongest alternative. Run that check, record what happened and revise the ranking. If logs are missing, look for the corresponding request upstream, consult counters or inspect a matching deployed source revision. If a tool fails, record why and use a different observable. Pursue available independent checks before interrupting the user. Retry a transient only when the conditions or expected information have changed.
 
-Validate the leading cause with an independent observation, a healthy comparison or a controlled ordinary failure scenario on the authorized testbed. Check whether the explanation accounts for timing, scope and recovery. Keep a finite investigation budget. Apply the shared retry limit across hypotheses and handoffs. Reuse observations until the relevant state changes. Stop when the evidence establishes the mechanism or when the remaining checks require missing access, data or authority. In the latter case, identify the smallest input that would distinguish the remaining explanations.
+Validate the leading cause with an independent observation, a healthy comparison or a controlled ordinary failure scenario on the authorized testbed. Check whether the explanation accounts for timing, scope and recovery. Keep a finite investigation budget. Stop when the evidence establishes the mechanism or when the remaining checks require missing access, data or authority. In the latter case, identify the smallest input that would distinguish the remaining explanations.
 
 ## Write the debug report
 

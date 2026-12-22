@@ -42,9 +42,9 @@ After a complex implementation or repeated failed attempts, apply that protocol 
 the authorized task scope. Keep evolution reports and leave changes uncommitted.
 
 ### Memory System
-Your agent name is \`$agent\`. Only when prior decisions affect this task, review project memory in \`.ai-memory/$agent/index/\`
+Your agent name is \`$agent\`. Review project memory in \`.ai-memory/$agent/index/\`
 and global task history in \`~/.ai-suite/memory/$agent/tasks/\`.
-For that lookup, run the installed memory helpers in Bash from the project directory. Replace
+Run the installed memory helpers in Bash from the project directory. Replace
 \`keyword\` with the expression to search for.
 
 \`\`\`sh

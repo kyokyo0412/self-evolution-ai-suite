@@ -111,29 +111,14 @@ class TddCapabilityTests(unittest.TestCase):
             self.assertEqual((staged / checker).read_bytes(),
                              (CORE / "scripts/tdd-team/check_scene_tree.py").read_bytes())
 
-    def test_default_delivery_keeps_tree_tooling_optional(self):
+    def test_scene_design_preserves_product_review_in_both_workflows(self):
         for name in ("tdd-team", "autonomous-team"):
             with self.subTest(skill=name):
                 workflow = (CORE / (name + ".md")).read_text()
-                self.assertNotIn("check_scene_tree.py", workflow)
-                self.assertIn("graybox", workflow)
-                self.assertIn("explicitly requested", workflow)
-        reference = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        default, marker, detailed = reference.partition("## Optional structured tree")
-        self.assertTrue(marker)
-        self.assertNotIn("proposal.json", default)
-        self.assertIn("check_scene_tree.py", detailed)
-
-    def test_delivery_reuses_work_and_bounds_retries(self):
-        workflow = (CORE / "tdd-team.md").read_text()
-        self.assertIn("Understand → Design → Build → Verify", workflow)
-        self.assertNotIn("eleven-role", workflow)
-        rules = (CORE.parent / "directives/agent-directives.md").read_text()
-        self.assertIn("same failure with no new evidence", rules)
-        self.assertIn("stop that branch", rules)
-        for name in ("tdd-team", "autonomous-team"):
-            with self.subTest(skill=name):
-                self.assertIn("shared retry limit", (CORE / (name + ".md")).read_text())
+                self.assertIn("principle 6", workflow)
+                self.assertLess(workflow.index("check_scene_tree.py"),
+                                workflow.index("Automatic product iteration"))
+                self.assertIn("one-parent expansion", workflow)
 
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (

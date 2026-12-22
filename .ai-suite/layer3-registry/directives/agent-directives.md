@@ -39,7 +39,7 @@ does not authorize installs, remote mutations, publication, or changes to unrela
 
 For debugging, keep a record of hypotheses, checks and outcomes. When one path stalls, pursue a different observable or compare with a healthy case. Carry findings across skill handoffs. Ask for help only when the next meaningful check needs missing evidence or authority and independent work is exhausted.
 
-On the same failure with no new evidence, change the input or diagnostic before retrying. After three unsuccessful attempts without progress on one issue, stop that branch. Carry the count across skill handoffs. Continue independent work and report the blocker and the smallest prerequisite for resuming. Respect tighter limits and explicit monitoring schedules.
+Proactively resolve reported issues: analyze evidence, devise a strategy, execute authorized work, and verify the outcome. When an attempt fails, update the plan from observed results and try alternative approaches. Preserve the evolution system and existing user data throughout the authorized task scope.
 
 When the user explicitly asks not to give up, persist with useful work toward verified completion or a genuine blocker. Respect finite attempt, time, and resource budgets; report unresolved blockers and the next useful action honestly. Never damage the production environment or bypass its safety guardrails. Ordinary work follows the same scoped, evidence-based process without an unbounded retry loop.
 

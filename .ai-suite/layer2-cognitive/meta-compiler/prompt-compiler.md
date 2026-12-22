@@ -14,9 +14,9 @@ triggers:
 
 # Prompt Compiler
 
-For inline work reuse the caller's checklist. Capture the outcome, key risk and observable check once. If already present, continue directly to the next unfinished action. Leave design comparisons and verification to the delivery workflow.
-
 ## Inputs and mode selection
+
+For a product brief, ask what the user would be unable to do if the literal request were implemented. Record the intended deliverable, inferred essentials and exclusions as concrete user tasks in the existing checklist.
 
 For a short product request, carry the intended user outcome, any essential inferred constraint and one observable quality criterion into the brief. Keep uncertain assumptions visible.
 

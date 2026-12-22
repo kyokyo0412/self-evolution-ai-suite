@@ -19,7 +19,7 @@ Include an **Art Director & Sensory Experience Designer** perspective from the c
 
 Keep art review inside the design step. Return to the caller for engineering, tests and delivery. For interactive scenes including direct manipulation without widgets, preserve `scene_plan.json` beside the review and include `--scope interactive` alongside UI or sensory checks.
 
-For substantial visual work, apply TDD Team's recursive scene design protocol. Inspect the full composition, refine the focal element and compare at delivery size. Reserve structured tree checks for explicit requests or project requirements. Reuse the same captures across skills. For sound, listen to the rough mix before detailing individual cues and verify the revised cue in the whole mix.
+For substantial visual work, apply TDD Team's recursive scene design protocol. Review the whole composition before authorizing the next layer of a focal branch. For sound, listen to the rough mix before detailing individual cues and verify the revised cue in the whole mix.
 
 For UI work, satisfy both `art-direction` and `aesthetic-review` in addition to the UI design checks. For audio, motion, haptic, spatial, and other sensory work without a UI, use the `sensory` scope of `check_design.py`. Use the medium-specific review in TDD Team's design review reference. Record the chosen and alternative directions, the reason for the choice, distinct before and revised captures, and the review context. The checker validates the submitted record. Reviewers remain responsible for the quality and accuracy of its observations.
 

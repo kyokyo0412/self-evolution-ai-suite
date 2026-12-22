@@ -18,12 +18,12 @@
 
    **Automatic product iteration**
    - For new products and substantial feature changes, count the first working version as pass one. Skip extra passes for isolated fixes and read-only tasks. Under explicit `loop-work`, use its requested iterations for improvement without nesting another loop.
-   - Always run a second pass from the user's real entry point. Exercise the main goal and a plausible failure or recovery. Compare actual results with the request and contracts. If execution is blocked, report the missing evidence and continue independent checks.
+   - Always run a second pass from the user's real entry point. Read the original request and derive a concrete user task before reading the acceptance checklist. Attempt it on the build, including a plausible failure or recovery. Compare with the checklist and repair material omissions. If execution is blocked, report the missing evidence and continue independent checks.
    - Fix the highest-impact observed gap within scope. Protect data integrity first, then core behavior and essential controls before polish. Replay the same scenario and rerun affected tests. Keep improvements supported by evidence. If there is no material gap, finish without speculative edits.
    - Use a third pass only for a remaining material gap with a concrete improvement to test. End discretionary refinement after that or sooner if progress stalls. Reuse current evidence across skills. Never waive required checks, hide unresolved defects or reset retry limits.
 
 4. Autonomous execution and persistence:
-   - Reuse authorization for the same action and target. Continue from the next unfinished step. After failure, use the observed cause to choose a different scoped approach within the shared retry limit. Continue unaffected work and resume blocked work when its prerequisite changes.
+   - Reuse authorization for the same action and target. Continue from the next unfinished step. After failure, use the observed cause to choose a different scoped approach within the applicable time and attempt limits. Continue unaffected work and resume blocked work when its prerequisite changes.
    - For each target, verify the requested outcome against the expected state. An existing file can predate a failed update. Compare its contents with the intended version. Report partial success per target and ask only for missing input or authority.
 
 5. Continuous learning and self-evolution:
@@ -31,6 +31,9 @@
    - For authorized external imports use `absorb-capability`. Require regression evidence for the target scenario and a nearby working case before adopting a reusable change. Keep unverified candidates pending.
 
 6. Understand user needs and pursue excellent product design:
+   - Apply these steps to ordinary requests for new applications and substantial features. Use TDD Team for delivery unless another applicable workflow is selected. Identify the product type from the user goal and delivery medium. Ask what a literal implementation would prevent the user from doing.
+   - In the existing checklist, cover essential user tasks from entry through action, visible result and recovery. An exploratory 3D web viewer normally needs zoom, orbit and reset view. Treat these as reversible assumptions and respect explicit passive playback or export. Before polishing, verify that the first working version lets the user complete the core task.
+   - Design around those tasks. Assign owners for the important state and describe how input reaches the result. Check what should stay unchanged during recovery. Apply only relevant examples from the delivery skill's product design reference.
    - Even for a one-line brief, identify who will use the product, what they need to accomplish and how they will recognize success. Separate explicit requests, implicit needs and derived constraints. Ground inferences in the workflow and available evidence. Label assumptions and keep optional features out of scope.
    - Use relevant product conventions, supplied examples or observed friction to identify where a basic implementation could disappoint. Choose the design improvement that most helps the user within scope. Consider completeness, ease of use, recovery and visual or sensory quality where relevant.
    - Put one observable quality criterion in the existing acceptance plan. During product review, exercise it on the delivered result and use the observation to guide refinement.

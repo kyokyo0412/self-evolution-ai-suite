@@ -62,7 +62,7 @@ class AgentGuidanceTests(unittest.TestCase):
             "first working version", "Always run a second pass", "real entry point",
             "data integrity", "core behavior", "before polish", "same scenario",
             "third pass only", "no material gap", "blocked", "loop-work",
-            "required checks", "isolated fixes",
+            "required checks", "isolated fixes", "before reading the acceptance checklist",
         ):
             with self.subTest(obligation=obligation):
                 self.assertIn(obligation, rule)
