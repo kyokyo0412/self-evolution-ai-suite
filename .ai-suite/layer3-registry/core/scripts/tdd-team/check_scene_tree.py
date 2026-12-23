@@ -5,6 +5,9 @@ from pathlib import Path
 import re
 
 
+DEFAULT_DEPTH = 4
+
+
 def require(condition, message):
     if not condition:
         raise ValueError(message)
@@ -47,8 +50,7 @@ def validate_node(name, node, style):
 
 
 def terminal(node, depth, limit):
-    cap = min(limit, 2) if node["priority"] == "supporting" else limit
-    return depth >= cap or node["atomic"] or min(node["size"]) < 24
+    return depth >= limit or node["atomic"] or min(node["size"]) < 24
 
 
 def topology(nodes):
@@ -78,7 +80,7 @@ def validate(tree):
     require(isinstance(tree, dict), "expected a scene tree object")
     style = tree.get("global_style")
     require(valid_style(style), "invalid global_style light vector or palette")
-    limit = tree.get("max_depth", 3)
+    limit = tree.get("max_depth", DEFAULT_DEPTH)
     require(type(limit) is int and limit >= 1, "max_depth must be a positive integer")
     nodes = tree.get("nodes")
     require(isinstance(nodes, dict) and nodes, "expected nodes with one root")
@@ -86,6 +88,16 @@ def validate(tree):
         validate_node(name, node, style)
     root, children, depths = topology(nodes)
     for name, node in nodes.items():
+        if "planned_children" in node:
+            planned = node["planned_children"]
+            require(isinstance(planned, list) and planned
+                    and all(isinstance(key, str) and key.strip() for key in planned)
+                    and len(set(planned)) == len(planned)
+                    and not terminal(node, depths[name], limit),
+                    f"{name}: planned_children needs unique IDs on an expandable node")
+            if children[name]:
+                missing = set(planned) - set(children[name])
+                require(not missing, f"{name}: missing planned children {sorted(missing)}")
         require(not children[name] or not terminal(node, depths[name], limit),
                 f"{name}: terminal node cannot have children")
         parent = node["parent"]
@@ -141,19 +153,49 @@ def check_expansion(before, proposal, directory):
     return parent
 
 
+def check_completion(tree, directory, requested):
+    root, children, depths, limit = validate(tree)
+    require(limit == requested, f"max_depth must match requested L{requested}")
+    reached = max(depths.values())
+    require(reached == limit, f"Reached L{reached}, short of L{limit}")
+    pending = next_parent(tree["nodes"], root, children, depths, limit)
+    require(pending is None, f"expand {pending} before completion")
+    for name, node in tree["nodes"].items():
+        if depths[name] <= 2 and children[name]:
+            require("planned_children" in node, f"{name}: missing planned_children")
+        require_review(name, node, directory)
+    return f"Reached L{reached} with all branches reviewed."
+
+
+def load_tree(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path)
-    parser.add_argument("proposal", type=Path)
+    parser.add_argument("proposal", type=Path, nargs="?")
+    parser.add_argument("--depth", type=int, help="Target from the original brief, root at L0")
+    parser.add_argument("--final", action="store_true")
     args = parser.parse_args()
     try:
-        before, proposal = (json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
-                            for path in (args.previous, args.proposal))
-        parent = check_expansion(before, proposal, args.previous.parent.resolve())
+        before = load_tree(args.previous)
+        directory = args.previous.parent.resolve()
+        if args.final:
+            require(args.proposal is None, "Final review takes only the reviewed tree")
+            requested = DEFAULT_DEPTH if args.depth is None else args.depth
+            reason = check_completion(before, directory, requested)
+        else:
+            require(args.proposal is not None, "Supply a proposal or use --final")
+            parent = check_expansion(before, load_tree(args.proposal), directory)
+            if args.depth is not None:
+                require(before.get("max_depth", DEFAULT_DEPTH) == args.depth,
+                        f"max_depth must match requested L{args.depth}")
+            reason = f"Expand {parent} by one layer."
     except (OSError, ValueError, RecursionError, RuntimeError) as error:
         print(json.dumps({"status": "BLOCKED", "reason": str(error)}))
         return 1
-    print(json.dumps({"status": "PASS", "reason": f"Expand {parent} by one layer."}))
+    print(json.dumps({"status": "PASS", "reason": reason}))
     return 0
 
 

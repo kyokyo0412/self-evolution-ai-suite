@@ -59,6 +59,17 @@ class SceneTreeTests(unittest.TestCase):
             self.check_stops(directory, details)
             self.check_priority(directory, details)
             self.check_invalid_inputs(directory, root, layout)
+            self.check_completion(directory, root)
+            root["nodes"]["scene"]["planned_children"] = ["wall", "teacher", "desk"]
+            layout["nodes"]["scene"] = deepcopy(root["nodes"]["scene"])
+            self.invoke(directory, root, layout, 1, "desk")
+            layout["nodes"]["desk"] = node("scene", "supporting")
+            self.invoke(directory, root, layout, 0, "scene")
+            with patch.object(sys, "argv", [str(HELPER), str(directory / "scene_tree.json"),
+                                           str(directory / "proposal.json"), "--depth", "6"]):
+                self.check_result(1, "requested")
+            root["nodes"]["scene"]["planned_children"] = ["desk", "desk"]
+            self.invoke(directory, root, layout, 1, "planned_children")
             self.assert_coverage(directory)
 
     def check_rejections(self, directory, root, layout, approved, details):
@@ -106,6 +117,8 @@ class SceneTreeTests(unittest.TestCase):
         after["nodes"]["eye"]["review"] = "graybox.png"
         final = deepcopy(after)
         final["nodes"]["highlight"] = node("eye")
+        self.invoke(directory, after, final, 0, "eye")
+        after["max_depth"] = final["max_depth"] = 3
         self.invoke(directory, after, final, 1, "terminal")
         after["max_depth"] = final["max_depth"] = 4
         self.invoke(directory, after, final, 0, "eye")
@@ -113,7 +126,41 @@ class SceneTreeTests(unittest.TestCase):
         after["nodes"]["trim"] = final["nodes"]["trim"] = node("wall", "supporting")
         final = deepcopy(after)
         final["nodes"]["bolt"] = node("trim", "supporting")
-        self.invoke(directory, after, final, 1, "terminal")
+        self.invoke(directory, after, final, 1, "priority")
+
+    def check_completion(self, directory, root):
+        tree = deepcopy(root)
+        path = directory / "scene_tree.json"
+
+        def finish(args, code, reason):
+            path.write_text(json.dumps(tree))
+            with patch.object(sys, "argv", [str(HELPER), str(path), "--final", *args]):
+                self.check_result(code, reason)
+
+        parent = "scene"
+        for level in range(1, 7):
+            name = str(level)
+            tree["nodes"][name] = dict(node(parent), review="graybox.png")
+            if level <= 3:
+                tree["nodes"][parent]["planned_children"] = [name]
+            parent = name
+            tree["max_depth"] = level
+            finish(["--depth", name], 0, "Reached")
+            if level == 3:
+                finish([], 1, "requested")
+                del tree["max_depth"]
+                finish([], 1, "short")
+            if level == 4:
+                finish([], 0, "Reached")
+        del tree["nodes"]["scene"]["planned_children"]
+        finish(["--depth", "6"], 1, "planned_children")
+        tree["nodes"]["scene"]["planned_children"] = ["1", "wall"]
+        tree["nodes"]["wall"] = node("scene", "supporting")
+        finish(["--depth", "6"], 1, "wall")
+        tree["nodes"]["wall"]["atomic"] = True
+        finish(["--depth", "6"], 1, "review")
+        tree["nodes"]["wall"]["review"] = "graybox.png"
+        finish(["--depth", "6"], 0, "Reached")
 
     def check_priority(self, directory, details):
         before = deepcopy(details)
