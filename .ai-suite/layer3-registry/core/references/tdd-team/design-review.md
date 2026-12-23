@@ -1,5 +1,15 @@
 # Design review for product changes
-**Document Revision:** 9
+**Document Revision:** 10
+
+## Directional counterexamples
+
+For a directional rule, put three failure families in the existing counterexample and test plan. Provide an executable check for each, then verify the checks reject the corresponding faulty traces or test doubles.
+
+- **Sign reversal.** Compare signed displacement or angular change with the predicted direction. Reverse the input where supported and check the response.
+- **Stalled motion or wrong rate.** Use a nonzero expected interval and bound the signed change over known elapsed time. Reject zero and incorrect speed even when the sign agrees.
+- **Wrong frame or anchor.** Transform independent landmarks into one declared frame. Check the pivot, contact or attachment residual while the parent moves. Perturb the anchor to prove sensitivity.
+
+For phase relationships, compare named landmarks at multiple non-symmetric times. A correct speed can hide a phase offset. Preserve the actual trace and reference with the existing acceptance evidence. A missing observation leaves the check open.
 
 ## Before implementation
 

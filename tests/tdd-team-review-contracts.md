@@ -1,4 +1,5 @@
 # TDD review contracts
+**Document Revision:** 1
 
 The current capability is [tdd-team](../.ai-suite/layer3-registry/core/tdd-team.md)
 and its declared [specialist guide](../.ai-suite/layer3-registry/core/references/tdd-team/review-guide.md).
@@ -13,3 +14,9 @@ These checks cover known document contracts and fixture exit statuses. Gherkin
 files describe acceptance scenarios; syntax linting does not execute an agent or
 prove its future behavior. No numeric coverage target, regulatory certification,
 simulated expert identity or defect-free guarantee follows from passing them.
+
+The Directional-behavior contract checks Phase 1 conventions, independent
+references and signed expectations, the three design counterexamples and
+rendered motion evidence in the product guide. The workflow profile reads
+both declared guides. Mutation tests remove each required instruction.
+These checks cover guidance. Each product must supply its own motion traces.

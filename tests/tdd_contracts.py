@@ -70,6 +70,30 @@ PROFILES = {
 }
 
 
+DIRECTION = {
+    "Phase 1": ("sign convention", "independent reference", "signed measurement",
+                "expected direction", "rate or phase"),
+    "design-review.md": ("sign reversal", "stalled motion", "wrong frame or anchor",
+                         "executable check for each"),
+    "product-design.md": ("two rendered frames", "expected direction", "static frame",
+                          "contact point", "crank", "pedal"),
+}
+
+
+def direction_errors(path, text):
+    phase = text.partition("### Phase 1 --")[2].partition("### Phase 2 --")[0]
+    errors = []
+    for name, terms in DIRECTION.items():
+        section = phase
+        if name != "Phase 1":
+            resource = "references/tdd-team/" + name
+            if resource not in json.loads(re.search(r"^references: (.+)$", text, re.M)[1]):
+                errors.append("undeclared " + resource)
+            section = (path.parent / resource).read_text()
+        errors.extend(f"{name}: missing {term}" for term in terms if term not in section.lower())
+    return errors
+
+
 def load_documents(path):
     text = path.read_text()
     declared = re.search(r"^references: (.+)$", text, re.M)
@@ -97,6 +121,8 @@ def main():
     try:
         text, guide = load_documents(args.path)
         errors = contract_errors(args.profile, text, guide)
+        if args.profile == "workflow":
+            errors.extend(direction_errors(args.path, text))
     except (OSError, ValueError) as error:
         errors = [str(error)]
     for error in errors:

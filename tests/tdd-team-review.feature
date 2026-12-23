@@ -8,3 +8,9 @@ Feature: Scoped phase review and honest progress
     Given the same scoped task
     When a phase is blocked by unavailable authority or environment
     Then the task remains incomplete and independent work continues
+
+  Scenario: Directional-behavior contract
+    Given a forward rolling bicycle with engaged pedals
+    When the crank turns backward while the wheel rolls correctly
+    Then the independent signed drivetrain check rejects the motion
+    And rendered evidence distinguishes reversal, stall and displaced pivots

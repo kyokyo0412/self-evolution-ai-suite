@@ -128,6 +128,8 @@ The PM and domain specialist walk through the user's real workflow together. The
 
 Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Challenge any exclusion based on assumed simplicity.
 
+For behavior involving direction, sign, rate or phase, require three items in the existing Phase 1 checklist before implementation. Write one line for the sign convention (frame, positive axes, anchor, units and time origin). Derive the expected direction and magnitude or phase from an independent reference such as a physical constraint, specification or agreed input mapping. Never infer it from the implementation. Plan a signed measurement or a two-state difference with an explicit expected direction, tolerance and nonzero stimulus. Apply the directional checks in [design review](references/tdd-team/design-review.md) and [product design](references/tdd-team/product-design.md) to the delivered output.
+
 Gate: before Phase 2, show the user outcome, explicit and inferred requirements, Domain Context Matrix, sourced rule, counterexample, expected result and test strategy. Run `python3 scripts/check_design.py review.json --scope requirements` from the skill directory using the actual report path. Require PASS and resolve any material uncertainty before dependent design. Passing code tests are not required before the planned RED phase.
 
 ### Phase 2 -- Contracts and architecture
