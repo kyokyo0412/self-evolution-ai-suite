@@ -1,4 +1,4 @@
-"""Check breadth_batch expansions and completion of a reviewed scene tree."""
+"""Check breadth_batch and polish_pass proposals against a reviewed scene tree."""
 import argparse
 import json
 from pathlib import Path
@@ -9,10 +9,18 @@ DEFAULT_DEPTH = 4
 MIN_PIXEL = 24
 AREA_LIMIT = 1.25
 OVERFLOW_LIMIT = 0.10
-PROPOSAL_TYPE = "breadth_batch"
+PROPOSAL_TYPES = ("breadth_batch", "polish_pass")
+POLISH_PATCHES = ("style_patch", "material_patch", "light_patch", "edge_patch")
+SEMANTIC_SCALES = ("macro", "meso", "micro")
 DETAIL_BUCKETS = ("new_structures", "new_materials", "new_micro_elements")
 SPATIAL_RELATIONS = frozenset({"inside", "on_top_of", "adjacent_to", "attached_to",
                                "background", "foreground"})
+SCORE_DIMENSIONS = ("composition", "value_color", "light_material", "narrative",
+                    "detail_hierarchy", "style_coherence")
+NEXT_ACTIONS = ("continue", "polish", "blocked", "final")
+REVIEW_TEXT_FIELDS = ("first_read", "focal_path", "value_structure",
+                      "color_and_light", "material_and_detail", "narrative_and_mood")
+IMAGE_SIGNATURES = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF8", b"BM")
 
 
 def require(condition, message):
@@ -28,15 +36,34 @@ def unique_keys(pairs):
     return result
 
 
+def load_tree(path):
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+
+
 def valid_style(style):
     if not isinstance(style, dict):
         return False
     light, palette = style.get("light_vector"), style.get("palette")
-    return (isinstance(light, list) and len(light) == 3
+    if not (isinstance(light, list) and len(light) == 3
             and all(type(axis) in (float, int) and -1 <= axis <= 1 for axis in light)
             and any(light) and isinstance(palette, list) and bool(palette)
             and all(isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color)
-                    for color in palette))
+                    for color in palette)):
+        return False
+    for field in ("value_key", "color_temperature", "material_language", "line_language"):
+        value = style.get(field)
+        if not (isinstance(value, str) and value.strip()):
+            return False
+    budget = style.get("detail_density_budget")
+    if not isinstance(budget, dict) or not all(
+            type(budget.get(key)) in (int, float) and budget.get(key) >= 0
+            for key in ("hero", "supporting", "background")):
+        return False
+    focal = style.get("focal_priority")
+    if isinstance(focal, str):
+        return bool(focal.strip())
+    return (isinstance(focal, list) and bool(focal)
+            and all(isinstance(entry, str) and entry.strip() for entry in focal))
 
 
 def validate_constraints(value, name):
@@ -53,6 +80,9 @@ def validate_constraints(value, name):
             f"{name}: forbidden_materials must be a list of strings")
     require(value.get("spatial_relation") in SPATIAL_RELATIONS,
             f"{name}: spatial_relation must be one of {sorted(SPATIAL_RELATIONS)}")
+    budget = value.get("detail_budget")
+    require(type(budget) in (int, float) and budget >= 0,
+            f"{name}: detail_budget must be a nonnegative number")
 
 
 def validate_node(name, item, style):
@@ -70,8 +100,19 @@ def validate_node(name, item, style):
             f"{name}: position must be two integer canvas coordinates")
     require(item.get("priority") in ("hero", "supporting"), f"{name}: invalid priority")
     require(type(item.get("atomic")) is bool, f"{name}: atomic must be a boolean")
-    require(valid_style(item.get("style")) and item["style"] == style,
-            f"{name}: inherit global_style exactly")
+    require(item.get("semantic_scale") in SEMANTIC_SCALES,
+            f"{name}: semantic_scale must be one of {SEMANTIC_SCALES}")
+    if item["priority"] == "hero":
+        require(isinstance(item.get("art_intent"), str) and item["art_intent"].strip(),
+                f"{name}: hero nodes require a nonempty art_intent")
+    node_style = item.get("style")
+    require(isinstance(node_style, dict), f"{name}: style must be an object")
+    for key, value in style.items():
+        require(key in node_style and node_style[key] == value,
+                f"{name}: style must carry global_style unchanged")
+    require(all(isinstance(value, str) and value.strip()
+                for key, value in node_style.items() if key not in style),
+            f"{name}: node-local style notes must be nonempty strings")
     validate_constraints(item.get("constraints"), name)
     planned = item.get("planned_children")
     require(isinstance(planned, list)
@@ -117,8 +158,8 @@ def new_detail_items(nodes, name):
 def topology(nodes):
     children = {name: [] for name in nodes}
     roots = []
-    for name, node in nodes.items():
-        parent = node["parent"]
+    for name, item in nodes.items():
+        parent = item["parent"]
         if parent is None:
             roots.append(name)
         else:
@@ -140,6 +181,23 @@ def topology(nodes):
 
 def terminal(item, depth, limit):
     return depth >= limit or item["atomic"] or min(item["size"]) < MIN_PIXEL
+
+
+def density_rules(nodes, children):
+    for name, kids in children.items():
+        if not kids:
+            continue
+        parent_budget = nodes[name]["constraints"]["detail_budget"]
+        total = sum(nodes[kid]["constraints"]["detail_budget"] for kid in kids)
+        require(round(total, 6) <= parent_budget,
+                f"{name}: sum of child detail_budget values exceeds the parent budget")
+        heroes = [nodes[kid]["constraints"]["detail_budget"] for kid in kids
+                  if nodes[kid]["priority"] == "hero"]
+        supporting = [nodes[kid]["constraints"]["detail_budget"] for kid in kids
+                      if nodes[kid]["priority"] == "supporting"]
+        if heroes and supporting:
+            require(min(heroes) > max(supporting),
+                    f"{name}: hero density must exceed supporting density in one region")
 
 
 def validate(tree):
@@ -170,6 +228,10 @@ def validate(tree):
         require(parent is None or nodes[parent]["priority"] == "hero"
                 or item["priority"] == "supporting",
                 f"{name}: cannot promote a supporting branch")
+        if item["semantic_scale"] == "micro" and not item["atomic"]:
+            require(all(nodes[kid]["atomic"] for kid in children[name]),
+                    f"{name}: micro nodes must be atomic or have only atomic children")
+    density_rules(nodes, children)
     for name, item in nodes.items():
         if item["parent"] is None:
             continue
@@ -202,6 +264,8 @@ def validate(tree):
                 f"{name}: constraints must tighten parent min_child_size")
         require(set(inherited["forbidden_materials"]) <= set(local["forbidden_materials"]),
                 f"{name}: constraints must keep parent forbidden_materials")
+        require(local["detail_budget"] <= inherited["detail_budget"],
+                f"{name}: constraints must tighten parent detail_budget")
     return root, children, depths, limit
 
 
@@ -221,6 +285,13 @@ def next_eligible(nodes, root, children, depths, limit):
         0 if nodes[name]["priority"] == "hero" else 1, depths[name], name))
 
 
+def looks_like_image(path):
+    blob = path.read_bytes()[:16]
+    if any(blob.startswith(signature) for signature in IMAGE_SIGNATURES):
+        return True
+    return blob.startswith(b"RIFF") and len(blob) >= 12 and blob[8:12] == b"WEBP"
+
+
 def review_capture(name, item, directory, missing_message):
     review = item.get("review")
     require(isinstance(review, str) and bool(review.strip()), missing_message)
@@ -229,6 +300,7 @@ def review_capture(name, item, directory, missing_message):
     require(not path.is_absolute() and capture.is_relative_to(directory)
             and capture.is_file() and capture.stat().st_size > 0,
             f"{name}: review must reference a nonempty local capture")
+    require(looks_like_image(capture), f"{name}: capture must be an image file")
 
 
 def geometry_warnings(parent_name, parent, child_items):
@@ -267,9 +339,60 @@ def density_warnings(tree, parent_name, parent, count):
     return []
 
 
+def background_warnings(nodes, children):
+    warnings = []
+    for name, kids in children.items():
+        backgrounds = [nodes[kid]["constraints"]["detail_budget"] for kid in kids
+                       if nodes[kid]["constraints"]["spatial_relation"] == "background"]
+        others = [nodes[kid]["constraints"]["detail_budget"] for kid in kids
+                  if nodes[kid]["constraints"]["spatial_relation"] != "background"]
+        if backgrounds and others and max(backgrounds) > min(others):
+            warnings.append(f"background density is not lowest under {name}")
+    return warnings
+
+
+def scale_warnings(nodes, children):
+    warnings = []
+    for name, item in nodes.items():
+        if item["semantic_scale"] == "macro" and any(
+                nodes[kid]["semantic_scale"] == "micro" for kid in children[name]):
+            warnings.append(f"macro contains micro children under {name}; confirm they "
+                            "are the only visible content")
+    return warnings
+
+
 def enforce_strict(tree, warnings):
     if tree.get("strict_warnings") is True and warnings:
         raise ValueError(f"warning(s) treated as errors: {warnings[0]}")
+
+
+def check_polish(before, proposal, directory):
+    validate(before)
+    node_id = proposal.get("node_id")
+    require(isinstance(node_id, str) and node_id in before["nodes"],
+            f"node {node_id!r} is not in the reviewed tree")
+    target = before["nodes"][node_id]
+    require("review" in target,
+            f"{node_id}: polish requires an approved node with a review capture")
+    review_capture(node_id, target, directory,
+                   f"{node_id}: polish requires an approved node with a review capture")
+    require(not proposal.get("children"), "polish pass cannot change structure")
+    require(any(isinstance(proposal.get(field), str) and proposal[field].strip()
+                for field in POLISH_PATCHES),
+            "polish pass requires at least one patch")
+    for field in ("before", "after"):
+        value = proposal.get(field)
+        require(isinstance(value, str) and value.strip(),
+                "polish pass requires before and after captures")
+        path = Path(value)
+        capture = (directory / path).resolve()
+        require(not path.is_absolute() and capture.is_relative_to(directory)
+                and capture.is_file() and capture.stat().st_size > 0,
+                "polish pass requires before and after captures")
+        require(looks_like_image(capture), "polish capture must be an image file")
+    require(isinstance(proposal.get("art_review"), str) and proposal["art_review"].strip(),
+            "polish pass requires an art_review entry")
+    return "polish", node_id, []
 
 
 def check_expansion(before, proposal, directory, requested):
@@ -278,8 +401,11 @@ def check_expansion(before, proposal, directory, requested):
         require(before.get("max_depth", DEFAULT_DEPTH) == requested,
                 f"max_depth must match requested L{requested}")
     require(isinstance(proposal, dict), "expected a proposal object")
-    require(proposal.get("proposal_type") == PROPOSAL_TYPE,
-            f"proposal_type must be {PROPOSAL_TYPE}")
+    kind = proposal.get("proposal_type")
+    require(kind in PROPOSAL_TYPES,
+            f"proposal_type must be one of {', '.join(PROPOSAL_TYPES)}")
+    if kind == "polish_pass":
+        return check_polish(before, proposal, directory)
     parent = proposal.get("parent_id")
     require(isinstance(parent, str) and parent in before["nodes"],
             f"parent {parent!r} is not in the reviewed tree")
@@ -307,6 +433,9 @@ def check_expansion(before, proposal, directory, requested):
         require(payload.get("parent") == parent, f"{cid}: child parent must equal {parent}")
         require("review" not in payload, f"{cid}: review each new child after rendering")
         validate_node(cid, payload, before["global_style"])
+        if parent_node["semantic_scale"] == "micro":
+            require(payload["atomic"],
+                    f"{cid}: micro nodes must be atomic or have only atomic children")
         depth = depths[parent] + 1
         if terminal(payload, depth, limit):
             require(not payload.get("planned_children"),
@@ -333,16 +462,27 @@ def check_expansion(before, proposal, directory, requested):
                 f"{cid}: constraints must tighten parent min_child_size")
         require(set(inherited["forbidden_materials"]) <= set(local["forbidden_materials"]),
                 f"{cid}: constraints must keep parent forbidden_materials")
+        require(local["detail_budget"] <= inherited["detail_budget"],
+                f"{cid}: constraints must tighten parent detail_budget")
+    budgets = [new_nodes[cid]["constraints"]["detail_budget"] for cid in ids]
+    require(round(sum(budgets), 6) <= parent_node["constraints"]["detail_budget"],
+            f"{parent}: sum of child detail_budget values exceeds the parent budget")
+    heroes = [new_nodes[cid]["constraints"]["detail_budget"] for cid in ids
+              if new_nodes[cid]["priority"] == "hero"]
+    supporting = [new_nodes[cid]["constraints"]["detail_budget"] for cid in ids
+                  if new_nodes[cid]["priority"] == "supporting"]
+    if heroes and supporting:
+        require(min(heroes) > max(supporting),
+                f"{parent}: hero density must exceed supporting density in one region")
     groups = {}
-    for name, item in combined.items():
-        if item["parent"] == parent:
-            groups.setdefault(item["role"], []).append(name)
+    for cid in ids:
+        groups.setdefault(new_nodes[cid]["role"], []).append(cid)
     for role, members in groups.items():
         if len(members) < 2:
             continue
         seen = set()
         for member in members:
-            variation = combined[member].get("variation_from_sibling")
+            variation = new_nodes[member].get("variation_from_sibling")
             require(isinstance(variation, str) and variation.strip()
                     and variation not in seen,
                     f"{member}: siblings sharing role {role!r} need distinct non-empty "
@@ -356,11 +496,77 @@ def check_expansion(before, proposal, directory, requested):
             warnings.append(f"{name}: missing render review")
         else:
             review_capture(name, item, directory, f"{name}: review is unreadable")
+    if parent_node["semantic_scale"] == "macro" and any(
+            new_nodes[cid]["semantic_scale"] == "micro" for cid in ids):
+        warnings.append(f"macro contains micro children under {parent}; confirm they "
+                        "are the only visible content")
+    background_items = [new_nodes[cid] for cid in ids
+                        if new_nodes[cid]["constraints"]["spatial_relation"] == "background"]
+    others = [new_nodes[cid]["constraints"]["detail_budget"] for cid in ids
+              if new_nodes[cid]["constraints"]["spatial_relation"] != "background"]
+    if background_items and others and max(
+            item["constraints"]["detail_budget"] for item in background_items) > min(others):
+        warnings.append(f"background density is not lowest under {parent}")
     warnings.extend(geometry_warnings(parent, parent_node,
                                       [new_nodes[cid] for cid in ids]))
     warnings.extend(density_warnings(before, parent, parent_node, len(ids)))
     enforce_strict(before, warnings)
-    return parent, warnings
+    return "batch", parent, warnings
+
+
+def art_review_gates(tree, directory):
+    warnings = []
+    path = directory / "art_review.json"
+    require(path.is_file(), "art_review.json is required for final acceptance")
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"art_review.json is unreadable: {error}")
+    require(isinstance(document, dict) and isinstance(document.get("reviews"), list),
+            "art_review.json must contain a reviews list")
+    nodes = tree["nodes"]
+    heroes = {name for name, item in nodes.items() if item["priority"] == "hero"}
+    covered = set()
+    whole_frame = False
+    for entry in document["reviews"]:
+        require(isinstance(entry, dict), "each art review entry must be an object")
+        target = entry.get("node_id")
+        require(isinstance(target, str) and (target == "whole_frame" or target in nodes),
+                f"art_review entry references unknown node {target!r}")
+        if target == "whole_frame":
+            whole_frame = True
+        else:
+            covered.add(target)
+        review_capture(target, {"review": entry.get("capture")}, directory,
+                       f"{target}: art review requires a capture")
+        for field in REVIEW_TEXT_FIELDS:
+            value = entry.get(field)
+            require(isinstance(value, str) and value.strip(),
+                    f"{target}: art review field {field} is required")
+        issues = entry.get("issues")
+        require(isinstance(issues, list) and all(
+            isinstance(issue, str) and issue.strip() for issue in issues),
+            f"{target}: art review issues must be a list of strings")
+        scores = entry.get("scores")
+        require(isinstance(scores, dict)
+                and all(dim in scores and type(scores[dim]) is int
+                        and scores[dim] in (0, 1, 2) for dim in SCORE_DIMENSIONS),
+                f"{target}: scores must cover {', '.join(SCORE_DIMENSIONS)} with 0, 1 or 2")
+        require(entry.get("next_action") in NEXT_ACTIONS,
+                f"{target}: next_action must be one of {', '.join(NEXT_ACTIONS)}")
+        if any(value == 2 for value in scores.values()):
+            justification = entry.get("justification")
+            if not (isinstance(justification, str) and justification.strip()):
+                warnings.append(f"{target}: a score of 2 lacks a justification")
+        if (target == "whole_frame" or target in heroes) and min(scores.values()) < 1:
+            raise ValueError(f"{target}: score below 1 blocks final acceptance")
+    require(whole_frame, "whole-frame art review is required")
+    missing = sorted(heroes - covered)
+    require(not missing, f"art review required for hero nodes: {missing}")
+    for name, item in nodes.items():
+        if item["priority"] == "supporting" and name not in covered:
+            warnings.append(f"{name}: supporting node lacks an art review")
+    return warnings
 
 
 def check_completion(tree, directory, requested):
@@ -381,16 +587,15 @@ def check_completion(tree, directory, requested):
             warnings.extend(geometry_warnings(name, item,
                                               [tree["nodes"][c] for c in children[name]]))
             warnings.extend(density_warnings(tree, name, item, len(children[name])))
+    warnings.extend(background_warnings(tree["nodes"], children))
+    warnings.extend(scale_warnings(tree["nodes"], children))
+    warnings.extend(art_review_gates(tree, directory))
     enforce_strict(tree, warnings)
     accepted = [name for name, item in tree["nodes"].items()
                 if not children[name] and not terminal(item, depths[name], limit)
                 and isinstance(item.get("leaf_reason"), str)
                 and item["leaf_reason"].strip()]
     return reached, warnings, accepted
-
-
-def load_tree(path):
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
 
 
 def main():
@@ -413,10 +618,11 @@ def main():
                       "warnings": warnings, "accepted_leaves": accepted}
         else:
             require(args.proposal is not None, "Supply a proposal or use --final")
-            parent, warnings = check_expansion(before, load_tree(args.proposal),
-                                               directory, args.depth)
-            result = {"status": "PASS",
-                      "reason": f"Apply breadth batch for {parent}.",
+            kind, target, warnings = check_expansion(before, load_tree(args.proposal),
+                                                     directory, args.depth)
+            reason = (f"Apply polish pass for {target}." if kind == "polish"
+                      else f"Apply breadth batch for {target}.")
+            result = {"status": "PASS", "reason": reason,
                       "warnings": warnings, "accepted_leaves": []}
     except (OSError, ValueError, RecursionError, RuntimeError) as error:
         print(json.dumps({"status": "BLOCKED", "reason": str(error), "warnings": []}))
