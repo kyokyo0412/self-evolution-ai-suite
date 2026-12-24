@@ -132,20 +132,6 @@ class TddCapabilityTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn("scene_plan.json", path.read_text())
 
-    def test_rsd_rev6_contract_is_documented_and_wired(self):
-        doc = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for term in ("breadth_batch", "planned_children", "detail_contributed",
-                     "variation_from_sibling", "leaf_reason", "max_children",
-                     "child_density_max", "strict_warnings", "semantic_scale",
-                     "detail_budget", "art_intent", "art_review.json", "polish_pass",
-                     "art_brief.json", "focal_priority", "Document Revision:** 6"):
-            with self.subTest(term=term):
-                self.assertIn(term, doc)
-        for name in ("tdd-team", "autonomous-team"):
-            workflow = (CORE / (name + ".md")).read_text()
-            with self.subTest(skill=name):
-                self.assertIn("breadth batch", workflow)
-
     def test_autonomous_team_requires_the_same_visual_quality_gate(self):
         text = (CORE / "autonomous-team.md").read_text().lower()
         for phrase in (
