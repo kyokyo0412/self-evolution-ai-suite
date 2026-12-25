@@ -71,7 +71,71 @@ class SceneTreeTests(unittest.TestCase):
             root["nodes"]["scene"]["planned_children"] = ["desk", "desk"]
             self.invoke(directory, root, layout, 1, "planned_children")
             self.check_bfs(directory)
+            self.check_composition(directory)
             self.assert_coverage(directory)
+
+    def check_composition(self, directory):
+        path = directory / "scene_tree.json"
+        def part(parent, depth, role, x, y, w, h, **extra):
+            return dict(node(parent, size=(w, h)), position=[x, y], role=role,
+                        depth=depth, review="graybox.png", **extra)
+
+        nodes = {
+            "stage": part(None, 0, "Ride", 0, 0, 200, 200,
+                          planned_children=["rider", "bike"],
+                          parts={"rider": "Cyclist", "bike": "Vehicle"}),
+            "rider": part("stage", 1, "Cyclist", 0, 0, 80, 80,
+                          planned_children=["body", "foot"],
+                          parts={"body": "Torso", "foot": "Driving foot"}),
+            "bike": part("stage", 1, "Vehicle", 0, 80, 180, 100,
+                         planned_children=["pedal", "wheel"],
+                         parts={"pedal": "Foot support", "wheel": "Rear wheel"},
+                         links=[["touches", "rider"]]),
+            "body": part("rider", 2, "Torso", 0, 0, 40, 60),
+            "foot": part("rider", 2, "Driving foot", 0, 60, 20, 20,
+                         links=[["below", "body"], ["touches", "pedal"]]),
+            "pedal": part("bike", 2, "Foot support", 0, 80, 20, 10),
+            "wheel": part("bike", 2, "Rear wheel", 60, 90, 80, 80,
+                          links=[["right_of", "pedal"]]),
+        }
+        def verify(code, reason, strict=False):
+            path.write_text(json.dumps(dict(global_style=STYLE, nodes=nodes, max_depth=2)))
+            args = [str(HELPER), str(path), "--final", "--depth", "2"]
+            if strict:
+                args.append("--coherence")
+            with patch.object(sys, "argv", args):
+                self.check_result(code, reason)
+
+        verify(0, "L2")
+        for key, field, bad, reason in [
+                ("wheel", "role", "Beak", "role"),
+                ("wheel", "position", [190, 90], "outside"),
+                ("foot", "position", [0, 59], "below"),
+                ("pedal", "position", [0, 84], "touches"),
+                ("wheel", "links", [], "sibling"),
+                ("wheel", "links", [["right_of", "bike"]], "level"),
+                ("wheel", "links", [["right_of", "wheel"]], "self"),
+                ("wheel", "links", [["unknown", "pedal"]], "relation"),
+                ("wheel", "links", [None], "link"),
+                ("bike", "parts", {}, "parts")]:
+            old = nodes[key][field]
+            nodes[key][field] = bad
+            verify(1, reason)
+            nodes[key][field] = old
+        nodes["stage"]["links"] = [["above", "bike"]]
+        verify(1, "root cannot")
+        del nodes["stage"]["links"]
+        verify(0, "L2", True)
+        previous = directory / "approved.json"
+        approved = {k: v for k, v in nodes.items() if v["depth"] < 2}
+        previous.write_text(json.dumps(dict(global_style=STYLE, nodes=approved, max_depth=2)))
+        for item in nodes.values():
+            if item["depth"] == 2:
+                del item["review"]
+        path.write_text(json.dumps(dict(global_style=STYLE, nodes=nodes, max_depth=2)))
+        with patch.object(sys, "argv", [str(HELPER), str(previous), str(path),
+                                       "--level", "2", "--depth", "2", "--coherence"]):
+            self.check_result(0, "L2")
 
     def test_large_frontier_checks_local_plans(self):
         checker = runpy.run_path(str(HELPER))["check_layer"]
@@ -84,10 +148,20 @@ class SceneTreeTests(unittest.TestCase):
             for region in regions:
                 children = [f"{region}-{i}" for i in range(11)]
                 nodes[region] = dict(node("root"), depth=1, planned_children=children, **shared)
+            nodes["root"]["role"] = "District"
+            def connect(key, index, siblings):
+                nodes[key]["role"] = key
+                if index:
+                    nodes[key]["links"] = [["align_top", siblings[index - 1]]]
+            for index, region in enumerate(regions):
+                connect(region, index, regions)
+            for item in nodes.values():
+                item["parts"] = {key: key for key in item["planned_children"]}
             before = dict(global_style=STYLE, max_depth=2, nodes=nodes.copy())
             for region in regions:
-                for child in nodes[region]["planned_children"]:
+                for index, child in enumerate(nodes[region]["planned_children"]):
                     nodes[child] = dict(node(region), depth=2)
+                    connect(child, index, nodes[region]["planned_children"])
             tree = dict(before, nodes=nodes)
             self.assertIn("L2", checker(tree, directory, 2, before, 2))
             del nodes[child]
@@ -116,6 +190,7 @@ class SceneTreeTests(unittest.TestCase):
                 self.check_result(code, reason)
 
         run(0, "L2")
+        run(1, "role", extra=("--coherence",))
         run(1, "terminal", extra=("--min-pixels", "9"))
         run(1, "level", "1")
         saved = nodes.pop("b2")

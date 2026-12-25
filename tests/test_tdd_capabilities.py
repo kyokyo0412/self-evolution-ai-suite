@@ -118,6 +118,7 @@ class TddCapabilityTests(unittest.TestCase):
                 self.assertIn("principle 6", workflow)
                 self.assertLess(workflow.index("check_scene_tree.py"),
                                 workflow.index("Automatic product iteration"))
+                self.assertIn('--min-pixels "$P" --coherence', workflow)
                 self.assertIn('--mode bfs --level "$NEXT_LEVEL"', workflow)
 
     def test_scene_plan_survives_workflow_handoffs(self):

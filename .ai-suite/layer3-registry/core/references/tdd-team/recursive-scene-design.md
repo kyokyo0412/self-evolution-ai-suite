@@ -1,5 +1,5 @@
 # Recursive scene design (All-Level Breadth-First Edition)
-**Document Revision:** 7
+**Document Revision:** 8
 
 This is a Phase 2 art substep only. Keep the caller's acceptance checklist and control contracts. Level-by-level breadth-first ordering applies only to visual and sensory expansions; it does not gate independent logic, tests, or input wiring. Keep `scene_plan.json` unchanged. A checker PASS permits only the proposed layer expansion. After the final `LN` pass or a blocked render, resume the saved engineering task and return to the caller for implementation, integration, regression, and handoff. A capture cannot prove that interactive controls work.
 
@@ -11,7 +11,7 @@ Use this workflow for new or substantially redesigned screens, illustrations, co
    - If the user explicitly specifies `N` (e.g., `N = 3`, `N = 5`, or "six levels"), lock `max_depth = N`.
    - **If the user does not specify a depth, default to `N = 4` (`L0` through `L4`).**
 2. Set `min_pixels` to the requested positive integer P. Default to 8 only when unspecified. Depth and pixel threshold are independent.
-3. **Lock the contract:** Copy `N` and `P` into the acceptance checklist before `L0` and pass `--depth "$N" --min-pixels "$P"` independently to every checker call. Do not derive `N` from a partially generated tree or lower `max_depth` mid-run to fit a shallow render.
+3. **Lock the contract:** Copy `N` and `P` into the acceptance checklist before `L0` and pass `--depth "$N" --min-pixels "$P" --coherence` independently to every checker call. Do not derive `N` from a partially generated tree or lower `max_depth` mid-run to fit a shallow render.
 
 ## 2. Expand every level breadth-first (`L0` -> `LN`)
 
@@ -36,6 +36,19 @@ Advance the entire composition **one full depth level at a time**. Do not drill 
    - Expand **every** eligible node at `L(k-1)` across the canvas to add fine visual density: material seams, bevel highlights, rivets/fasteners, surface wear/rust, decal graphics, contact shadows, specular reflections, and ambient particles (rain streaks, steam wisps, dust).
    - If `N > 4`, use `L5+` passes for sub-surface textures, pixel dithering/micro-patterns, fine typography/iconography, and secondary bounce-light accents across all qualifying nodes.
 
+## Compose a whole from related parts
+
+At L0 give the scene a `role` describing its purpose. Choose one visual focus, the path the eye should follow and the space to keep clear. For each expandable node, ask what must work together for that whole to read correctly. Plan components by ownership and function. A wheel belongs to the bicycle. A foot belongs to the rider and contacts a pedal across the two groups. Keep these as separate relationships.
+
+- Give each parent a `parts` map from every planned child ID to its intended role before expansion. Copy the corresponding role into each child's `role`. Use meaningful functions, including position or purpose for repeated instances. A single focal insert still needs a role.
+- Use absolute delivery pixels, origin at top left, positive y down. The parent's box encloses the entire assembly including protrusions and effects. Plan enough space for the intended pose. Use separate groups for independent objects.
+- In `planned_children` order place a reference part first. Each later sibling needs at least one `links` entry to an earlier sibling. Add links to other groups at the same depth for important contacts or alignments. Use only meaningful links. This forms a connected group without checking all pairs.
+- Each link is `[relation, target_id]` from the current box. Use `left_of`, `right_of`, `above` or `below` for separated or abutting extents, `align_left` or `align_top` for shared edges, `touches` for edge contact of positive length, and `overlaps` for positive shared area.
+
+For example, plan `"planned_children":["body","foot"], "parts":{"body":"Torso","foot":"Driving foot"}` on the rider. The foot can declare `"role":"Driving foot", "links":[["below","body"],["touches","pedal"]]` when the pedal is at the same level and the boxes meet. A projected overlap calls for an overlap link and a separate check of the actual contact point.
+
+After every layer compare the full render with its approved parent view. Check silhouette, relative scale, perspective, shared light, material transitions, contact shadows, spacing and visual priority. Inspect joins at crop scale and again at delivery size. For motion, replay extreme poses and check attachments through the cycle. For UI, repeat at narrow widths. Correct broken relationships before adding finer detail. Record the weakest join and observed result in the existing review. Box checks cannot judge semantic plausibility, occlusion or artistic harmony.
+
 ## 3. Balance Hero vs. Supporting without starving detail
 
 - **Equal structural depth, controlled visual weight:** `supporting` branches expand breadth-first alongside `hero` branches all the way to `LN` (unless stopped by the pixel threshold). Do **not** leave `supporting` branches unexpanded or sketchy.
@@ -59,7 +72,7 @@ Maintain `scene_tree.json` with a flat `nodes` dictionary keyed by stable IDs:
 Before applying each layer expansion `L(k) -> L(k+1)`, write all proposed child nodes for the active frontier of level `k` into `proposal.json` and validate:
 
 ```sh
-python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json proposal.json --mode bfs --level "$NEXT_LEVEL" --depth "$N" --min-pixels "$P"
+python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json proposal.json --mode bfs --level "$NEXT_LEVEL" --depth "$N" --min-pixels "$P" --coherence
 
 ```
 
@@ -67,6 +80,6 @@ Use the complete proposed tree, retaining prior nodes and settings. Give each ch
 
 Set `interactive: true` on controls. The hit area defaults to the displayed size. For a smaller visual icon specify the actual `hit_size: [width, height]` separately. Both hit dimensions must be at least 24 pixels. Only the displayed size controls subdivision. Exactly P by P remains eligible.
 
-After approval, render the layer and inspect the full frame. Add a relative `review` path to each new node. Nodes may share the same nonempty capture inside the tree directory. Before acceptance run `python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json --mode bfs --final --depth "$N" --min-pixels "$P"`. A short tree remains incomplete. Resume independent engineering work if visual review is blocked.
+After approval, render the layer and inspect the full frame. Add a relative `review` path to each new node. Nodes may share the same nonempty capture inside the tree directory. Before acceptance run `python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json --mode bfs --final --depth "$N" --min-pixels "$P" --coherence`. A short tree remains incomplete. Resume independent engineering work if visual review is blocked.
 
 For audio, listen to the full mix before refining cues. Review timing and balance in context. Pixel thresholds apply only to visuals.

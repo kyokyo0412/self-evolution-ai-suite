@@ -189,7 +189,66 @@ def load_tree(path, min_pixels=None):
     return tree
 
 
-def check_layer(tree, directory, limit, previous=None, level=None):
+def bounds(node):
+    x, y = node["position"]
+    w, h = node["size"]
+    return x, y, x + w, y + h
+
+
+def spatial_relation(kind, source, target):
+    x, y, r, b = bounds(source)
+    u, v, right, bottom = bounds(target)
+    dx = min(r, right) - max(x, u)
+    dy = min(b, bottom) - max(y, v)
+    return {
+        "left_of": r <= u, "right_of": x >= right,
+        "above": b <= v, "below": y >= bottom,
+        "touches": min(dx, dy) == 0 and max(dx, dy) > 0,
+        "overlaps": min(dx, dy) > 0,
+        "align_left": x == u, "align_top": y == v,
+    }.get(kind, False)
+
+
+def check_composition(nodes):
+    # Each group starts with a reference part. Later parts link back to
+    # already connected siblings, so disconnected cycles cannot pass.
+    for name, node in nodes.items():
+        require(node["parent"] is not None or not node.get("links"), "root cannot have peer links")
+        role = node.get("role")
+        require(isinstance(role, str) and role.strip(), f"{name}: missing role")
+        planned = node.get("planned_children", [])
+        parts = node.get("parts", {})
+        require(isinstance(parts, dict) and parts.keys() == set(planned)
+                and all(isinstance(v, str) and v.strip() for v in parts.values()),
+                f"{name}: declare parts for exactly the planned children")
+        if not planned or planned[0] not in nodes:
+            continue
+        x, y, right, bottom = bounds(node)
+        connected = set()
+        for key in planned:
+            child = nodes[key]
+            require(child.get("role") == parts[key], f"{key}: role differs from {name} plan")
+            u, v, r, b = bounds(child)
+            require(x <= u and y <= v and r <= right and b <= bottom,
+                    f"{key}: outside {name} composition envelope")
+            links = child.get("links", [])
+            require(isinstance(links, list), f"{key}: expected links array")
+            anchored = not connected
+            for link in links:
+                require(isinstance(link, list) and len(link) == 2
+                        and all(isinstance(item, str) for item in link), f"{key}: invalid link")
+                kind, peer = link
+                require(peer != key, f"{key}: self link")
+                require(peer in nodes and nodes[peer]["depth"] == child["depth"],
+                        f"{key}: link must target same level")
+                require(spatial_relation(kind, child, nodes[peer]),
+                        f"{key}: invalid relation {kind} to {peer}")
+                anchored |= peer in connected
+            require(anchored, f"{key}: link to an earlier sibling in {name}")
+            connected.add(key)
+
+
+def check_layer(tree, directory, limit, previous=None, level=None, coherence=False):
     require(isinstance(tree, dict) and valid_style(tree.get("global_style")), "invalid global_style")
     threshold = pixel_threshold(tree)
     depth = tree.get("max_depth", DEFAULT_DEPTH)
@@ -259,6 +318,8 @@ def check_layer(tree, directory, limit, previous=None, level=None):
     require(root is not None and reached, f"missing root or level L{level}")
     for parent, balance in remaining.items():
         require(balance == 0, f"{parent}: unplanned child")
+    if coherence or any("parts" in n or "links" in n or "role" in n for n in nodes.values()):
+        check_composition(nodes)
     return f"Reviewed L{level}" if final else f"Expand L{level}"
 
 
@@ -271,17 +332,18 @@ def main():
     parser.add_argument("--final", action="store_true")
     parser.add_argument("--mode", choices=["bfs"])
     parser.add_argument("--level", type=int)
+    parser.add_argument("--coherence", action="store_true", help="Require part roles and spatial links")
     args = parser.parse_args()
     try:
         before = load_tree(args.previous, args.min_pixels)
         directory = args.previous.parent.resolve()
-        if args.mode or args.level is not None or (
+        if args.coherence or args.mode or args.level is not None or (
                 isinstance(before, dict) and isinstance(before.get("nodes"), dict)
                 and any(isinstance(n, dict) and "depth" in n for n in before["nodes"].values())):
             require(args.final == (args.proposal is None), "supply a proposal or --final")
             tree = before if args.final else load_tree(args.proposal, args.min_pixels)
             reason = check_layer(tree, directory, DEFAULT_DEPTH if args.depth is None else args.depth,
-                                 None if args.final else before, args.level)
+                                 None if args.final else before, args.level, args.coherence)
         elif args.final:
             require(args.proposal is None, "Final review takes only the reviewed tree")
             requested = DEFAULT_DEPTH if args.depth is None else args.depth
