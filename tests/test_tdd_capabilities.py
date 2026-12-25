@@ -122,6 +122,17 @@ class TddCapabilityTests(unittest.TestCase):
                 self.assertIn("verify behavior independently", workflow)
                 self.assertNotIn("--mode bfs", workflow)
 
+    def test_recursive_scene_reference_guards_against_repetition_stacking(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("never from stacking near-identical instances",
+                       "uniform scatter reads as a carpet",
+                       "Quantity reached is not richness",
+                       "names the dimensions it changes",
+                       "where the motif gathers and where it stays quiet",
+                       "uniform scatter, unmotivated ambient fill"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",
