@@ -1,5 +1,5 @@
 # Recursive scene design (All-Level Breadth-First Edition)
-**Document Revision:** 5
+**Document Revision:** 7
 
 This is a Phase 2 art substep only. Keep the caller's acceptance checklist and control contracts. Level-by-level breadth-first ordering applies only to visual and sensory expansions; it does not gate independent logic, tests, or input wiring. Keep `scene_plan.json` unchanged. A checker PASS permits only the proposed layer expansion. After the final `LN` pass or a blocked render, resume the saved engineering task and return to the caller for implementation, integration, regression, and handoff. A capture cannot prove that interactive controls work.
 
@@ -8,9 +8,10 @@ Use this workflow for new or substantially redesigned screens, illustrations, co
 ## 1. Set recursion depth from user input (Default N = 4)
 
 1. **Resolve target depth `N`:** Read the user's requested recursion depth `N` (where root is `L0`, so `N` recursive expansions reach `LN`).
-   - If the user explicitly specifies `N` (e.g., `N = 3`, `N = 5`, or "递归 6 层"), lock `max_depth = N`.
+   - If the user explicitly specifies `N` (e.g., `N = 3`, `N = 5`, or "six levels"), lock `max_depth = N`.
    - **If the user does not specify a depth, default to `N = 4` (`L0` through `L4`).**
-2. **Lock the contract:** Copy `N` into the acceptance checklist before `L0` and pass `--depth "$N"` independently to every checker call. Do not derive `N` from a partially generated tree or lower `max_depth` mid-run to fit a shallow render.
+2. Set `min_pixels` to the requested positive integer P. Default to 8 only when unspecified. Depth and pixel threshold are independent.
+3. **Lock the contract:** Copy `N` and `P` into the acceptance checklist before `L0` and pass `--depth "$N" --min-pixels "$P"` independently to every checker call. Do not derive `N` from a partially generated tree or lower `max_depth` mid-run to fit a shallow render.
 
 ## 2. Expand every level breadth-first (`L0` -> `LN`)
 
@@ -43,19 +44,29 @@ Advance the entire composition **one full depth level at a time**. Do not drill 
 
 ## 4. Minimum detail density & stopping rules
 
-- **Pre-declare breadth at every expandable layer (`L0` to `L(N-1)`):** Every non-atomic node below `max_depth` must declare `planned_children` (at least 2 distinct child role IDs unless wrapping a single high-detail focal insert) when created. Avoid empty wrapper nodes, filler boxes, or invisible subdivisions.
+- **Pre-declare breadth at every expandable layer (`L0` to `L(N-1)`):** Every expandable node below `max_depth` must declare `planned_children` (at least 2 distinct child role IDs unless wrapping a single high-detail focal insert marked `focal_insert: true`) when created. Avoid empty wrapper nodes, filler boxes, or invisible subdivisions.
 - **Fine-detail stopping threshold:** Stop subdividing a node **only** when:
   1. The node reaches `depth == max_depth` (`N`, defaulting to `4`), OR
-  2. Either final displayed dimension drops below **`8` pixels** at delivery size (down from 24px so small props, trim, and surface fixtures still receive `L3–L4` detail; preserve `>= 24px` interactive hit targets for operable UI controls), OR
+  2. Either displayed dimension is strictly below `P` pixels at delivery size, OR
   3. The node is a genuinely indivisible primitive (`atomic: true`, such as a single raindrop streak, wire strand, or LED dot) — never mark composite objects `atomic` early to save steps.
 
 ## 5. Validate each breadth-first layer proposal
 
 Maintain `scene_tree.json` with a flat `nodes` dictionary keyed by stable IDs:
-- Root node: `parent: null`, `depth: 0`, `priority: "hero"`.
-- Child nodes: `parent: "<parent_id>"`, `depth: parent.depth + 1`, `priority: "hero" | "supporting"` (branches inherit `"supporting"` once marked), `position: [x, y]`, `size: [w, h]` (positive integers), `atomic: boolean`, `style` (copied from `global_style`), `planned_children` (required when `atomic == false` and `depth < max_depth`), and `review` (added only after inspecting a nonempty capture).
+- All nodes include position, size, atomic, priority, depth and style. Root node: `parent: null`, `depth: 0`, `priority: "hero"`.
+- Child nodes: `parent: "<parent_id>"`, `depth: parent.depth + 1`, `priority: "hero" | "supporting"` (branches inherit `"supporting"` once marked), `position: [x, y]`, `size: [w, h]` (positive integers), `atomic: boolean`, `style` (copied from `global_style`), `planned_children` (required only for expandable nodes, omitted for terminal nodes), and `review` (added only after inspecting a nonempty capture).
 
 Before applying each layer expansion `L(k) -> L(k+1)`, write all proposed child nodes for the active frontier of level `k` into `proposal.json` and validate:
 
 ```sh
-python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json proposal.json --mode bfs --level "$NEXT_LEVEL" --depth "$N"
+python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json proposal.json --mode bfs --level "$NEXT_LEVEL" --depth "$N" --min-pixels "$P"
+
+```
+
+Use the complete proposed tree, retaining prior nodes and settings. Give each child a globally unique ID. The checker compares direct children with each parent's plan. For a large scene, validate submitted nodes locally. Never generate a hypothetical tree, compute layer totals or enforce global growth ratios. Keep requested quantities in the product brief and report unverified totals honestly. Full JSON snapshots must still fit in memory.
+
+Set `interactive: true` on controls. The hit area defaults to the displayed size. For a smaller visual icon specify the actual `hit_size: [width, height]` separately. Both hit dimensions must be at least 24 pixels. Only the displayed size controls subdivision. Exactly P by P remains eligible.
+
+After approval, render the layer and inspect the full frame. Add a relative `review` path to each new node. Nodes may share the same nonempty capture inside the tree directory. Before acceptance run `python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json --mode bfs --final --depth "$N" --min-pixels "$P"`. A short tree remains incomplete. Resume independent engineering work if visual review is blocked.
+
+For audio, listen to the full mix before refining cues. Review timing and balance in context. Pixel thresholds apply only to visuals.

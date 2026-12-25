@@ -70,7 +70,85 @@ class SceneTreeTests(unittest.TestCase):
                 self.check_result(1, "requested")
             root["nodes"]["scene"]["planned_children"] = ["desk", "desk"]
             self.invoke(directory, root, layout, 1, "planned_children")
+            self.check_bfs(directory)
             self.assert_coverage(directory)
+
+    def test_large_frontier_checks_local_plans(self):
+        checker = runpy.run_path(str(HELPER))["check_layer"]
+        with TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            (directory / "frame.png").write_bytes(b"fixture")
+            shared = dict(review="frame.png")
+            regions = [f"region{i}" for i in range(1000)]
+            nodes = {"root": dict(node(None), depth=0, planned_children=regions, **shared)}
+            for region in regions:
+                children = [f"{region}-{i}" for i in range(11)]
+                nodes[region] = dict(node("root"), depth=1, planned_children=children, **shared)
+            before = dict(global_style=STYLE, max_depth=2, nodes=nodes.copy())
+            for region in regions:
+                for child in nodes[region]["planned_children"]:
+                    nodes[child] = dict(node(region), depth=2)
+            tree = dict(before, nodes=nodes)
+            self.assertIn("L2", checker(tree, directory, 2, before, 2))
+            del nodes[child]
+            with self.assertRaisesRegex(ValueError, child):
+                checker(tree, directory, 2, before, 2)
+
+    def check_bfs(self, directory):
+        previous = directory / "scene_tree.json"
+        proposal = directory / "proposal.json"
+        base = dict(review="graybox.png")
+        root = dict(node(None), depth=0, planned_children=["a", "b"], **base)
+        nodes = {"stage": root}
+        tree = dict(global_style=STYLE, nodes=nodes, max_depth=2)
+        for key, priority in (("a", "hero"), ("b", "supporting")):
+            nodes[key] = dict(node("stage", priority, (8, 8)), depth=1,
+                              planned_children=[key+"1", key+"2"], **base)
+        previous.write_text(json.dumps(tree))
+        for key in ("a", "b"):
+            for child in nodes[key]["planned_children"]:
+                nodes[child] = dict(node(key, nodes[key]["priority"]), depth=2)
+
+        def run(code, reason, level="2", final=False, extra=()):
+            proposal.write_text(json.dumps(tree))
+            args = [str(proposal), "--final"] if final else [str(previous), str(proposal), "--level", level]
+            with patch.object(sys, "argv", [str(HELPER), *args, "--mode", "bfs", "--depth", "2", *extra]):
+                self.check_result(code, reason)
+
+        run(0, "L2")
+        run(1, "terminal", extra=("--min-pixels", "9"))
+        run(1, "level", "1")
+        saved = nodes.pop("b2")
+        run(1, "b2")
+        nodes["b2"] = saved
+        saved.update(interactive=True, size=[23, 24])
+        run(1, "24")
+        saved.update(hit_size=[24, 24])
+        run(0, "L2")
+        saved["depth"] = 1
+        run(1, "depth")
+        saved["depth"] = 2
+        run(1, "review", final=True)
+        for item in nodes.values():
+            item.update(base)
+        run(0, "L2", final=True)
+        nodes["a"]["size"] = [7, 8]
+        run(1, "terminal", final=True)
+        run(0, "L2", final=True, extra=("--min-pixels", "7"))
+        tree["min_pixels"] = 7
+        run(0, "L2", final=True)
+        run(1, "min_pixels", final=True, extra=("--min-pixels", "8"))
+        for invalid in (0, -1, True, 1.5):
+            tree["min_pixels"] = invalid
+            run(1, "min_pixels", final=True)
+        del tree["min_pixels"]
+        nodes["a"]["size"] = [8, 8]
+        nodes["a"]["planned_children"] = ["a1"]
+        run(1, "two", final=True)
+        nodes["a"]["focal_insert"] = True
+        run(1, "unplanned", final=True)
+        del nodes["a2"]
+        run(0, "L2", final=True)
 
     def check_rejections(self, directory, root, layout, approved, details):
         skipped = deepcopy(layout)
@@ -103,7 +181,7 @@ class SceneTreeTests(unittest.TestCase):
         self.invoke(directory, approved, revised, 1, "existing")
 
     def check_stops(self, directory, details):
-        for overrides in ({"size": [23, 24]}, {"size": [24, 23]}, {"atomic": True}):
+        for overrides in ({"size": [7, 8]}, {"size": [8, 7]}, {"atomic": True}):
             before = deepcopy(details)
             before["nodes"]["face"].update(overrides, review="graybox.png")
             after = deepcopy(before)
@@ -138,7 +216,7 @@ class SceneTreeTests(unittest.TestCase):
                 self.check_result(code, reason)
 
         parent = "scene"
-        for level in range(1, 7):
+        for level in range(1, 13):
             name = str(level)
             tree["nodes"][name] = dict(node(parent), review="graybox.png")
             if level <= 3:
@@ -153,14 +231,14 @@ class SceneTreeTests(unittest.TestCase):
             if level == 4:
                 finish([], 0, "Reached")
         del tree["nodes"]["scene"]["planned_children"]
-        finish(["--depth", "6"], 1, "planned_children")
+        finish(["--depth", "12"], 1, "planned_children")
         tree["nodes"]["scene"]["planned_children"] = ["1", "wall"]
         tree["nodes"]["wall"] = node("scene", "supporting")
-        finish(["--depth", "6"], 1, "wall")
+        finish(["--depth", "12"], 1, "wall")
         tree["nodes"]["wall"]["atomic"] = True
-        finish(["--depth", "6"], 1, "review")
+        finish(["--depth", "12"], 1, "review")
         tree["nodes"]["wall"]["review"] = "graybox.png"
-        finish(["--depth", "6"], 0, "Reached")
+        finish(["--depth", "12"], 0, "Reached")
 
     def check_priority(self, directory, details):
         before = deepcopy(details)

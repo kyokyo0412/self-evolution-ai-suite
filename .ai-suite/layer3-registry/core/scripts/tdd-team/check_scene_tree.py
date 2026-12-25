@@ -1,4 +1,4 @@
-"""Check a proposed one-parent expansion of a reviewed scene tree."""
+"""Check breadth-first scene layers and legacy depthless records."""
 import argparse
 import json
 from pathlib import Path
@@ -6,6 +6,7 @@ import re
 
 
 DEFAULT_DEPTH = 4
+DEFAULT_MIN_PIXELS = 8
 
 
 def require(condition, message):
@@ -39,6 +40,12 @@ def validate_node(name, node, style):
     require(isinstance(size, list) and len(size) == 2
             and all(type(pixels) is int and pixels > 0 for pixels in size),
             f"{name}: size must be two positive integer pixel dimensions")
+    require(type(node.get("interactive", False)) is bool, f"{name}: invalid interactive flag")
+    if node.get("interactive") or "hit_size" in node:
+        hit = node.get("hit_size", size)
+        require(isinstance(hit, list) and len(hit) == 2
+                and all(type(v) is int and v >= 24 for v in hit),
+                f"{name}: interactive hit area must be at least 24 by 24 pixels")
     position = node.get("position")
     require(isinstance(position, list) and len(position) == 2
             and all(type(pixels) is int for pixels in position),
@@ -49,8 +56,14 @@ def validate_node(name, node, style):
             f"{name}: inherit global_style exactly")
 
 
-def terminal(node, depth, limit):
-    return depth >= limit or node["atomic"] or min(node["size"]) < 24
+def pixel_threshold(tree):
+    value = tree.get("min_pixels", DEFAULT_MIN_PIXELS)
+    require(type(value) is int and value > 0, "min_pixels must be a positive integer")
+    return value
+
+
+def terminal(node, depth, limit, threshold):
+    return depth >= limit or node["atomic"] or min(node["size"]) < threshold
 
 
 def topology(nodes):
@@ -80,6 +93,7 @@ def validate(tree):
     require(isinstance(tree, dict), "expected a scene tree object")
     style = tree.get("global_style")
     require(valid_style(style), "invalid global_style light vector or palette")
+    threshold = pixel_threshold(tree)
     limit = tree.get("max_depth", DEFAULT_DEPTH)
     require(type(limit) is int and limit >= 1, "max_depth must be a positive integer")
     nodes = tree.get("nodes")
@@ -93,12 +107,12 @@ def validate(tree):
             require(isinstance(planned, list) and planned
                     and all(isinstance(key, str) and key.strip() for key in planned)
                     and len(set(planned)) == len(planned)
-                    and not terminal(node, depths[name], limit),
+                    and not terminal(node, depths[name], limit, threshold),
                     f"{name}: planned_children needs unique IDs on an expandable node")
             if children[name]:
                 missing = set(planned) - set(children[name])
                 require(not missing, f"{name}: missing planned children {sorted(missing)}")
-        require(not children[name] or not terminal(node, depths[name], limit),
+        require(not children[name] or not terminal(node, depths[name], limit, threshold),
                 f"{name}: terminal node cannot have children")
         parent = node["parent"]
         require(parent is None or nodes[parent]["priority"] == "hero"
@@ -106,7 +120,7 @@ def validate(tree):
     return root, children, depths, limit
 
 
-def next_parent(nodes, root, children, depths, limit):
+def next_parent(nodes, root, children, depths, limit, threshold):
     pending = [root]
     supporting = None
     while pending:
@@ -114,7 +128,7 @@ def next_parent(nodes, root, children, depths, limit):
         if children[name]:
             order = sorted(children[name], key=lambda child: (nodes[child]["priority"], child))
             pending.extend(reversed(order))
-        elif not terminal(nodes[name], depths[name], limit):
+        elif not terminal(nodes[name], depths[name], limit, threshold):
             if nodes[name]["priority"] == "hero":
                 return name
             if supporting is None:
@@ -145,7 +159,7 @@ def check_expansion(before, proposal, directory):
     parents = {new[name]["parent"] for name in added}
     require(len(parents) == 1 and next(iter(parents)) in old, "expand one parent by one layer")
     parent, = parents
-    expected = next_parent(old, root, children, depths, limit)
+    expected = next_parent(old, root, children, depths, limit, pixel_threshold(before))
     require(parent == expected, f"expand {expected} next in priority order")
     for name in dict.fromkeys([*children[root], parent]):
         require_review(name, old[name], directory)
@@ -158,7 +172,7 @@ def check_completion(tree, directory, requested):
     require(limit == requested, f"max_depth must match requested L{requested}")
     reached = max(depths.values())
     require(reached == limit, f"Reached L{reached}, short of L{limit}")
-    pending = next_parent(tree["nodes"], root, children, depths, limit)
+    pending = next_parent(tree["nodes"], root, children, depths, limit, pixel_threshold(tree))
     require(pending is None, f"expand {pending} before completion")
     for name, node in tree["nodes"].items():
         if depths[name] <= 2 and children[name]:
@@ -167,8 +181,85 @@ def check_completion(tree, directory, requested):
     return f"Reached L{reached} with all branches reviewed."
 
 
-def load_tree(path):
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+def load_tree(path, min_pixels=None):
+    tree = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    if min_pixels is not None and isinstance(tree, dict):
+        tree.setdefault("min_pixels", min_pixels)
+        require(pixel_threshold(tree) == min_pixels, "min_pixels differs from the brief")
+    return tree
+
+
+def check_layer(tree, directory, limit, previous=None, level=None):
+    require(isinstance(tree, dict) and valid_style(tree.get("global_style")), "invalid global_style")
+    threshold = pixel_threshold(tree)
+    depth = tree.get("max_depth", DEFAULT_DEPTH)
+    require(type(depth) is int and depth == limit and limit >= 1, "invalid requested depth")
+    nodes = tree.get("nodes")
+    require(isinstance(nodes, dict) and nodes, "expected nodes")
+    final = previous is None
+    if final:
+        require(level is None, "omit --level for final review")
+        level = limit
+        old = nodes
+    else:
+        require(level is not None and 1 <= level <= limit, "invalid next level")
+        require(isinstance(previous, dict) and previous.keys() == tree.keys()
+                and all(previous[k] == tree[k] for k in tree if k != "nodes"), "preserve settings")
+        old = previous.get("nodes")
+        require(isinstance(old, dict) and old and all(nodes.get(k) == v for k, v in old.items()),
+                "preserve existing nodes")
+    root = None
+    reached = False
+    directory = directory.resolve()
+    captures = set()
+    remaining = {}
+    for name, node in nodes.items():
+        validate_node(name, node, tree["global_style"])
+        d = node.get("depth")
+        require(type(d) is int and 0 <= d <= limit, f"{name}: invalid depth")
+        parent = node["parent"]
+        if parent is None:
+            require(root is None and d == 0 and node["priority"] == "hero", "invalid root")
+            root = name
+        else:
+            owner = nodes.get(parent) if isinstance(parent, str) else None
+            require(isinstance(owner, dict) and owner.get("depth") == d - 1 and d > 0,
+                    f"{name}: inconsistent parent depth")
+            remaining[parent] = remaining.get(parent, 0) - 1
+            require(owner.get("priority") == "hero" or node["priority"] == "supporting",
+                    f"{name}: cannot promote a supporting branch")
+        require(d <= level and (final or (name in old) == (d < level)),
+                f"{name}: expand only the next level L{level}")
+        reached |= d == level
+        if name in old:
+            review = node.get("review")
+            if not isinstance(review, str) or review not in captures:
+                require_review(name, node, directory)
+                captures.add(review)
+        else:
+            require("review" not in node, f"{name}: review after rendering")
+        planned = node.get("planned_children")
+        if terminal(node, d, limit, threshold):
+            require("planned_children" not in node, f"{name}: terminal node cannot plan children")
+        else:
+            require(isinstance(planned, list) and planned
+                    and all(isinstance(k, str) and k.strip() for k in planned)
+                    and len(set(planned)) == len(planned), f"{name}: invalid planned_children")
+            require(len(planned) >= 2 or node.get("focal_insert") is True,
+                    f"{name}: plan two children or declare a focal insert")
+            if d < level:
+                remaining[name] = remaining.get(name, 0) + len(planned)
+            for key in planned:
+                child = nodes.get(key)
+                if d < level:
+                    require(isinstance(child, dict) and child.get("parent") == name,
+                            f"{name}: missing planned child {key}")
+                else:
+                    require(key not in nodes, f"{name}: reused child ID")
+    require(root is not None and reached, f"missing root or level L{level}")
+    for parent, balance in remaining.items():
+        require(balance == 0, f"{parent}: unplanned child")
+    return f"Reviewed L{level}" if final else f"Expand L{level}"
 
 
 def main():
@@ -176,18 +267,28 @@ def main():
     parser.add_argument("previous", type=Path)
     parser.add_argument("proposal", type=Path, nargs="?")
     parser.add_argument("--depth", type=int, help="Target from the original brief, root at L0")
+    parser.add_argument("--min-pixels", type=int, help="Minimum visual dimension for subdivision")
     parser.add_argument("--final", action="store_true")
+    parser.add_argument("--mode", choices=["bfs"])
+    parser.add_argument("--level", type=int)
     args = parser.parse_args()
     try:
-        before = load_tree(args.previous)
+        before = load_tree(args.previous, args.min_pixels)
         directory = args.previous.parent.resolve()
-        if args.final:
+        if args.mode or args.level is not None or (
+                isinstance(before, dict) and isinstance(before.get("nodes"), dict)
+                and any(isinstance(n, dict) and "depth" in n for n in before["nodes"].values())):
+            require(args.final == (args.proposal is None), "supply a proposal or --final")
+            tree = before if args.final else load_tree(args.proposal, args.min_pixels)
+            reason = check_layer(tree, directory, DEFAULT_DEPTH if args.depth is None else args.depth,
+                                 None if args.final else before, args.level)
+        elif args.final:
             require(args.proposal is None, "Final review takes only the reviewed tree")
             requested = DEFAULT_DEPTH if args.depth is None else args.depth
             reason = check_completion(before, directory, requested)
         else:
             require(args.proposal is not None, "Supply a proposal or use --final")
-            parent = check_expansion(before, load_tree(args.proposal), directory)
+            parent = check_expansion(before, load_tree(args.proposal, args.min_pixels), directory)
             if args.depth is not None:
                 require(before.get("max_depth", DEFAULT_DEPTH) == args.depth,
                         f"max_depth must match requested L{args.depth}")
