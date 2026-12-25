@@ -1,85 +1,131 @@
-# Recursive scene design (All-Level Breadth-First Edition)
-**Document Revision:** 8
+# Recursive scene design (Art Intent Edition)
+**Document Revision:** 9
 
-This is a Phase 2 art substep only. Keep the caller's acceptance checklist and control contracts. Level-by-level breadth-first ordering applies only to visual and sensory expansions; it does not gate independent logic, tests, or input wiring. Keep `scene_plan.json` unchanged. A checker PASS permits only the proposed layer expansion. After the final `LN` pass or a blocked render, resume the saved engineering task and return to the caller for implementation, integration, regression, and handoff. A capture cannot prove that interactive controls work.
+Positioning: this is an artistic creation workflow, not an engineering implementation workflow. It decides what the work should look like and why it reads well; it does not decide how to draw it. Rendering, coordinate math, screenshots, size measurement, validation scripts, code generation and schema checking belong to implementation skills. The output of this workflow is design intent, the design logic tree, hierarchy and rhythm notes, and art review records: art directives for the implementation skill, not an engineering contract for a checker. This workflow runs as the caller's Phase 2 art substep. Keep the caller's acceptance checklist and control contracts, and keep `scene_plan.json` unchanged. A review record cannot prove that interactive controls work; after the final review pass or a blocked render, resume the saved engineering task and return to the caller for implementation, integration, regression and handoff.
 
-Use this workflow for new or substantially redesigned screens, illustrations, compositions, animations, and game scenes. Pick one representative moment before applying the direction across the product. For work without a visual canvas, use the staged listening workflow below.
+Use this workflow for new or substantially redesigned screens, illustrations, compositions, animations, and game scenes. Pick one representative moment before applying the direction across the product. For work without a visual canvas, apply the same intent-first discipline to audio: state the narrative, the focal cue and the pacing before refining individual cues.
 
-## 1. Set recursion depth from user input (Default N = 4)
+## 1. Art intent first: five answers
 
-1. **Resolve target depth `N`:** Read the user's requested recursion depth `N` (where root is `L0`, so `N` recursive expansions reach `LN`).
-   - If the user explicitly specifies `N` (e.g., `N = 3`, `N = 5`, or "six levels"), lock `max_depth = N`.
-   - **If the user does not specify a depth, default to `N = 4` (`L0` through `L4`).**
-2. Set `min_pixels` to the requested positive integer P. Default to 8 only when unspecified. Depth and pixel threshold are independent.
-3. **Lock the contract:** Copy `N` and `P` into the acceptance checklist before `L0` and pass `--depth "$N" --min-pixels "$P" --coherence` independently to every checker call. Do not derive `N` from a partially generated tree or lower `max_depth` mid-run to fit a shallow render.
+Before expanding any part, answer five questions. The five answers form the Art Intent and govern every later design decision. Record them in the existing design review record before the first expansion.
 
-## 2. Expand every level breadth-first (`L0` -> `LN`)
+1. **Narrative** - what the work says, in one sentence. Not "a living room" but "a living room someone just left: the tea is still steaming, the television is on, and no one is watching it." The narrative decides which details deserve to exist and which are deliberately omitted.
+2. **first_read** - what the viewer notices in the first second. It can be an object, a patch of light, a movement, or a color relationship. It must be unique and explicit: a frame with three first reads has none.
+3. **focal_path** - the route the eye takes from first_read. A good composition has a describable path of three to five stations, each connected to the next by value contrast, a leading line, a color echo, or a narrative cue. The path is not "scan left to right"; it is "see the warm light here, get led to the silhouette there, then get pulled back to the foreground by a reflection."
+4. **negative_space** - what is deliberately left empty. Negative space is not "nothing was drawn here"; it is kept space that lets the hero breathe, gives the eye a resting point, and keeps the frame from crowding. A design without negative space reads as stifled no matter how much detail it carries.
+5. **hierarchy_intent** - the contrast strategy between hero and supporting. It is not "draw more detail on the hero": the hero gets high contrast, high saturation, and sharp edges; supporting gets compressed values, reduced saturation, and soft edges; background gets the simplest silhouette. Hierarchy is distinguished by visual weight, not by which branch expanded more levels.
 
-Advance the entire composition **one full depth level at a time**. Do not drill a single branch to `L3` or `L4` while sibling branches remain at `L1` or `L2`. Every eligible node at `Lk` must expand to `L(k+1)` and pass full-frame context review before any node advances to `L(k+2)`.
+## 2. Design logic: parent-child is composition, not envelope
 
-1. **`L0` — Stage, framing, and global style:**
-   - Choose the target viewport, camera/frame, and intended first read.
-   - Set `global_style` (`light_vector` in `[-1, 1]^3` and a hex `palette`) and capture the base stage at delivery size.
-   - Pre-declare all major `L1` regions in root's `planned_children`.
-2. **`L1` — Full-frame primary regions (Breadth-First Pass 1):**
-   - Expand the root into all declared `L1` regions in a single layer pass (foreground framing, hero subjects, active mid-ground, ground plane, background architecture/environment).
-   - Block out silhouettes, proportions, perspective grid, overlaps, and negative space. For UI, verify reading order and primary actions at the narrowest supported width.
-   - Render the whole frame, inspect proportions and focal hierarchy, and record `review` before unlocking `L2`.
-3. **`L2` — Structural sub-assemblies across ALL regions (Breadth-First Pass 2):**
-   - Expand **every** non-atomic `L1` node—both `hero` and `supporting`—into distinct structural sub-components (e.g., canopy, counter, character rig, puddle reflections, alley billboards, HVAC clusters).
-   - Reserve `planned_children` for `L3` across the entire frame so secondary zones receive real architectural/anatomical structure rather than flat color fills.
-   - Render and inspect the full composition to verify cross-region scale and spatial alignment.
-4. **`L3` — Functional parts, props, and purposeful variation (Breadth-First Pass 3):**
-   - Expand **every** eligible `L2` node across the whole canvas into functional parts, individual props, garments, signage typography, cabling, foliage clusters, or UI sub-controls.
-   - Group repeated assets by shared base geometry, then introduce purposeful per-instance variation across the frame (pose offsets, wear states, clutter placement, lit/unlit states).
-5. **`L4` (and `L5..LN` when user sets `N > 4`) — Micro-detail, material seams, and surface storytelling (Breadth-First Pass 4+):**
-   - Expand **every** eligible node at `L(k-1)` across the canvas to add fine visual density: material seams, bevel highlights, rivets/fasteners, surface wear/rust, decal graphics, contact shadows, specular reflections, and ambient particles (rain streaks, steam wisps, dust).
-   - If `N > 4`, use `L5+` passes for sub-surface textures, pixel dithering/micro-patterns, fine typography/iconography, and secondary bounce-light accents across all qualifying nodes.
+A child belongs to its parent because it belongs to the parent in the design logic, not because it sits inside the parent's box. Spatial position is an implementation result, not the definition of a relationship.
 
-## Compose a whole from related parts
+### 2.1 Six relation types
 
-At L0 give the scene a `role` describing its purpose. Choose one visual focus, the path the eye should follow and the space to keep clear. For each expandable node, ask what must work together for that whole to read correctly. Plan components by ownership and function. A wheel belongs to the bicycle. A foot belongs to the rider and contacts a pedal across the two groups. Keep these as separate relationships.
+Every child declares one relation type to its parent. The relation type decides why the child exists:
 
-- Give each parent a `parts` map from every planned child ID to its intended role before expansion. Copy the corresponding role into each child's `role`. Use meaningful functions, including position or purpose for repeated instances. A single focal insert still needs a role.
-- Use absolute delivery pixels, origin at top left, positive y down. The parent's box encloses the entire assembly including protrusions and effects. Plan enough space for the intended pose. Use separate groups for independent objects.
-- In `planned_children` order place a reference part first. Each later sibling needs at least one `links` entry to an earlier sibling. Add links to other groups at the same depth for important contacts or alignments. Use only meaningful links. This forms a connected group without checking all pairs.
-- Each link is `[relation, target_id]` from the current box. Use `left_of`, `right_of`, `above` or `below` for separated or abutting extents, `align_left` or `align_top` for shared edges, `touches` for edge contact of positive length, and `overlaps` for positive shared area.
+| relation_type | Meaning | Test | Example |
+| --- | --- | --- | --- |
+| `part_of` | Indivisible component | Without it the parent's identity or form is incomplete | Eyes belong to the head; a door handle belongs to the door |
+| `functional_support` | The parent provides a functional surface | The child's use depends on the parent's surface or structure | A tabletop supports a cup; the floor supports a sofa; a shelf supports books |
+| `affordance_bearing` | The child carries a use or perception possibility of the parent | The child is the carrier of an action or experience | A handle carries "pull open"; a screen carries "watch"; a lampshade carries "soften light" |
+| `containment` | Logical containment, not physical envelope | The parent functionally or narratively includes the child | A living room includes the sofa group; a bookshelf includes book branches; a character includes clothing layers |
+| `assembly_member` | Independently existing, assembled here as a component | The child has its own complete identity but appears as a component in this scene | A wheel assembled to a bicycle; a remote resting on the coffee table; a vase on a cabinet |
+| `decorative_attachment` | Decoration or signage attached to the parent | The child carries expression, not function | A painting on the wall; a storefront sign; carved ornament on furniture |
 
-For example, plan `"planned_children":["body","foot"], "parts":{"body":"Torso","foot":"Driving foot"}` on the rider. The foot can declare `"role":"Driving foot", "links":[["below","body"],["touches","pedal"]]` when the pedal is at the same level and the boxes meet. A projected overlap calls for an overlap link and a separate check of the actual contact point.
+Identity test: if you cannot answer "without this child, which design identity of the parent would be incomplete?", the child should either be an `assembly_member` (it exists independently and simply happens to be here) or be deleted. It may be filler, not design.
 
-After every layer compare the full render with its approved parent view. Check silhouette, relative scale, perspective, shared light, material transitions, contact shadows, spacing and visual priority. Inspect joins at crop scale and again at delivery size. For motion, replay extreme poses and check attachments through the cycle. For UI, repeat at narrow widths. Correct broken relationships before adding finer detail. Record the weakest join and observed result in the existing review. Box checks cannot judge semantic plausibility, occlusion or artistic harmony.
+### 2.2 design_role: name by function, not by position
 
-## 3. Balance Hero vs. Supporting without starving detail
+A child's `design_role` states the role it plays in this design, never where it sits or what it looks like: `primary_seating` rather than `sofa_1`; `contact_surface` rather than `cushion`; `visual_sensor` rather than `eye`; `media_focus` rather than `tv`; `shared_surface` rather than `coffee_table`. The role answers "what is it for?", not "where is it?" or "what shape is it?".
 
-- **Equal structural depth, controlled visual weight:** `supporting` branches expand breadth-first alongside `hero` branches all the way to `LN` (unless stopped by the pixel threshold). Do **not** leave `supporting` branches unexpanded or sketchy.
-- **Hierarchy via value and contrast:** Differentiate `hero` vs. `supporting` through value range, saturation, and edge contrast—keep high local contrast, saturated accents, and crisp specular highlights on `hero` nodes while using compressed value ranges, atmospheric desaturation, and softer contrast on `supporting` nodes.
-- **Inherit style strictly:** Copy `global_style` (`light_vector` and `palette`) into every node's `style` record. Keep highlights, cast shadows, and bounce light consistent with the root light vector across every branch at every level. Any style or framing change invalidates affected captures and requires re-review before advancing to the next level.
+### 2.3 affordance: the carrier of design value
 
-## 4. Minimum detail density & stopping rules
+Every non-atomic node may declare the affordances it carries - what the part lets the parent or the user do, or feel. A sofa carries `sit`, `recline`, `social_anchor`; a coffee table carries `shared_surface`, `reachable_rest`, `visual_anchor`; an eye carries `gaze_direction`, `expression`, `attention_cue`; a door handle carries `grasp`, `pull`, `open`; a lampshade carries `diffuse_light`, `glow_shape`, `warmth_projection`.
 
-- **Pre-declare breadth at every expandable layer (`L0` to `L(N-1)`):** Every expandable node below `max_depth` must declare `planned_children` (at least 2 distinct child role IDs unless wrapping a single high-detail focal insert marked `focal_insert: true`) when created. Avoid empty wrapper nodes, filler boxes, or invisible subdivisions.
-- **Fine-detail stopping threshold:** Stop subdividing a node **only** when:
-  1. The node reaches `depth == max_depth` (`N`, defaulting to `4`), OR
-  2. Either displayed dimension is strictly below `P` pixels at delivery size, OR
-  3. The node is a genuinely indivisible primitive (`atomic: true`, such as a single raindrop streak, wire strand, or LED dot) — never mark composite objects `atomic` early to save steps.
+The key judgment: a detail that neither carries a new affordance nor strengthens the expression of an existing one (through material, wear, or light) is redundant by design. This is the criterion for reasonable detail - not "more detail", but "every detail does design work".
 
-## 5. Validate each breadth-first layer proposal
+### 2.4 parts map: functional composition, not spatial zoning
 
-Maintain `scene_tree.json` with a flat `nodes` dictionary keyed by stable IDs:
-- All nodes include position, size, atomic, priority, depth and style. Root node: `parent: null`, `depth: 0`, `priority: "hero"`.
-- Child nodes: `parent: "<parent_id>"`, `depth: parent.depth + 1`, `priority: "hero" | "supporting"` (branches inherit `"supporting"` once marked), `position: [x, y]`, `size: [w, h]` (positive integers), `atomic: boolean`, `style` (copied from `global_style`), `planned_children` (required only for expandable nodes, omitted for terminal nodes), and `review` (added only after inspecting a nonempty capture).
+Before expansion, a parent declares its `parts` map - the functional composition of the design object, not a division of space: a person -> head, body, hands, feet (each `part_of`); a head -> eyes, nose, ears, mouth (each `part_of`, each carrying a different affordance); a living room -> sofa group (`primary_seating`), television group (`media_focus`), coffee table (`shared_surface`), lighting (`ambient_light`); a sofa -> seat cushion (`contact_surface`), backrest (`support_surface`), armrest (`boundary_support`), feet (`ground_contact`). The order of the parts map is the order of functional importance: the first entry is the reference part that defines the parent's identity, and every later part answers "what else does this whole need?".
 
-Before applying each layer expansion `L(k) -> L(k+1)`, write all proposed child nodes for the active frontier of level `k` into `proposal.json` and validate:
+## 3. Hierarchy and rhythm: hero, supporting, background
 
-```sh
-python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json proposal.json --mode bfs --level "$NEXT_LEVEL" --depth "$N" --min-pixels "$P" --coherence
+Hierarchy is distinguished by visual weight, not by expansion depth. This is a core divergence between this artistic workflow and an engineering scene contract.
 
-```
+| Weight | Visual strategy | Detail density | Contrast | Saturation | Edges |
+| --- | --- | --- | --- | --- | --- |
+| Hero | First read; core station of the focal_path | Highest: material, wear, seams, reflections, micro-narrative | High | High; brand and accent colors allowed | Sharp, with rim light |
+| Supporting | Narrative environment that supports the hero | Medium: functional parts complete, no piled micro-detail | Compressed value range | Reduced | Soft |
+| Background | Spatial or atmospheric base | Lowest: silhouette and color masses are enough | Lowest | Near neutral | Softest; may blur |
 
-Use the complete proposed tree, retaining prior nodes and settings. Give each child a globally unique ID. The checker compares direct children with each parent's plan. For a large scene, validate submitted nodes locally. Never generate a hypothetical tree, compute layer totals or enforce global growth ratios. Keep requested quantities in the product brief and report unverified totals honestly. Full JSON snapshots must still fit in memory.
+Key constraint: the structural completeness of supporting and background must not fall below that of the hero - they may carry less detail, but they must not be half-drawn. A supporting sofa should look like a sofa, not a grey box. Hierarchy is a difference in contrast, not a difference in completion.
 
-Set `interactive: true` on controls. The hit area defaults to the displayed size. For a smaller visual icon specify the actual `hit_size: [width, height]` separately. Both hit dimensions must be at least 24 pixels. Only the displayed size controls subdivision. Exactly P by P remains eligible.
+Detail breathes: a good frame carries a dense-sparse-dense rhythm. Hero areas hold dense detail, breathing room surrounds them, supporting areas return at medium density, and background stays thin. The anti-pattern is uniform mid-level detail across the whole frame: it reads flat, with no focus and no breath.
 
-After approval, render the layer and inspect the full frame. Add a relative `review` path to each new node. Nodes may share the same nonempty capture inside the tree directory. Before acceptance run `python3 "$skill_dir/scripts/check_scene_tree.py" scene_tree.json --mode bfs --final --depth "$N" --min-pixels "$P" --coherence`. A short tree remains incomplete. Resume independent engineering work if visual review is blocked.
+Repeated elements need a variant grammar: chairs, windows, trees, and pedestrians of the same kind must differ visibly or functionally - angle offset, color change, open/closed state, wear level, attachments, labels, count. Identical repetition is design laziness: it says the designer did not treat each instance as its own design object.
 
-For audio, listen to the full mix before refining cues. Review timing and balance in context. Pixel thresholds apply only to visuals.
+## 4. Artistic granularity: when decomposition stops
+
+The stopping condition is artistic granularity - decomposition no longer produces design value at that scale - not a pixel threshold. Stop when any one of these holds:
+
+1. **Visually unreadable**: further detail is invisible at the target viewing size. Implementation skills may supply size and visibility measurements, but the judgment stays with the designer.
+2. **Functional atom**: no independently nameable design part remains. An eye may divide into pupil, iris, lid, and lashes if scale and design need it; a pupil should not be forced into "left half / right half" unless the task is a micro material study.
+3. **Affordance complete**: further decomposition produces no new affordance and does not strengthen the expression of an existing one. The sofa's `sit` affordance is carried jointly by cushion, backrest, and armrests; once those exist, splitting a cushion into halves adds no design value.
+4. **Narrative saturated**: further detail tells no new story and only repeats known information. In "a living room someone just left", the cup, the tilted cushion, and the half-open curtain already tell the story; a fifth "someone was here" cue is over-narration.
+5. **Depth limit**: the preset recursion depth is reached (default 4, root L0). This is a hard cap against infinite subdivision.
+
+Judgment belongs to the designer. Implementation skills may provide size, rendering, and visibility information; whether a detail is still worth existing is decided by this workflow's artistic judgment.
+
+## 5. Art review: five dimensions, not a checker PASS
+
+After every layer expansion, run a five-dimension art review on the full frame. The review asks "does this frame read correctly?", not "is the JSON valid?". It is performed by the designer (a human or a visually capable model) and does not depend on a mechanical checker.
+
+1. **Composition**: is first_read clear? Does focal_path flow in the intended order? Is negative_space deliberately used? Is the silhouette readable when the frame is squinted at as black-and-white masses?
+2. **Value structure**: do dark, mid, and light groups form a clear hierarchy? Does the hero stand out in value (highest contrast, or an extreme of brightest or darkest)? Is supporting compressed so it does not compete? Are there value-averaged regions that read flat?
+3. **Color and light**: is the light vector consistent across highlights, cast shadows, and bounce? Does color temperature tell the story (warm interior vs cold exterior; dusk vs deep night; morning light vs neon)? Do materials match the light (metal gets sharp speculars, cloth soft diffuse, wet ground mirror)? Is the palette restrained, without colors added merely for richness?
+4. **Hierarchy and rhythm**: does the hero truly dominate - cover it and does the frame lose focus? Is supporting quiet enough, or is it stealing the scene? Does detail density breathe with a dense-sparse-dense rhythm? Do repeated elements carry variants, or do they read copy-pasted?
+5. **Narrative and emotion**: what does the frame say, in one sentence? Does the emotion reach the intended state? Are there cues told but unfinished, or redundancy told too much? Do details serve the narrative rather than show off?
+
+Review output: each dimension receives pass, needs_work, or fail, with one concrete observation naming the region, the node, or the problem. needs_work and fail must carry an actionable correction direction, not a vague "not good enough". Keep every review record (text plus capture references) with the scene. Review is a continuing dialogue, not a one-time gate: a needs_work found at one layer must be answered at the next.
+
+## 6. Iteration rhythm: whole first, parts after, re-view the whole at every layer
+
+Never drill one hero branch to depth while other regions remain grey boxes. After every layer, re-view the whole frame: at this layer's completion, do composition, value structure, and hierarchy still hold? A region that looks empty because other regions are not yet expanded is a normal intermediate state; a region that breaks the whole balance by over-expansion is a design error and must be rolled back or adjusted.
+
+Recommended rhythm:
+
+- **L0 intent**: fix the Art Intent - narrative, first_read, focal_path, negative_space, hierarchy strategy.
+- **L1 whole skeleton**: all major regions or object groups in place at once, even as rough silhouettes. Run the first whole-frame art review: composition and value structure must hold at this layer.
+- **L2 functional parts**: expand every L1 region into functional parts by design relation. Whole-frame review: hierarchy and rhythm must be readable at this layer.
+- **L3 detail and material**: hero regions receive detail and material first; supporting regions receive functional completeness. Whole-frame review: does detail density breathe?
+- **L4+ micro-narrative**: wear, seams, labels, reflections, and micro-narrative cues, judged by artistic granularity. Final art review.
+
+## 7. Division of labor with implementation skills
+
+This workflow does not handle: rendering, screenshots, coordinate computation, or size measurement; JSON schema definition, checker scripts, or automated validation; code generation (SVG, Three.js, HTML, Canvas); pixel thresholds, depth counts, or `--coherence`-style mechanical rules. Implementation skills own those.
+
+This workflow outputs to implementation skills:
+
+- **Art Intent**: narrative, emotion, first_read, focal_path, negative_space, and the hierarchy strategy.
+- **Design logic tree**: parent-child relation types, design_role, affordances, and the ordered parts map.
+- **Hierarchy and rhythm notes**: visual strategy per weight class, detail density distribution, and the variant grammar for repeated elements.
+- **Art review records**: the five-dimension review per layer, with actionable correction directions.
+
+Implementation skills translate these art directives into coordinates, materials, and rendering code, and return the rendered result for the next review round. The relationship is a separation of design and implementation, not a separation of design and validation. When implementation tooling structurally validates a materialized scene tree, that validation is engineering evidence for the implementer; it never replaces or gates the art review above.
+
+## 8. Minimal operating flow
+
+1. Write the Art Intent: five sentences - narrative, first_read, focal_path, negative_space, hierarchy strategy.
+2. Design the L1 skeleton: list every major region or object group, each with its relation_type (usually `containment` or `assembly_member`), design_role, and affordances. Hand it to the implementation skill to render.
+3. First art review: the five dimensions, focused on composition and value structure. Record correction directions for every needs_work.
+4. Expand L2 functional parts: every L1 node expands by its parts map into functional parts, labeled `part_of`, `functional_support`, `affordance_bearing`, or another relation. Render; review hierarchy and rhythm.
+5. Expand L3 detail: hero regions receive material, wear, and micro-narrative first; supporting regions receive functional completeness. Render; review detail density and color-light consistency.
+6. Expand L4+ micro-narrative: judge continuation by artistic granularity. Render; final review.
+7. Re-view the whole frame at every layer. Any expansion that breaks the whole balance is rolled back or adjusted.
+8. Final delivery: the design logic tree, every layer's art review records, and the final work.
+
+For audio, listen to the full mix before refining cues and review timing and balance in context; size and pixel information applies only to visuals.
+
+## 9. The bottom line
+
+Detail is not the goal; design value is. A detail exists because it carries an affordance, tells a piece of the narrative, or strengthens the hero's visual weight. If it does none of these three, it should not exist - however refined it is. Every rule in this workflow serves that one line: make every detail do design work.
