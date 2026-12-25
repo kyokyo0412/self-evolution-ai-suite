@@ -1,5 +1,7 @@
-"""Check breadth-first scene layers and legacy depthless records."""
+"""Review streamed art plans and support earlier scene tree formats."""
 import argparse
+from contextlib import closing
+import sqlite3
 import json
 from pathlib import Path
 import re
@@ -323,10 +325,123 @@ def check_layer(tree, directory, limit, previous=None, level=None, coherence=Fal
     return f"Reviewed L{level}" if final else f"Expand L{level}"
 
 
+def words(row, *keys):
+    for key in keys:
+        require(isinstance(row.get(key), str) and row[key].strip(), f"Describe {key}")
+
+
+def positive(value, label):
+    require(type(value) is int and value > 0, f"{label} must be a positive integer")
+    return value
+
+
+def art_plan(path, brief):
+    require(isinstance(brief, dict), "expected an art brief")
+    limit = positive(brief.get("max_depth", DEFAULT_DEPTH), "max_depth")
+    pixels = pixel_threshold(brief)
+    for key in ("objects", "kinds", "children"):
+        if key in brief:
+            positive(brief[key], key)
+    inventory = brief.get("inventory", {})
+    require(isinstance(inventory, dict), "invalid inventory")
+    outstanding = {}
+    for label, quantity in inventory.items():
+        key = label.strip().casefold()
+        require(key and key not in outstanding, "invalid inventory category")
+        outstanding[key] = positive(quantity, label)
+    overrides = brief.get("per_node", {})
+    require(isinstance(overrides, dict), "invalid per_node")
+    # SQLite's empty filename creates a private temporary database, removed on close.
+    with closing(sqlite3.connect("")) as db, path.open(encoding="utf-8") as stream:
+        db.execute("CREATE TABLE parts(id TEXT PRIMARY KEY, owner TEXT, depth INTEGER, "
+                   "expected INTEGER, actual INTEGER DEFAULT 0)")
+        db.execute("CREATE TABLE kinds(name TEXT PRIMARY KEY)")
+        objects = 0
+        last = -1
+        reviewed = False
+        for line in stream:
+            row = json.loads(line, object_pairs_hook=unique_keys)
+            require(isinstance(row, dict) and not reviewed, "expected one final critique")
+            if "critique" in row:
+                words(row, "critique", "revision", "rationale")
+                reviewed = True
+                continue
+            words(row, "id", "role", "intent")
+            name = row["id"]
+            size = row.get("size")
+            require(isinstance(size, list) and len(size) == 2
+                    and all(type(n) is int and n > 0 for n in size), f"{name}: invalid size")
+            require(not db.execute("SELECT 1 FROM parts WHERE id=?", (name,)).fetchone(),
+                    f"duplicate ID {name}")
+            parent = row.get("parent")
+            if last < 0:
+                require(parent is None and size == brief.get("size"), "root must match brief size")
+                words(row, "focus", "light", "palette", "composition")
+                depth = 0
+            else:
+                require(isinstance(parent, str), f"{name}: expected parent")
+                owner = db.execute("SELECT depth, expected, actual FROM parts WHERE id=?",
+                                   (parent,)).fetchone()
+                require(owner, f"{name}: unknown parent")
+                depth, target, actual = owner
+                require(target != 0, f"{parent}: terminal node")
+                require(target is None or actual < target, f"{parent}: too many children")
+                depth += 1
+                require(depth >= last, f"{name}: finish each level in order")
+                if actual:
+                    words(row, "peer", "relation")
+                    require(db.execute("SELECT 1 FROM parts WHERE id=? AND owner=?",
+                                       (row["peer"], parent)).fetchone(), f"{name}: invalid peer")
+                db.execute("UPDATE parts SET actual=actual+1 WHERE id=?", (parent,))
+            last = depth
+            if "kind" in row or "quantity" in row:
+                words(row, "kind")
+                quantity = positive(row.get("quantity"), "quantity")
+                if quantity > 1:
+                    words(row, "variation")
+                objects += quantity
+                category = row["kind"].strip().casefold()
+                if category in outstanding:
+                    outstanding[category] -= quantity
+                if "kinds" in brief:
+                    db.execute("INSERT OR IGNORE INTO kinds VALUES (?)", (category,))
+            atomic = row.get("atomic", False)
+            require(type(atomic) is bool, f"{name}: invalid atomic flag")
+            if atomic:
+                words(row, "why_atomic")
+            count = overrides.get(name, brief.get("children"))
+            if depth == limit or min(size) <= pixels or atomic:
+                require("children" not in row and name not in overrides, f"{name}: terminal node")
+                count = 0
+            else:
+                if count is not None:
+                    positive(count, "children")
+                if "children" in row:
+                    require(count is None or count == row["children"], f"{name}: children mismatch")
+                    count = positive(row["children"], "children")
+            db.execute("INSERT INTO parts(id,owner,depth,expected) VALUES(?,?,?,?)",
+                       (name, parent, depth, count))
+        require(reviewed, "missing final critique")
+        for name in overrides:
+            require(db.execute("SELECT 1 FROM parts WHERE id=?", (name,)).fetchone(),
+                    f"unknown per_node ID {name}")
+        pending = db.execute("SELECT id FROM parts WHERE actual < COALESCE(expected,2) LIMIT 1").fetchone()
+        require(not pending, f"unfinished children at {pending}")
+        require(last == limit, f"Reached L{last}, requested L{limit}")
+        for label, missing in outstanding.items():
+            require(missing == 0, f"inventory differs for {label}")
+        require(objects == brief.get("objects", objects), "objects differ from brief")
+        if "kinds" in brief:
+            require(db.execute("SELECT count(*) FROM kinds").fetchone()[0] == brief["kinds"],
+                    "kinds differ from brief")
+    return f"Art plan through L{last}. Artistic judgment and implementation remain separate."
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path)
     parser.add_argument("proposal", type=Path, nargs="?")
+    parser.add_argument("--art-brief", type=Path)
     parser.add_argument("--depth", type=int, help="Target from the original brief, root at L0")
     parser.add_argument("--min-pixels", type=int, help="Minimum visual dimension for subdivision")
     parser.add_argument("--final", action="store_true")
@@ -335,27 +450,33 @@ def main():
     parser.add_argument("--coherence", action="store_true", help="Require part roles and spatial links")
     args = parser.parse_args()
     try:
-        before = load_tree(args.previous, args.min_pixels)
-        directory = args.previous.parent.resolve()
-        if args.coherence or args.mode or args.level is not None or (
-                isinstance(before, dict) and isinstance(before.get("nodes"), dict)
-                and any(isinstance(n, dict) and "depth" in n for n in before["nodes"].values())):
-            require(args.final == (args.proposal is None), "supply a proposal or --final")
-            tree = before if args.final else load_tree(args.proposal, args.min_pixels)
-            reason = check_layer(tree, directory, DEFAULT_DEPTH if args.depth is None else args.depth,
-                                 None if args.final else before, args.level, args.coherence)
-        elif args.final:
-            require(args.proposal is None, "Final review takes only the reviewed tree")
-            requested = DEFAULT_DEPTH if args.depth is None else args.depth
-            reason = check_completion(before, directory, requested)
+        if args.art_brief:
+            require(not any(v is not None for v in (args.proposal, args.level, args.mode,
+                    args.depth, args.min_pixels)) and not args.final and not args.coherence,
+                    "Use only the plan and --art-brief")
+            reason = art_plan(args.previous, load_tree(args.art_brief))
         else:
-            require(args.proposal is not None, "Supply a proposal or use --final")
-            parent = check_expansion(before, load_tree(args.proposal, args.min_pixels), directory)
-            if args.depth is not None:
-                require(before.get("max_depth", DEFAULT_DEPTH) == args.depth,
-                        f"max_depth must match requested L{args.depth}")
-            reason = f"Expand {parent} by one layer."
-    except (OSError, ValueError, RecursionError, RuntimeError) as error:
+            before = load_tree(args.previous, args.min_pixels)
+            directory = args.previous.parent.resolve()
+            if args.coherence or args.mode or args.level is not None or (
+                    isinstance(before, dict) and isinstance(before.get("nodes"), dict)
+                    and any(isinstance(n, dict) and "depth" in n for n in before["nodes"].values())):
+                require(args.final == (args.proposal is None), "supply a proposal or --final")
+                tree = before if args.final else load_tree(args.proposal, args.min_pixels)
+                reason = check_layer(tree, directory, DEFAULT_DEPTH if args.depth is None else args.depth,
+                                     None if args.final else before, args.level, args.coherence)
+            elif args.final:
+                require(args.proposal is None, "Final review takes only the reviewed tree")
+                requested = DEFAULT_DEPTH if args.depth is None else args.depth
+                reason = check_completion(before, directory, requested)
+            else:
+                require(args.proposal is not None, "Supply a proposal or use --final")
+                parent = check_expansion(before, load_tree(args.proposal, args.min_pixels), directory)
+                if args.depth is not None:
+                    require(before.get("max_depth", DEFAULT_DEPTH) == args.depth,
+                            f"max_depth must match requested L{args.depth}")
+                reason = f"Expand {parent} by one layer."
+    except (OSError, sqlite3.Error, OverflowError, ValueError, RecursionError, RuntimeError) as error:
         print(json.dumps({"status": "BLOCKED", "reason": str(error)}))
         return 1
     print(json.dumps({"status": "PASS", "reason": reason}))

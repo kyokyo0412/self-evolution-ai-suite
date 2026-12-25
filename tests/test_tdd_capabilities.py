@@ -78,7 +78,6 @@ class TddCapabilityTests(unittest.TestCase):
                 (4, "Replay every control"),
                 (5, "functional results separately"),
                 (2, "designer and frontend engineer use a layout sketch"),
-                (2, "Art Intent"),
                 (3, "interaction test through a user-facing control"),
                 (4, "review the rendered interface"),
             ):
@@ -119,23 +118,9 @@ class TddCapabilityTests(unittest.TestCase):
                 self.assertIn("principle 6", workflow)
                 self.assertLess(workflow.index("check_scene_tree.py"),
                                 workflow.index("Automatic product iteration"))
-                self.assertIn('--min-pixels "$P" --coherence', workflow)
-                self.assertIn('--mode bfs --level "$NEXT_LEVEL"', workflow)
-                self.assertIn("Art Intent", workflow)
-                self.assertIn("design logic tree", workflow)
-                self.assertIn("five-dimension art review", workflow)
-                self.assertIn("never a gate on art acceptance", workflow)
-
-    def test_recursive_scene_reference_carries_the_art_intent_contract(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for term in ("Art Intent", "first_read", "focal_path", "negative_space",
-                     "hierarchy_intent", "design logic tree", "part_of",
-                     "functional_support", "affordance_bearing", "containment",
-                     "assembly_member", "decorative_attachment", "design_role",
-                     "affordance", "five-dimension art review", "needs_work",
-                     "artistic granularity", "visual weight", "scene_plan.json"):
-            with self.subTest(term=term):
-                self.assertIn(term, text)
+                self.assertIn("art_plan.jsonl --art-brief art_brief.json", workflow)
+                self.assertIn("verify behavior independently", workflow)
+                self.assertNotIn("--mode bfs", workflow)
 
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (

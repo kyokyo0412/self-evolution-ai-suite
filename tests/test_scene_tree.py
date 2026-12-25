@@ -72,7 +72,70 @@ class SceneTreeTests(unittest.TestCase):
             self.invoke(directory, root, layout, 1, "planned_children")
             self.check_bfs(directory)
             self.check_composition(directory)
+            self.check_art_plan(directory)
             self.assert_coverage(directory)
+
+    def check_art_plan(self, directory):
+        brief = directory / "brief.json"
+        plan = directory / "art.jsonl"
+        options = dict(size=[400, 300], max_depth=2, min_pixels=8, children=2,
+                       kinds=2, objects=5)
+        def item(name, parent, size, **extra):
+            return dict(id=name, parent=parent, size=size, role=name, intent="Frame the action", **extra)
+        rows = [
+            item("street", None, [400, 300], focus="Rider", palette="Amber on slate",
+                 light="Warm rim from left", composition="Road sweeps into the rider"),
+            item("rider", "street", [90, 80], kind="cyclist", quantity=1),
+            item("lights", "street", [8, 30], kind="lamp", quantity=4, peer="rider",
+                 relation="Lead the eye to the rider", variation="Fade with distance"),
+            item("cap", "rider", [20, 18]),
+            item("coat", "rider", [44, 50], peer="cap", relation="Repeat amber trim"),
+            dict(critique="Bright lamps compete with the cap", revision="Lower background contrast",
+                 rationale="The rider reads first at thumbnail size"),
+        ]
+        def run(code, reason):
+            brief.write_text(json.dumps(options))
+            plan.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            with patch.object(sys, "argv", [str(HELPER), str(plan), "--art-brief", str(brief)]):
+                self.check_result(code, reason)
+
+        run(0, "L2")
+        for record, key, value, reason in [
+                (options, "objects", 6, "objects"), (options, "kinds", 3, "kinds"),
+                (options, "children", 3, "children"), (options, "max_depth", 1, "terminal"),
+                (options, "min_pixels", 7, "unfinished"), (options, "children", False, "positive"),
+                (rows[0], "size", [300, 400], "size"), (rows[4], "peer", "lights", "peer"),
+                (rows[4], "parent", "lights", "terminal"), (rows[4], "id", "cap", "duplicate"),
+                (rows[2], "variation", "", "variation"), (rows[-1], "critique", "", "critique")]:
+            old = record[key]
+            record[key] = value
+            run(1, reason)
+            record[key] = old
+        options["inventory"] = {"lamp": 3}
+        run(1, "lamp")
+        options["inventory"] = {"Lamp": 4}
+        run(0, "L2")
+        options["per_node"] = {"rider": 3}
+        run(1, "unfinished")
+        options["per_node"] = {"missing": 2}
+        run(1, "unknown")
+        del options["per_node"]
+        options.pop("children")
+        rows[1]["children"] = 2
+        run(0, "L2")
+        rows[1]["children"] = 3
+        run(1, "unfinished")
+        rows[1]["children"] = 2
+        rows.pop()
+        run(1, "critique")
+        guide = (HELPER.parents[2] / "references/tdd-team/recursive-scene-design.md").read_text()
+        options = json.loads(guide.split("```json\n")[1].split("```")[0])
+        rows = [json.loads(line) for line in guide.split("```jsonl\n")[1].split("```")[0].splitlines()]
+        run(0, "L2")
+        options.pop("max_depth")
+        options.pop("min_pixels")
+        rows[3:6] = [dict(row, atomic=True, why_atomic="Single mark") for row in rows[3:6]]
+        run(1, "requested L4")
 
     def check_composition(self, directory):
         path = directory / "scene_tree.json"
@@ -136,6 +199,31 @@ class SceneTreeTests(unittest.TestCase):
         with patch.object(sys, "argv", [str(HELPER), str(previous), str(path),
                                        "--level", "2", "--depth", "2", "--coherence"]):
             self.check_result(0, "L2")
+
+    def test_streamed_art_inventory(self):
+        check = runpy.run_path(str(HELPER))["art_plan"]
+        with TemporaryDirectory() as tmp:
+            plan = Path(tmp) / "art.jsonl"
+            brief = dict(size=[1600, 900], objects=1000, max_depth=2,
+                         children=11, per_node={"city": 1000})
+            with plan.open("w") as stream:
+                def emit(name, parent, index, **extra):
+                    row = dict(id=name, parent=parent, role=name, size=[20, 20],
+                               intent="Follow the avenue")
+                    if index:
+                        row.update(peer=f"{parent}-{index - 1}", relation="Repeat roof rhythm")
+                    row.update(extra)
+                    print(json.dumps(row), file=stream)
+                emit("city", None, 0, size=brief["size"], focus="Market", light="Sunset",
+                     palette="Red sandstone", composition="Stepped skyline")
+                for i in range(1000):
+                    emit(f"city-{i}", "city", i, kind="house", quantity=1)
+                for i in range(1000):
+                    for j in range(11):
+                        emit(f"city-{i}-{j}", f"city-{i}", j)
+                print(json.dumps(dict(critique="Dense skyline", revision="Open side streets",
+                                      rationale="Preserve the vista")), file=stream)
+            self.assertIn("L2", check(plan, brief))
 
     def test_large_frontier_checks_local_plans(self):
         checker = runpy.run_path(str(HELPER))["check_layer"]

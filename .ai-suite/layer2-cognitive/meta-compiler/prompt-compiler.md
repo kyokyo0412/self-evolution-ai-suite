@@ -51,6 +51,8 @@ Include evidence-backed vulnerabilities only when relevant. Never invent APIs, t
 
 ## Step 3: Presentation and handoff
 
+For visual briefs, preserve canvas size, category and object counts, depth, direct child counts, local exceptions and pixel cutoff. Let the Art Director choose unspecified content. Keep the RSD art plan separate from implementation.
+
 For a scene brief, lead with the deliverable and its behavior. Distinguish a playable product from a passive export. Carry each control and expected outcome into the development checklist and preserve the original system requirements through art review. For interactive scenes, hand these cases to the delivery workflow as the basis for `scene_plan.json`.
 
 For a brief that changes what users see, hear, or feel, carry the audience, intended perception, and one representative moment into the brief. Ask the delivery workflow to compare two concrete treatments and explain the choice. Name the live scene, viewport, transition, or playback context for inspecting the before and revised captures. Apply the shared sensory art direction directive and TDD Team design review. Use the Open design resources reference when a project needs external material, and retain license evidence for each selected item. Keep added guidance scoped to the media that change.

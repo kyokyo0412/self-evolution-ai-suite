@@ -13,6 +13,7 @@
 
 - **Applicable rules:** `[project rules, compatibility, memory safety/resource cleanup, dynamic assertions, and tool/resource limits when relevant]`
 - **Known facts and unknowns:** `[source-backed contracts; unresolved essential context]`
+- **Art brief, when affected:** [size, category and object counts, depth, direct children, per-node exceptions, pixel cutoff, creative freedom]
 - **Scene behavior, when affected:** `[playable or passive, required inputs, expected visible outcomes, recovery and final replay for each scene_plan.json entry]`
 - **Sensory design, when affected:** `[audience, intended perception, representative screen/scene/cue, two feasible treatments, and conditions for comparing before and revised captures]`
 - **Validation:** `[observable success/failure cases and available commands]`
