@@ -133,6 +133,17 @@ class TddCapabilityTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_recursive_scene_reference_grounds_scenes_and_objects(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("A scene is an environment, not a solitary object",
+                       "believable supporting cast",
+                       "characteristic real parts",
+                       "atmosphere, not content",
+                       "never substitute for designed detail",
+                       "accounts for every ambient layer"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",
