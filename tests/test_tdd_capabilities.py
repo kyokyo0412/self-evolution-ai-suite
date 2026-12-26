@@ -144,6 +144,16 @@ class TddCapabilityTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_recursive_scene_reference_variates_repeated_families(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("maximize their distinguishability",
+                       "kinds and form factors within the family first",
+                       "identical geometry differing only by color reads as a grid",
+                       "irregular in position, size and brightness",
+                       "uniform, generic or grid-like"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",
