@@ -399,6 +399,7 @@ def art_plan(path, brief):
                 quantity = positive(row.get("quantity"), "quantity")
                 if quantity > 1:
                     words(row, "variation")
+                    words(row, "arrangement")
                 objects += quantity
                 category = row["kind"].strip().casefold()
                 if category in outstanding:

@@ -87,7 +87,8 @@ class SceneTreeTests(unittest.TestCase):
                  light="Warm rim from left", composition="Road sweeps into the rider"),
             item("rider", "street", [90, 80], kind="cyclist", quantity=1),
             item("lights", "street", [8, 30], kind="lamp", quantity=4, peer="rider",
-                 relation="Lead the eye to the rider", variation="Fade with distance"),
+                 relation="Lead the eye to the rider", variation="Fade with distance",
+                 arrangement="Follow the bend in a loose line, thinning toward the quiet sky"),
             item("cap", "rider", [20, 18]),
             item("coat", "rider", [44, 50], peer="cap", relation="Repeat amber trim"),
             dict(critique="Bright lamps compete with the cap", revision="Lower background contrast",
@@ -106,7 +107,9 @@ class SceneTreeTests(unittest.TestCase):
                 (options, "min_pixels", 7, "unfinished"), (options, "children", False, "positive"),
                 (rows[0], "size", [300, 400], "size"), (rows[4], "peer", "lights", "peer"),
                 (rows[4], "parent", "lights", "terminal"), (rows[4], "id", "cap", "duplicate"),
-                (rows[2], "variation", "", "variation"), (rows[-1], "critique", "", "critique")]:
+                (rows[2], "variation", "", "variation"),
+                (rows[2], "arrangement", "", "arrangement"),
+                (rows[-1], "critique", "", "critique")]:
             old = record[key]
             record[key] = value
             run(1, reason)

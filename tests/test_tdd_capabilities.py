@@ -154,6 +154,16 @@ class TddCapabilityTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_recursive_scene_reference_requires_planned_arrangement(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("propose the smallest category increase",
+                       "Question a default symmetric layout",
+                       "states how the group is placed",
+                       "Silence leaves it to the implementer",
+                       "kept its planned arrangement"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",
