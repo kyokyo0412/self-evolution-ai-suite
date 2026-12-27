@@ -357,10 +357,12 @@ def art_plan(path, brief):
                    "expected INTEGER, actual INTEGER DEFAULT 0)")
         db.execute("CREATE TABLE kinds(name TEXT PRIMARY KEY)")
         objects = 0
+        rows = 0
         last = -1
         reviewed = False
         for line in stream:
             row = json.loads(line, object_pairs_hook=unique_keys)
+            rows += 1
             require(isinstance(row, dict) and not reviewed, "expected one final critique")
             if "critique" in row:
                 words(row, "critique", "revision", "rationale")
@@ -435,7 +437,8 @@ def art_plan(path, brief):
         if "kinds" in brief:
             require(db.execute("SELECT count(*) FROM kinds").fetchone()[0] == brief["kinds"],
                     "kinds differ from brief")
-    return f"Art plan through L{last}. Artistic judgment and implementation remain separate."
+    return (f"Art plan through L{last}: {rows} rows, {objects} objects. "
+            "Artistic judgment and implementation remain separate.")
 
 
 def main():

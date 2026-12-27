@@ -164,6 +164,16 @@ class TddCapabilityTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_recursive_scene_reference_scales_authoring_cost(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("Cost scales with written rows, not with item counts",
+                       "once per complete authoring pass",
+                       "do not produce two full plans or two renders",
+                       "Scale ceremony to the frame",
+                       "judge the described masses, spacing and quiet from the plan itself"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",

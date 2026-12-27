@@ -101,6 +101,7 @@ class SceneTreeTests(unittest.TestCase):
                 self.check_result(code, reason)
 
         run(0, "L2")
+        run(0, "rows")
         for record, key, value, reason in [
                 (options, "objects", 6, "objects"), (options, "kinds", 3, "kinds"),
                 (options, "children", 3, "children"), (options, "max_depth", 1, "terminal"),
