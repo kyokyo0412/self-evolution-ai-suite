@@ -398,6 +398,7 @@ def art_plan(path, brief):
             last = depth
             if "kind" in row or "quantity" in row:
                 words(row, "kind")
+                words(row, "form")
                 quantity = positive(row.get("quantity"), "quantity")
                 if quantity > 1:
                     words(row, "variation")

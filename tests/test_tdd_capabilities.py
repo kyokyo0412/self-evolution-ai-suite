@@ -174,6 +174,16 @@ class TddCapabilityTests(unittest.TestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text)
 
+    def test_recursive_scene_reference_answers_the_meaning_ladder(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("what scene is this, what does it truly hold",
+                       "what makes it recognizable",
+                       "how the parts assemble into the whole",
+                       "once per object or family",
+                       "reads as what it is"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",

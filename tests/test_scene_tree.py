@@ -85,10 +85,12 @@ class SceneTreeTests(unittest.TestCase):
         rows = [
             item("street", None, [400, 300], focus="Rider", palette="Amber on slate",
                  light="Warm rim from left", composition="Road sweeps into the rider"),
-            item("rider", "street", [90, 80], kind="cyclist", quantity=1),
+            item("rider", "street", [90, 80], kind="cyclist", quantity=1,
+                 form="Hunched rider with an amber cap"),
             item("lights", "street", [8, 30], kind="lamp", quantity=4, peer="rider",
                  relation="Lead the eye to the rider", variation="Fade with distance",
-                 arrangement="Follow the bend in a loose line, thinning toward the quiet sky"),
+                 arrangement="Follow the bend in a loose line, thinning toward the quiet sky",
+                 form="Tapered pole with a warm glass lantern"),
             item("cap", "rider", [20, 18]),
             item("coat", "rider", [44, 50], peer="cap", relation="Repeat amber trim"),
             dict(critique="Bright lamps compete with the cap", revision="Lower background contrast",
@@ -109,6 +111,7 @@ class SceneTreeTests(unittest.TestCase):
                 (rows[0], "size", [300, 400], "size"), (rows[4], "peer", "lights", "peer"),
                 (rows[4], "parent", "lights", "terminal"), (rows[4], "id", "cap", "duplicate"),
                 (rows[2], "variation", "", "variation"),
+                (rows[1], "form", "", "form"),
                 (rows[2], "arrangement", "", "arrangement"),
                 (rows[-1], "critique", "", "critique")]:
             old = record[key]
@@ -221,7 +224,8 @@ class SceneTreeTests(unittest.TestCase):
                 emit("city", None, 0, size=brief["size"], focus="Market", light="Sunset",
                      palette="Red sandstone", composition="Stepped skyline")
                 for i in range(1000):
-                    emit(f"city-{i}", "city", i, kind="house", quantity=1)
+                    emit(f"city-{i}", "city", i, kind="house", quantity=1,
+                     form="Stepped sandstone house")
                 for i in range(1000):
                     for j in range(11):
                         emit(f"city-{i}-{j}", f"city-{i}", j)
