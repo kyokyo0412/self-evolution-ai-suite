@@ -190,6 +190,16 @@ class TddCapabilityTests(unittest.TestCase):
         self.assertLessEqual(words, 1500,
                              "RSD word budget exceeded; distill instead of accreting rules")
 
+    def test_tdd_team_defines_tiered_fast_paths_with_safety_nets(self):
+        text = (CORE / "tdd-team.md").read_text()
+        for phrase in ("## Task tiers", "When in doubt, choose the higher tier",
+                       "Escalation triggers", "consolidated task record",
+                       "--scope task", "Retrospective hook"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+        autonomous = (CORE / "autonomous-team.md").read_text()
+        self.assertIn("task tiers", autonomous)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",

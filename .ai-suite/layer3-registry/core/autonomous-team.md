@@ -35,7 +35,7 @@ For a shared product rule, reproduce the reported caller and verify the repair t
 
 ## Execution Protocol
 
-During Plan, follow TDD Team Phases 1 and 2 using its installed design review guide and checker. Require `--scope requirements` before design and `--scope design` after domain and architecture review before implementation. Reuse the same review.json and passing evidence across handoffs. Keep dependent work blocked on missing required evidence.
+During Plan, follow TDD Team Phases 1 and 2 using its installed design review guide and checker. Require `--scope requirements` before design and `--scope design` after domain and architecture review before implementation. Reuse the same review.json and passing evidence across handoffs. Keep dependent work blocked on missing required evidence. Apply TDD Team's task tiers: T0 and T1 use its consolidated task-record fast path; T2 and T3 keep the full ceremony.
 
 Apply principle 6 in `primary-rule.md` during planning. Derive essential tasks from the original user goal, then trace each action through the owning state to its result and recovery check. For examples, consult TDD Team's installed product design reference when available.
 
