@@ -13,7 +13,7 @@ _memory_active_project() {
 
 _memory_layout_project() {
     local directory="$1" agent relative suffix installation home
-    for agent in .cursor .claude .codex .continue .roo .opencode .config/opencode; do
+    for agent in .cursor .claude .codex .continue .roo .opencode .config/opencode .dsh; do
         for relative in scripts meta/scripts meta/layer2-cognitive/memory; do
             suffix="/$agent/$relative"
             if [[ "$directory" == *"$suffix" ]]; then

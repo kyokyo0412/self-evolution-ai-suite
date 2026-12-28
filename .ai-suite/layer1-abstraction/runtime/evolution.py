@@ -191,7 +191,8 @@ def collect(suite, incoming, origin):
 def local_snapshot(suite, home, destination, selected):
     for agent in (AGENTS if selected == "all" else (selected,)):
         mapping = {s.name: Path(s.path).relative_to(suite) for s in discover(suite, agent)}
-        directory = ".config/opencode" if agent == "opencode" else "." + ("roo" if agent == "roo-code" else agent)
+        directory = {"opencode": ".config/opencode", "roo-code": ".roo",
+                     "deepseek": ".dsh"}.get(agent, "." + agent)
         for path in sorted((home / directory / "skills").glob("*/SKILL.md")):
             contained(home, path.relative_to(home))
             relative = mapping.get(path.parent.name, Path(f"layer1-abstraction/agents/{agent}/skills/{path.parent.name}.md"))

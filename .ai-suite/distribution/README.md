@@ -16,7 +16,7 @@ bash .ai-suite/layer4-evolutionary/validation/validate-suite.sh
 python3 tests/run-tests.py --jobs 4 --timeout 120
 ```
 
-Other agents: cursor, claude, opencode, continue, roo-code, or all. Use `--help`
+Other agents: cursor, claude, opencode, continue, roo-code, deepseek, or all. Use `--help`
 on each command for supported flags. Installs track owned files and preserve
 custom artifacts. Edited managed files or ambiguous collisions stop updates
 with diagnostics; review and back them up before resolving the conflict. See the

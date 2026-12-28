@@ -10,8 +10,8 @@ import unittest
 
 REPO = Path(__file__).resolve().parents[1]
 CORE = REPO / ".ai-suite/layer2-cognitive/memory/core.sh"
-AGENTS = ("cursor", "claude", "codex", "opencode", "continue", "roo-code")
-DIRS = {"roo-code": ".roo"}
+AGENTS = ("cursor", "claude", "codex", "opencode", "continue", "roo-code", "deepseek")
+DIRS = {"roo-code": ".roo", "deepseek": ".dsh"}
 
 
 class ManagedLifecycleTests(unittest.TestCase):
@@ -111,6 +111,20 @@ class ManagedLifecycleTests(unittest.TestCase):
                     self.assertEqual(custom.read_bytes(), b"custom")
                     self.assertEqual(rule.read_bytes(), b"native")
                     self.assertEqual(script.read_bytes(), b"custom-script")
+
+    def test_deepseek_shares_project_instructions_without_owning_codex_block(self):
+        instructions = self.project / "AGENTS.md"
+        instructions.write_text("User guidance\n")
+        for agent in ("codex", "deepseek"):
+            result = self.lifecycle(agent, "install")
+            self.assertEqual(result.returncode, 0, result.stderr)
+        result = self.lifecycle("deepseek", "uninstall")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("<!-- ai-suite:start -->", instructions.read_text())
+        self.assertNotIn("ai-suite:deepseek", instructions.read_text())
+        result = self.lifecycle("codex", "uninstall")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(instructions.read_text(), "User guidance\n")
 
     def test_unmanaged_collision_fails_without_changing_user_files(self):
         custom = self.project / ".codex/skills/tdd-team/SKILL.md"

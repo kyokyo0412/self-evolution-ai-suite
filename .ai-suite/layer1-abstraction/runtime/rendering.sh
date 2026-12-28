@@ -2,13 +2,24 @@
 # Render lazy skill indexes, scoped policies and stable memory entry points.
 
 _render_skill_index() {
-  local suite="$1" agent="$2" skill_file sname sdesc listing
+  local suite="$1" agent="$2" skill_file sname sdesc listing line
   listing=$(get_all_skill_files "$suite" "$agent") || return
   printf '## AI Suite Skills\n\n### Skill Index\n'
   while IFS= read -r skill_file; do
     [[ -f "$skill_file" ]] || continue
-    sname=$(sed -n 's/^name: *//p' "$skill_file" | head -1)
-    sdesc=$(sed -n 's/^description: *//p' "$skill_file" | head -1)
+    sname=
+    sdesc=
+    while IFS= read -r line || [[ -n "$line" ]]; do
+      case "$line" in
+        name:*) [[ -n "$sname" ]] || sname=$line ;;
+        description:*) [[ -n "$sdesc" ]] || sdesc=$line ;;
+      esac
+      [[ -n "$sname" && -n "$sdesc" ]] && break
+    done < "$skill_file"
+    sname=${sname#name:}
+    sdesc=${sdesc#description:}
+    sname=${sname#"${sname%%[! ]*}"}
+    sdesc=${sdesc#"${sdesc%%[! ]*}"}
     printf -- '- **%s** -- %s\n' "$sname" "$sdesc"
   done <<< "$listing"
 }
@@ -69,6 +80,7 @@ _render_policy_directory() {
 _render_codex_directive_references() {
   local suite="$1" target="$2" relative directory source_file filename
   printf '### Installed Directive References\n'
+  printf 'Use the policies already included above. Read each additional applicable directive once, using one copy when the same directive appears under meta and directives.\n'
   printf 'Load the applicable installed directives from %s/directives/:\n' "$target"
   for relative in layer3-registry/directives layer3-registry/safety \
     "layer1-abstraction/agents/codex/directives"; do
@@ -76,8 +88,10 @@ _render_codex_directive_references() {
     [[ -d "$directory" ]] || continue
     for source_file in "$directory"/*; do
       [[ -f "$source_file" ]] || continue
-      filename=$(basename "$source_file")
-      filename=$(printf '%s' "$filename" | sed -E 's/\.(md|mdc)$/.md/')
+      filename=${source_file##*/}
+      case "$filename" in
+        *.mdc) filename=${filename%.mdc}.md ;;
+      esac
       printf -- '- `%s/directives/%s`\n' "$target" "$filename"
     done
   done

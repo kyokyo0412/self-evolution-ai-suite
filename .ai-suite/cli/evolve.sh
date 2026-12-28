@@ -94,7 +94,7 @@ do_collect() {
   fi
   local host agent failed=0 total=0
   if [[ "$COLLECT_LOCAL" == 1 ]]; then
-    local agents=(cursor claude opencode continue roo-code codex)
+    local agents=(cursor claude opencode continue roo-code codex deepseek)
     [[ "$AGENT_SELECTED" == 0 || "$AGENT" == all ]] || agents=("$AGENT")
     for agent in "${agents[@]}"; do
       total=$((total + 1))

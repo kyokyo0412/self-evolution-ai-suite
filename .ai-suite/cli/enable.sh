@@ -16,7 +16,7 @@
 #       Default --remote-scope: global
 #
 # Agent flags:
-#   --agent AGENT    cursor (default) | claude | opencode | continue | roo-code | codex | all
+#   --agent AGENT    cursor (default) | claude | opencode | continue | roo-code | codex | deepseek | all
 #                    cursor: writes .cursorrules + ~/.cursor/skills/
 #                    claude: writes CLAUDE.md
 #                    opencode: writes .opencode/instructions.md
@@ -77,7 +77,7 @@ usage() { sed -n '2,36p' "$0"; exit "${1:-0}"; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --scope)        SCOPE="${2:?--scope requires project|global|remote}"; shift 2 ;;
-    --agent)        AGENT="${2:?--agent requires cursor|claude|opencode|continue|roo-code|codex|all}"; shift 2 ;;
+    --agent)        AGENT="${2:?--agent requires cursor|claude|opencode|continue|roo-code|codex|deepseek|all}"; shift 2 ;;
     --project)      PROJECT_PATH="${2:?--project requires a path}"; shift 2 ;;
     --host)         HOST="${2:?--host requires user@host}"; shift 2 ;;
     --remote-path)  REMOTE_PATH="${2:?--remote-path requires a path}"; shift 2 ;;
@@ -97,8 +97,8 @@ done
 
 # -- Validate agent -----------------------------------------------------------
 case "$AGENT" in
-  cursor|claude|opencode|continue|roo-code|codex|all) ;;
-  *) die "Unsupported agent: '$AGENT'. Valid: cursor | claude | opencode | continue | roo-code | codex | all" 1 ;;
+  cursor|claude|opencode|continue|roo-code|codex|deepseek|all) ;;
+  *) die "Unsupported agent: '$AGENT'. Valid: cursor | claude | opencode | continue | roo-code | codex | deepseek | all" 1 ;;
 esac
 
 case "$SCOPE" in
@@ -249,9 +249,9 @@ if [[ "$SCOPE" == "remote" ]]; then
 else
   do_validate
   case "$AGENT" in
-    cursor|claude|opencode|continue|roo-code|codex) do_install_for_agent "$AGENT" ;;
+    cursor|claude|opencode|continue|roo-code|codex|deepseek) do_install_for_agent "$AGENT" ;;
     all)
-      for a in cursor claude opencode continue roo-code codex; do
+      for a in cursor claude opencode continue roo-code codex deepseek; do
         do_install_for_agent "$a"
       done ;;
   esac

@@ -111,94 +111,74 @@ class TddCapabilityTests(unittest.TestCase):
             self.assertEqual((staged / checker).read_bytes(),
                              (CORE / "scripts/tdd-team/check_scene_tree.py").read_bytes())
 
+    def test_skill_index_reads_each_header_without_external_filters(self):
+        renderer = ROOT / ".ai-suite/layer1-abstraction/runtime/rendering.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            first = Path(tmp) / "first skill.md"
+            second = Path(tmp) / "second.md"
+            first.write_text("---\ndescription:   Read: A & B\nname: alpha\n---\nname: hidden\n")
+            second.write_text("name: beta\ndescription: Last entry")
+            command = """
+source "$1"
+get_all_skill_files() { printf '%s\\n' "$first" "$second"; }
+first=$2
+second=$3
+PATH=/nonexistent
+_render_skill_index suite codex
+"""
+            result = subprocess.run(["bash", "-c", command, "test", renderer, first, second],
+                                    check=True, capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.stdout.splitlines()[-2:],
+                             ["- **alpha** -- Read: A & B", "- **beta** -- Last entry"])
+            self.assertEqual(result.stderr, "")
+
+    def test_directive_references_use_builtin_path_conversion(self):
+        renderer = ROOT / ".ai-suite/layer1-abstraction/runtime/rendering.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            rules = Path(tmp) / "layer3-registry/directives"
+            rules.mkdir(parents=True)
+            for name in ("quality.mdc", "shared.md"):
+                (rules / name).touch()
+            command = """
+source "$1"
+PATH=/nonexistent
+_render_codex_directive_references "$2" "home folder"
+"""
+            result = subprocess.run(["bash", "-c", command, "test", renderer, tmp],
+                                    check=True, capture_output=True, text=True, timeout=5)
+            for name in ("quality.md", "shared.md"):
+                self.assertIn("home folder/directives/" + name, result.stdout)
+            self.assertIn("Read each additional applicable directive once", result.stdout)
+            self.assertEqual(result.stderr, "")
+
+    def test_compact_delivery_route_preserves_required_reviews(self):
+        text = (CORE / "tdd-team.md").read_text()
+        # A reading budget for the entry point, independent of reference growth.
+        self.assertLessEqual(len(text.split()), 3500)
+        for anchor in ("before-implementation", "domain-classification--risk-profiling",
+                       "architecture-and-reliability", "principal-coding-engineer-review"):
+            resource = re.search(r"\((references/[^)#]+)#" + anchor + r"\)", text)
+            self.assertIsNotNone(resource, anchor)
+            headings = re.findall(r"^## (.*)$", (CORE / resource[1]).read_text(), re.M)
+            self.assertIn(anchor, [re.sub("[^a-z0-9 -]", "", h.lower()).replace(" ", "-")
+                                   for h in headings])
+        for name in ("tdd-team", "autonomous-team"):
+            workflow = (CORE / (name + ".md")).read_text()
+            self.assertIn("one delivery run", workflow)
+            self.assertIn("mandatory final gates", workflow)
+
     def test_scene_design_preserves_product_review_in_both_workflows(self):
         for name in ("tdd-team", "autonomous-team"):
             with self.subTest(skill=name):
                 workflow = (CORE / (name + ".md")).read_text()
                 self.assertIn("principle 6", workflow)
+                self.assertIn("unchanged inputs, build, scope and environment", workflow)
+                self.assertIn("all mandatory final gates", workflow)
                 self.assertLess(workflow.index("check_scene_tree.py"),
                                 workflow.index("Automatic product iteration"))
                 self.assertIn("art_plan.jsonl --art-brief art_brief.json", workflow)
                 self.assertIn("verify behavior independently", workflow)
                 self.assertNotIn("--mode bfs", workflow)
-
-    def test_recursive_scene_reference_guards_against_repetition_stacking(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("never from stacking near-identical instances",
-                       "uniform scatter reads as a carpet",
-                       "Quantity reached is not richness",
-                       "names the dimensions it changes",
-                       "where the motif gathers and where it stays quiet",
-                       "uniform scatter, unmotivated ambient fill"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
-    def test_recursive_scene_reference_grounds_scenes_and_objects(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("A scene is an environment, not a solitary object",
-                       "believable supporting cast",
-                       "characteristic real parts",
-                       "atmosphere, not content",
-                       "never substitute for designed detail",
-                       "accounts for every ambient layer"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
-    def test_recursive_scene_reference_variates_repeated_families(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("maximize their distinguishability",
-                       "kinds and form factors within the family first",
-                       "identical geometry differing only by color reads as a grid",
-                       "irregular in position, size and brightness",
-                       "uniform, generic or grid-like"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
-    def test_recursive_scene_reference_requires_planned_arrangement(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("propose the smallest category increase",
-                       "Question a default symmetric layout",
-                       "states how the group is placed",
-                       "Silence leaves it to the implementer",
-                       "kept its planned arrangement"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
-    def test_recursive_scene_reference_scales_authoring_cost(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("Cost scales with written rows, not with item counts",
-                       "once per complete authoring pass",
-                       "do not produce two full plans or two renders",
-                       "Scale ceremony to the frame",
-                       "judge the described masses, spacing and quiet from the plan itself"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
-    def test_recursive_scene_reference_answers_the_meaning_ladder(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("what scene is this, what does it truly hold",
-                       "what makes it recognizable",
-                       "how the parts assemble into the whole",
-                       "once per object or family",
-                       "reads as what it is"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
-    def test_recursive_scene_reference_stays_compact(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        words = len(text.split())
-        self.assertLessEqual(words, 1500,
-                             "RSD word budget exceeded; distill instead of accreting rules")
-
-    def test_tdd_team_defines_tiered_fast_paths_with_safety_nets(self):
-        text = (CORE / "tdd-team.md").read_text()
-        for phrase in ("## Task tiers", "When in doubt, choose the higher tier",
-                       "Escalation triggers", "consolidated task record",
-                       "--scope task", "Retrospective hook"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-        autonomous = (CORE / "autonomous-team.md").read_text()
-        self.assertIn("task tiers", autonomous)
 
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (

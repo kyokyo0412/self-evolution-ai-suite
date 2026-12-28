@@ -335,6 +335,56 @@ def positive(value, label):
     return value
 
 
+MEMORY_PLAN_BYTES = 8 * 1024 * 1024
+
+
+class PartIndex:
+    """Keep compact plans in memory and index large streamed plans on disk."""
+
+    def __init__(self, db, small):
+        self.db = db
+        self.rows = {} if small else None
+        self.intents = set()
+        if not small:
+            db.execute("CREATE TABLE parts(id TEXT PRIMARY KEY, owner TEXT, depth INTEGER, "
+                       "expected INTEGER, actual INTEGER, intent TEXT, UNIQUE(owner,intent))")
+
+    def get(self, name):
+        if self.rows is not None:
+            return self.rows.get(name)
+        return self.db.execute("SELECT owner,depth,expected,actual FROM parts WHERE id=?",
+                               (name,)).fetchone()
+
+    def add(self, name, parent, depth, count, intent):
+        if self.rows is not None:
+            require((parent, intent) not in self.intents, f"{name}: repeated sibling intent")
+            self.intents.add((parent, intent))
+            self.rows[name] = [parent, depth, count, 0]
+        else:
+            try:
+                self.db.execute("INSERT INTO parts VALUES(?,?,?,?,0,?)",
+                                (name, parent, depth, count, intent))
+            except sqlite3.IntegrityError as error:
+                raise ValueError(f"{name}: repeated sibling intent") from error
+
+    def attach(self, parent):
+        if self.rows is not None:
+            self.rows[parent][3] += 1
+        else:
+            self.db.execute("UPDATE parts SET actual=actual+1 WHERE id=?", (parent,))
+
+    def pending(self):
+        if self.rows is not None:
+            return next((key for key, (_, _, target, actual) in self.rows.items()
+                         if actual < (2 if target is None else target)), None)
+        row = self.db.execute("SELECT id FROM parts WHERE actual < COALESCE(expected,2) LIMIT 1").fetchone()
+        return row[0] if row else None
+
+
+def normalized(text):
+    return " ".join(text.casefold().split())
+
+
 def art_plan(path, brief):
     require(isinstance(brief, dict), "expected an art brief")
     limit = positive(brief.get("max_depth", DEFAULT_DEPTH), "max_depth")
@@ -353,16 +403,14 @@ def art_plan(path, brief):
     require(isinstance(overrides, dict), "invalid per_node")
     # SQLite's empty filename creates a private temporary database, removed on close.
     with closing(sqlite3.connect("")) as db, path.open(encoding="utf-8") as stream:
-        db.execute("CREATE TABLE parts(id TEXT PRIMARY KEY, owner TEXT, depth INTEGER, "
-                   "expected INTEGER, actual INTEGER DEFAULT 0)")
-        db.execute("CREATE TABLE kinds(name TEXT PRIMARY KEY)")
+        parts = PartIndex(db, path.stat().st_size <= MEMORY_PLAN_BYTES)
+        if "kinds" in brief:
+            db.execute("CREATE TABLE kinds(name TEXT PRIMARY KEY)")
         objects = 0
-        rows = 0
         last = -1
         reviewed = False
         for line in stream:
             row = json.loads(line, object_pairs_hook=unique_keys)
-            rows += 1
             require(isinstance(row, dict) and not reviewed, "expected one final critique")
             if "critique" in row:
                 words(row, "critique", "revision", "rationale")
@@ -373,36 +421,39 @@ def art_plan(path, brief):
             size = row.get("size")
             require(isinstance(size, list) and len(size) == 2
                     and all(type(n) is int and n > 0 for n in size), f"{name}: invalid size")
-            require(not db.execute("SELECT 1 FROM parts WHERE id=?", (name,)).fetchone(),
+            require(not parts.get(name),
                     f"duplicate ID {name}")
             parent = row.get("parent")
             if last < 0:
                 require(parent is None and size == brief.get("size"), "root must match brief size")
-                words(row, "focus", "light", "palette", "composition")
+                words(row, "focus", "focus_id", "light", "palette", "composition")
+                focus = row["focus_id"]
                 depth = 0
             else:
                 require(isinstance(parent, str), f"{name}: expected parent")
-                owner = db.execute("SELECT depth, expected, actual FROM parts WHERE id=?",
-                                   (parent,)).fetchone()
+                owner = parts.get(parent)
                 require(owner, f"{name}: unknown parent")
-                depth, target, actual = owner
+                words(row, "purpose")
+                _, depth, target, actual = owner
                 require(target != 0, f"{parent}: terminal node")
                 require(target is None or actual < target, f"{parent}: too many children")
                 depth += 1
                 require(depth >= last, f"{name}: finish each level in order")
                 if actual:
                     words(row, "peer", "relation")
-                    require(db.execute("SELECT 1 FROM parts WHERE id=? AND owner=?",
-                                       (row["peer"], parent)).fetchone(), f"{name}: invalid peer")
-                db.execute("UPDATE parts SET actual=actual+1 WHERE id=?", (parent,))
+                    peer = parts.get(row["peer"])
+                    require(peer and peer[0] == parent, f"{name}: invalid peer")
+                    require(normalized(row["relation"]) != normalized(row["intent"]),
+                            f"{name}: explain the relation separately")
+                else:
+                    require("peer" not in row and "relation" not in row, f"{name}: invalid first peer")
+                parts.attach(parent)
             last = depth
             if "kind" in row or "quantity" in row:
                 words(row, "kind")
-                words(row, "form")
                 quantity = positive(row.get("quantity"), "quantity")
                 if quantity > 1:
                     words(row, "variation")
-                    words(row, "arrangement")
                 objects += quantity
                 category = row["kind"].strip().casefold()
                 if category in outstanding:
@@ -423,13 +474,12 @@ def art_plan(path, brief):
                 if "children" in row:
                     require(count is None or count == row["children"], f"{name}: children mismatch")
                     count = positive(row["children"], "children")
-            db.execute("INSERT INTO parts(id,owner,depth,expected) VALUES(?,?,?,?)",
-                       (name, parent, depth, count))
+            parts.add(name, parent, depth, count, normalized(row["intent"]))
         require(reviewed, "missing final critique")
+        require(last >= 0 and parts.get(focus) and parts.get(focus)[1] > 0, "missing focus node")
         for name in overrides:
-            require(db.execute("SELECT 1 FROM parts WHERE id=?", (name,)).fetchone(),
-                    f"unknown per_node ID {name}")
-        pending = db.execute("SELECT id FROM parts WHERE actual < COALESCE(expected,2) LIMIT 1").fetchone()
+            require(parts.get(name), f"unknown per_node ID {name}")
+        pending = parts.pending()
         require(not pending, f"unfinished children at {pending}")
         require(last == limit, f"Reached L{last}, requested L{limit}")
         for label, missing in outstanding.items():
@@ -438,8 +488,7 @@ def art_plan(path, brief):
         if "kinds" in brief:
             require(db.execute("SELECT count(*) FROM kinds").fetchone()[0] == brief["kinds"],
                     "kinds differ from brief")
-    return (f"Art plan through L{last}: {rows} rows, {objects} objects. "
-            "Artistic judgment and implementation remain separate.")
+    return f"Art plan through L{last}. Artistic judgment and implementation remain separate."
 
 
 def main():

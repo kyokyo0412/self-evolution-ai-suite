@@ -18,7 +18,7 @@ from pathlib import Path
 import re
 import sys
 
-AGENTS = ("cursor", "claude", "opencode", "continue", "roo-code", "codex")
+AGENTS = ("cursor", "claude", "opencode", "continue", "roo-code", "codex", "deepseek")
 IDENTIFIER = re.compile(r"[a-z0-9][a-z0-9-]{0,63}\Z")
 
 

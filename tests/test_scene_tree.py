@@ -73,6 +73,9 @@ class SceneTreeTests(unittest.TestCase):
             self.check_bfs(directory)
             self.check_composition(directory)
             self.check_art_plan(directory)
+            with patch.object(Path, "stat", autospec=True) as stat:
+                stat.return_value.st_size = 9 * 1024 * 1024
+                self.check_art_plan(directory)
             self.assert_coverage(directory)
 
     def check_art_plan(self, directory):
@@ -81,16 +84,13 @@ class SceneTreeTests(unittest.TestCase):
         options = dict(size=[400, 300], max_depth=2, min_pixels=8, children=2,
                        kinds=2, objects=5)
         def item(name, parent, size, **extra):
-            return dict(id=name, parent=parent, size=size, role=name, intent="Frame the action", **extra)
+            return dict(id=name, parent=parent, size=size, role=name, intent="Define the " + name, purpose="structure", **extra)
         rows = [
-            item("street", None, [400, 300], focus="Rider", palette="Amber on slate",
+            item("street", None, [400, 300], focus_id="rider", focus="Rider", palette="Amber on slate",
                  light="Warm rim from left", composition="Road sweeps into the rider"),
-            item("rider", "street", [90, 80], kind="cyclist", quantity=1,
-                 form="Hunched rider with an amber cap"),
+            item("rider", "street", [90, 80], kind="cyclist", quantity=1),
             item("lights", "street", [8, 30], kind="lamp", quantity=4, peer="rider",
-                 relation="Lead the eye to the rider", variation="Fade with distance",
-                 arrangement="Follow the bend in a loose line, thinning toward the quiet sky",
-                 form="Tapered pole with a warm glass lantern"),
+                 relation="Lead the eye to the rider", variation="Fade with distance"),
             item("cap", "rider", [20, 18]),
             item("coat", "rider", [44, 50], peer="cap", relation="Repeat amber trim"),
             dict(critique="Bright lamps compete with the cap", revision="Lower background contrast",
@@ -103,17 +103,17 @@ class SceneTreeTests(unittest.TestCase):
                 self.check_result(code, reason)
 
         run(0, "L2")
-        run(0, "rows")
         for record, key, value, reason in [
+                (rows[0], "focus_id", "missing", "focus"),
+                (rows[1], "purpose", "", "purpose"),
+                (rows[4], "intent", " Define THE cap ", "repeat"),
+                (rows[4], "relation", "Define the coat", "relation"),
                 (options, "objects", 6, "objects"), (options, "kinds", 3, "kinds"),
                 (options, "children", 3, "children"), (options, "max_depth", 1, "terminal"),
                 (options, "min_pixels", 7, "unfinished"), (options, "children", False, "positive"),
                 (rows[0], "size", [300, 400], "size"), (rows[4], "peer", "lights", "peer"),
                 (rows[4], "parent", "lights", "terminal"), (rows[4], "id", "cap", "duplicate"),
-                (rows[2], "variation", "", "variation"),
-                (rows[1], "form", "", "form"),
-                (rows[2], "arrangement", "", "arrangement"),
-                (rows[-1], "critique", "", "critique")]:
+                (rows[2], "variation", "", "variation"), (rows[-1], "critique", "", "critique")]:
             old = record[key]
             record[key] = value
             run(1, reason)
@@ -139,6 +139,10 @@ class SceneTreeTests(unittest.TestCase):
         options = json.loads(guide.split("```json\n")[1].split("```")[0])
         rows = [json.loads(line) for line in guide.split("```jsonl\n")[1].split("```")[0].splitlines()]
         run(0, "L2")
+        original = rows[5]["intent"]
+        rows[5]["intent"] = rows[3]["intent"]
+        run(1, "repeat")
+        rows[5]["intent"] = original
         options.pop("max_depth")
         options.pop("min_pixels")
         rows[3:6] = [dict(row, atomic=True, why_atomic="Single mark") for row in rows[3:6]]
@@ -216,22 +220,26 @@ class SceneTreeTests(unittest.TestCase):
             with plan.open("w") as stream:
                 def emit(name, parent, index, **extra):
                     row = dict(id=name, parent=parent, role=name, size=[20, 20],
-                               intent="Follow the avenue")
+                               intent=f"Offset {index} bays along the avenue", purpose="structure")
                     if index:
                         row.update(peer=f"{parent}-{index - 1}", relation="Repeat roof rhythm")
                     row.update(extra)
                     print(json.dumps(row), file=stream)
-                emit("city", None, 0, size=brief["size"], focus="Market", light="Sunset",
+                emit("city", None, 0, size=brief["size"], focus_id="city-0", focus="Market", light="Sunset",
                      palette="Red sandstone", composition="Stepped skyline")
                 for i in range(1000):
-                    emit(f"city-{i}", "city", i, kind="house", quantity=1,
-                     form="Stepped sandstone house")
+                    emit(f"city-{i}", "city", i, kind="house", quantity=1)
                 for i in range(1000):
                     for j in range(11):
                         emit(f"city-{i}-{j}", f"city-{i}", j)
                 print(json.dumps(dict(critique="Dense skyline", revision="Open side streets",
                                       rationale="Preserve the vista")), file=stream)
             self.assertIn("L2", check(plan, brief))
+            with patch.dict(check.__globals__, MEMORY_PLAN_BYTES=0):
+                self.assertIn("L2", check(plan, brief))
+                brief["children"] = 12
+                with self.assertRaisesRegex(ValueError, "unfinished"):
+                    check(plan, brief)
 
     def test_large_frontier_checks_local_plans(self):
         checker = runpy.run_path(str(HELPER))["check_layer"]

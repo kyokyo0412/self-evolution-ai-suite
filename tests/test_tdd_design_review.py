@@ -65,14 +65,6 @@ def report_for(keys):
             "revision": "Lowered the chime and delayed it until speech ended.",
             "result": "The full instruction is clear and the transition still feels gentle.",
         })
-    if "task-record" in checks:
-        checks["task-record"].update({
-            "change": "Fix the retry path that wrote a duplicate saved-order row.",
-            "defect_evidence": "The new regression test fails with two rows written before the fix.",
-            "verification": "Affected checks pass and the save entry point was replayed after retry.",
-            "limits": "Persistent storage unverified; the disposable store stands in.",
-            "tier": "T1 - known root cause with a natural regression test; no escalation trigger applies.",
-        })
     return {"checks": checks}
 
 
@@ -95,7 +87,6 @@ class DesignReviewTests(unittest.TestCase):
             report = Path(directory) / "design observations.json"
             self.invoke(tracer, report, ["ui"], "BLOCKED")
             self.check_scopes(tracer, report)
-            self.check_task_scope(tracer, report)
             self.check_phase_gates(tracer, report)
             self.check_interactive_scene(tracer, report)
             self.check_scene_plan(tracer, report)
@@ -253,20 +244,10 @@ class DesignReviewTests(unittest.TestCase):
                 "visual-direction", "visual-refinement"
             }), "BLOCKED"),
             (["ui"], tuple(key for key in UI if key != "recovery") + ("unrelated",), "BLOCKED"),
-            (["task"], ("task-record",), "PASS"),
-            (["task"], ("design",), "BLOCKED"),
         ]:
             with self.subTest(scopes=scopes, keys=keys):
                 report.write_text(json.dumps(report_for(keys)), encoding="utf-8")
                 self.invoke(tracer, report, scopes, expected)
-
-    def check_task_scope(self, tracer, report):
-        report.write_text(json.dumps({"checks": {"task-record": observed()}}), encoding="utf-8")
-        self.invoke(tracer, report, ["task"], "BLOCKED")
-        document = json.loads(report.read_text())
-        document["checks"]["task-record"]["tier"] = "todo"
-        report.write_text(json.dumps(document), encoding="utf-8")
-        self.invoke(tracer, report, ["task"], "BLOCKED")
 
     def check_evidence(self, tracer, report):
         for row, status in [

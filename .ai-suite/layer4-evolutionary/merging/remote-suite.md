@@ -23,7 +23,7 @@ Manage installation, evolution collection/push, read-only status, and removal on
 
 ## Command Building and Defaults
 
-- Supported `--agent` values are `cursor`, `claude`, `codex`, `opencode`, `continue`, `roo-code`, and `all`. The CLI default is `cursor`; honor an explicit or established selection and report the selected value.
+- Supported `--agent` values are `cursor`, `claude`, `codex`, `opencode`, `continue`, `roo-code`, `deepseek`, and `all`. The CLI default is `cursor`; honor an explicit or established selection and report the selected value.
 - `--scope remote` selects SSH deployment. `--remote-scope global` is the default installed scope. For a project install use `--remote-scope project --project /absolute/project/path`; confirm a missing project path rather than selecting the deployment directory implicitly. `--project` always describes the project on the remote host.
 - The default `--remote-path` is the literal remote marker `$HOME/.ai-suite-deploy`, resolved on that host. Quote it locally as `'$HOME/.ai-suite-deploy'`; never expand the local home directory into a remote destination. Honor a supplied path and use the CLI transport serializer for spaces, quotes, or metacharacters. Reject traversal, control characters, invalid identifiers, and invalid flags before side effects; do not construct ad hoc SSH command strings from user input.
 - Forward `--domain DOMAIN` only for an explicitly selected, available domain pack. Domain selection is an enable option, not a new flag for disable or evolution. Preserve the current default domain behavior when no filter was supplied.

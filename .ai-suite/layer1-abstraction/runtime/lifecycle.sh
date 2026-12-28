@@ -21,6 +21,7 @@ _suite_agent_layout() {
   case "$agent" in
     cursor) SUITE_AGENT_DIR=.cursor; SUITE_INSTRUCTION=.cursorrules ;;
     claude) SUITE_AGENT_DIR=.claude; SUITE_INSTRUCTION=CLAUDE.md ;;
+    deepseek) SUITE_AGENT_DIR=.dsh; SUITE_INSTRUCTION=AGENTS.md ;;
     codex) SUITE_AGENT_DIR=.codex; SUITE_INSTRUCTION=AGENTS.md ;;
     continue) SUITE_AGENT_DIR=.continue; SUITE_INSTRUCTION=.continue/prompts/ai-suite.prompt ;;
     roo-code) SUITE_AGENT_DIR=.roo; SUITE_INSTRUCTION=.roorules ;;
@@ -30,6 +31,7 @@ _suite_agent_layout() {
   if [[ "$scope" == global ]]; then
     case "$agent" in
       claude) SUITE_INSTRUCTION=.claude/CLAUDE.md ;;
+      deepseek) SUITE_INSTRUCTION=.dsh/AGENTS.md ;;
       codex) SUITE_INSTRUCTION=.codex/AGENTS.md ;;
       roo-code) SUITE_INSTRUCTION=.roo/.roorules ;;
       opencode) SUITE_AGENT_DIR=.config/opencode; SUITE_INSTRUCTION=.config/opencode/instructions.md ;;
@@ -40,6 +42,9 @@ _suite_agent_layout() {
   if [[ "$agent" == cursor ]]; then
     SUITE_BLOCK_START='# >>>>> cursor-ai-suite >>>>>'
     SUITE_BLOCK_END='# <<<<< cursor-ai-suite <<<<<'
+  elif [[ "$agent" == deepseek ]]; then
+    SUITE_BLOCK_START='<!-- ai-suite:deepseek:start -->'
+    SUITE_BLOCK_END='<!-- ai-suite:deepseek:end -->'
   fi
 }
 

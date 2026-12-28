@@ -3,10 +3,10 @@
 #
 # Symmetric to ai-suite enable.
 #
-#   --scope project [--project PATH] [--agent cursor|claude|opencode|continue|roo-code|codex|all]
+#   --scope project [--project PATH] [--agent cursor|claude|opencode|continue|roo-code|codex|deepseek|all]
 #       Remove the activation block / CLAUDE.md block from the project.
 #
-#   --scope global [--agent cursor|claude|opencode|continue|roo-code|codex|all]
+#   --scope global [--agent cursor|claude|opencode|continue|roo-code|codex|deepseek|all]
 #       Remove user-global install.
 #
 #   --scope remote --host USER@HOST [--remote-path PATH] [--remote-scope SCOPE]
@@ -57,7 +57,7 @@ usage() { sed -n '2,22p' "$0"; exit "${1:-0}"; }
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --scope)         SCOPE="${2:?--scope requires project|global|remote}"; shift 2 ;;
-    --agent)         AGENT="${2:?--agent requires cursor|claude|opencode|continue|roo-code|codex|all}"; shift 2 ;;
+    --agent)         AGENT="${2:?--agent requires cursor|claude|opencode|continue|roo-code|codex|deepseek|all}"; shift 2 ;;
     --project)       PROJECT_PATH="${2:?--project requires a path}"; shift 2 ;;
     --host)          HOST="${2:?--host requires user@host}"; shift 2 ;;
     --remote-path)   REMOTE_PATH="${2:?--remote-path requires a path}"; shift 2 ;;
@@ -72,8 +72,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$AGENT" in
-  cursor|claude|opencode|continue|roo-code|codex|all) ;;
-  *) die "Unsupported agent: '$AGENT'. Valid: cursor | claude | opencode | continue | roo-code | codex | all" 1 ;;
+  cursor|claude|opencode|continue|roo-code|codex|deepseek|all) ;;
+  *) die "Unsupported agent: '$AGENT'. Valid: cursor | claude | opencode | continue | roo-code | codex | deepseek | all" 1 ;;
 esac
 
 case "$SCOPE" in
@@ -184,9 +184,9 @@ if [[ "$SCOPE" == "remote" ]]; then
   do_remote_scope
 else
   case "$AGENT" in
-    cursor|claude|opencode|continue|roo-code|codex) do_uninstall_for_agent "$AGENT" ;;
+    cursor|claude|opencode|continue|roo-code|codex|deepseek) do_uninstall_for_agent "$AGENT" ;;
     all)
-      for a in cursor claude opencode continue roo-code codex; do
+      for a in cursor claude opencode continue roo-code codex deepseek; do
         do_uninstall_for_agent "$a"
       done ;;
   esac

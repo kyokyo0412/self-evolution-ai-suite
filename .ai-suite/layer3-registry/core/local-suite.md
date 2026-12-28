@@ -17,7 +17,7 @@ triggers:
 
 ## Inputs and authority
 
-Identify the operation, local project or global scope, project path when applicable, and selected agent. Supported agents are `cursor`, `claude`, `codex`, `opencode`, `continue`, `roo-code`, and explicit `all`. Resolve these from the request and active environment before running commands; do not silently use the CLI's Cursor default for another agent. Local updates mean enabling the selected installation. Requests naming a remote host belong to `evolve-collect` or `remote-suite`; clarify ambiguous "push" requests before mutating either target.
+Identify the operation, local project or global scope, project path when applicable, and selected agent. Supported agents are `cursor`, `claude`, `codex`, `opencode`, `continue`, `roo-code`, `deepseek`, and explicit `all`. Resolve these from the request and active environment before running commands; do not silently use the CLI's Cursor default for another agent. Local updates mean enabling the selected installation. Requests naming a remote host belong to `evolve-collect` or `remote-suite`; clarify ambiguous "push" requests before mutating either target.
 
 Resolve the actual source or installed `ai-suite` launcher and run from its directory; adapt the relative examples to that verified path. Session authorization and filesystem permissions govern writes.
 

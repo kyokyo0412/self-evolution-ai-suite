@@ -14,7 +14,7 @@ suite_validate_host() {
 
 suite_validate_agent() {
   case "$1" in
-    cursor|claude|opencode|continue|roo-code|codex|all) return 0 ;;
+    cursor|claude|opencode|continue|roo-code|codex|deepseek|all) return 0 ;;
     *) printf 'invalid agent: %q\n' "$1" >&2; return 1 ;;
   esac
 }
