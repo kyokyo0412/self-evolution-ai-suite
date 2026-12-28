@@ -113,7 +113,9 @@ class SceneTreeTests(unittest.TestCase):
                 (options, "min_pixels", 7, "unfinished"), (options, "children", False, "positive"),
                 (rows[0], "size", [300, 400], "size"), (rows[4], "peer", "lights", "peer"),
                 (rows[4], "parent", "lights", "terminal"), (rows[4], "id", "cap", "duplicate"),
-                (rows[2], "variation", "", "variation"), (rows[-1], "critique", "", "critique")]:
+                (rows[2], "variation", "", "variation"),
+                (rows[2], "variation", "Define the lights", "variation"),
+                (rows[-1], "critique", "", "critique")]:
             old = record[key]
             record[key] = value
             run(1, reason)

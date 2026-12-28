@@ -180,6 +180,16 @@ _render_codex_directive_references "$2" "home folder"
                 self.assertIn("verify behavior independently", workflow)
                 self.assertNotIn("--mode bfs", workflow)
 
+    def test_recursive_scene_reference_guards_repetition_and_cast(self):
+        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        for phrase in ("believable supporting cast",
+                       "identical geometry differing only by color reads as a grid",
+                       "what makes each named item recognizable",
+                       "where they gather and where they stay quiet",
+                       "motivated, localized and quiet"):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, text)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",
