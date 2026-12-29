@@ -180,6 +180,17 @@ _render_codex_directive_references "$2" "home folder"
                 self.assertIn("verify behavior independently", workflow)
                 self.assertNotIn("--mode bfs", workflow)
 
+    def test_tiered_fast_paths_and_evidence_tiers_are_locked(self):
+        team = (CORE / "tdd-team.md").read_text()
+        for phrase in ("## Task tiers", "When in doubt, choose the higher tier",
+                       "Escalation triggers", "--scope task", "Retrospective hook"):
+            with self.subTest(skill_phrase=phrase):
+                self.assertIn(phrase, team)
+        guide = (CORE / "references/tdd-team/design-review.md").read_text()
+        for phrase in ("Evidence tier", "Default to the full tier"):
+            with self.subTest(guide_phrase=phrase):
+                self.assertIn(phrase, guide)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",

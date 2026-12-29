@@ -18,7 +18,7 @@ Use one delivery run across handoffs. Complete all five phases, preserving behav
 
 ## Start here
 
-Use one checklist and one review.json. Read [Before implementation](references/tdd-team/design-review.md#before-implementation) through the planning commands. Resolve script paths from the skill directory and review.json from the task directory. Keep a single report. Record a decision and its evidence once, then add only changes. Use existing Inline analysis as the start of Phase 1. Complete both planning gates before changing behavior, even for a small fix.
+Use one checklist and one review.json. Read [Before implementation](references/tdd-team/design-review.md#before-implementation) through the planning commands. Resolve script paths from the skill directory and review.json from the task directory. Keep a single report. Record a decision and its evidence once, then add only changes. Use existing Inline analysis as the start of Phase 1. Complete both planning gates before changing behavior, even for a small fix (T2+; T1 follows Task tiers).
 
 For fixes, reproduce the defect through its public entry point. Predict the result first. Trace the owner and callers. Test the reported caller, another affected caller for shared rules, and the nearest valid input.
 
@@ -66,6 +66,21 @@ For consequential decisions select domain specialists with evidence of relevant 
 ## Execution cost
 
 Read each relevant section once. Group isolated checks. Reuse a passing observation only for unchanged inputs, build, scope and environment. Rerun affected checks and all mandatory final gates. Never reuse evidence across RED and GREEN.
+
+## Task tiers
+
+Pick the tier first; record the decision in one line in the task record or handoff. When in doubt, choose the higher tier.
+
+| Tier | Scope | Required machinery |
+| --- | --- | --- |
+| T0 | Non-behavioral: docs, config, formatting, comments | Diff review, relevant static checks, git backup and operations list. No phase gates. |
+| T1 | Small behavior fix: one behavior change, known root cause, natural regression test | One consolidated task record via `check_design.py review.json --scope task`, RED and GREEN evidence, affected checks, the fix's real entry point, adversarial diff review, git backup and operations list. |
+| T2 | Feature or risky change | Full five phases with both planning gates. |
+| T3 | Product or visual work | T2 plus the Phase 2 art substep; visual evidence follows the Render evidence tier rule. |
+
+Escalation triggers: a T1 candidate becomes T2 when it touches authentication, payments, data migration, concurrency or state ownership, public APIs or contracts, or visual design; when the root cause is not established; when no natural regression test can be written; when the change spans components; or when the tier is unsure.
+
+The consolidated task record replaces the two planning gates and separate report artifacts for T1 only. It never replaces RED evidence, affected checks, the real entry point, adversarial review, or honest verification limits. For T1, verifying the fix through its real entry point satisfies the second-pass rule; cross-cutting behavior escalates to T2. Retrospective hook: when a T0/T1 task later reveals a defect the higher-tier ceremony would likely have caught, record it and revisit the tier criteria.
 
 ## Evidence-Based Quality Gates
 

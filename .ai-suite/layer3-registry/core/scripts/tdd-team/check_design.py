@@ -12,6 +12,7 @@ WORKFLOW = ("primary-flow", "recovery")
 REQUIREMENTS = ("requirements", "domain")
 CHECKS = {
     "rsd": ("art-direction", "aesthetic-review"),
+    "task": ("task-record",),
     "requirements": REQUIREMENTS,
     "design": (*REQUIREMENTS, "design"),
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
@@ -25,6 +26,7 @@ DESIGN_EVIDENCE_FIELDS = {
     "requirements": ("goal", "constraints", "risk", "acceptance"),
     "domain": ("source", "rule", "standards", "counterexample"),
     "design": ("owner", "flow", "recovery", "decision", "review"),
+    "task-record": ("change", "defect_evidence", "verification", "limits", "tier"),
     "control-response": ("action", "expected", "observed", "recovery"),
     "visual-direction": ("concept", "basis"),
     "visual-refinement": (
@@ -172,7 +174,7 @@ def check_controls(plan, controls):
 def review(report, scopes, plan=None):
     if not isinstance(report, dict) or not isinstance(report.get("checks"), dict):
         raise ValueError("expected a checks object")
-    planning = set(scopes) <= {"requirements", "design"}
+    planning = set(scopes) <= {"requirements", "design", "task"}
     if planning and plan is not None:
         validate_plan(plan)
     if not planning and (plan is not None or "controls" in report or "control-response" in report["checks"]):
