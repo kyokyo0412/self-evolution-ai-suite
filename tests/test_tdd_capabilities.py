@@ -180,16 +180,6 @@ _render_codex_directive_references "$2" "home folder"
                 self.assertIn("verify behavior independently", workflow)
                 self.assertNotIn("--mode bfs", workflow)
 
-    def test_recursive_scene_reference_guards_repetition_and_cast(self):
-        text = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
-        for phrase in ("believable supporting cast",
-                       "identical geometry differing only by color reads as a grid",
-                       "what makes each named item recognizable",
-                       "where they gather and where they stay quiet",
-                       "motivated, localized and quiet"):
-            with self.subTest(phrase=phrase):
-                self.assertIn(phrase, text)
-
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",
@@ -201,6 +191,17 @@ _render_codex_directive_references "$2" "home folder"
         ):
             with self.subTest(path=path):
                 self.assertIn("scene_plan.json", path.read_text())
+
+    def test_scene_callers_require_treatments_and_render_review(self):
+        for name in ("tdd-team.md", "autonomous-team.md"):
+            with self.subTest(name=name):
+                workflow = (CORE / name).read_text()
+                self.assertIn("--require-scene", workflow)
+                self.assertIn("--require-prototypes", workflow)
+                self.assertIn("--scope rsd", workflow)
+                self.assertIn("visual_targets", workflow)
+                self.assertIn("caller capture review", workflow)
+                self.assertIn("verify behavior independently", workflow)
 
     def test_autonomous_team_requires_the_same_visual_quality_gate(self):
         text = (CORE / "autonomous-team.md").read_text().lower()

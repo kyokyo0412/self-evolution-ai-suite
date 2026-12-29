@@ -1,14 +1,17 @@
 """Check that a design review records outcomes for the selected scopes."""
 import argparse
+import hashlib
 import json
 import math
 from pathlib import Path
 import re
+import zlib
 
 
 WORKFLOW = ("primary-flow", "recovery")
 REQUIREMENTS = ("requirements", "domain")
 CHECKS = {
+    "rsd": ("art-direction", "aesthetic-review"),
     "requirements": REQUIREMENTS,
     "design": (*REQUIREMENTS, "design"),
     "ui": ("hierarchy", "responsive", "keyboard", *WORKFLOW,
@@ -190,6 +193,100 @@ def review(report, scopes, plan=None):
     return {"status": status, "checks": results}
 
 
+def capture(directory, name):
+    path = (directory / name).resolve()
+    if directory.resolve() not in path.parents or not path.is_file():
+        raise ValueError(f"Expected a local scene capture: {name}")
+    digest = hashlib.sha256()
+    size = None
+    with path.open("rb") as stream:
+        if stream.read(8) != b"\x89PNG\r\n\x1a\n":
+            raise ValueError(f"Expected PNG: {name}")
+        while True:
+            header = stream.read(8)
+            length = int.from_bytes(header[:4], "big")
+            kind = header[4:]
+            if len(header) != 8 or length > 64 * 1024 * 1024:
+                raise ValueError(f"Invalid PNG chunk: {name}")
+            chunk = stream.read(length)
+            if len(chunk) != length or stream.read(4) != zlib.crc32(kind + chunk).to_bytes(4, "big"):
+                raise ValueError(f"Damaged PNG: {name}")
+            if kind == b"IHDR" and length == 13:
+                size = (int.from_bytes(chunk[:4], "big"), int.from_bytes(chunk[4:8], "big"))
+            if kind == b"IDAT":
+                digest.update(chunk)
+            if kind == b"IEND":
+                break
+    if not size or not min(size) or digest.digest() == hashlib.sha256().digest():
+        raise ValueError(f"Incomplete PNG: {name}")
+    return size, digest.digest()
+
+
+def scene_evidence(directory, brief, report):
+    plan = directory / "art_plan.jsonl"
+    if not plan.is_file() or not plan.stat().st_size:
+        raise ValueError("Keep the checked art_plan.jsonl beside the review.")
+    targets = brief.get("visual_targets")
+    rows = report.get("visual_results")
+    scene, prototypes = brief.get("scene"), brief.get("prototypes", {})
+    if not isinstance(scene, dict) or not scene or not isinstance(prototypes, dict):
+        raise ValueError("Supply scene IDs and a valid prototype map.")
+    required = set(scene) | set(prototypes)
+    if len(required) != len(scene) + len(prototypes):
+        raise ValueError("Use distinct scene and prototype IDs.")
+    if not isinstance(targets, dict) or not targets or not required.issubset(targets):
+        raise ValueError("Plan visual_targets for every scene and prototype ID.")
+    if not isinstance(rows, dict) or rows.keys() != targets.keys():
+        raise ValueError("Supply visual_results for all planned targets.")
+    art = report["checks"]["aesthetic-review"]
+    if not concrete(report.get("grayscale")) or type(brief.get("moving_view")) is not bool:
+        raise ValueError("Record grayscale hierarchy and declare moving_view.")
+    directions = report.get("directions")
+    if not isinstance(directions, list) or len(directions) != 2:
+        raise ValueError("Supply two direction captures.")
+    pair = [art["before_artifact"], art["artifact"]]
+    ui = report["checks"].get("visual-refinement")
+    if ui is not None and (not isinstance(ui, dict) or
+                           [ui.get("before_render"), ui.get("after_render")] != pair):
+        raise ValueError("Match UI and art review captures.")
+    pairs = [directions, pair]
+    if brief["moving_view"]:
+        if not concrete(report.get("view_observation")):
+            raise ValueError("Describe what changed in the second view.")
+        pairs.append([pair[1], report.get("second_view")])
+    captures = {}
+    for left, right in pairs:
+        for name in (left, right):
+            if not concrete(name):
+                raise ValueError("Invalid scene capture name.")
+            if name not in captures:
+                captures[name] = capture(directory, name)
+        a, b = captures[left], captures[right]
+        if a[0] != b[0] or a[1] == b[1]:
+            raise ValueError("Compare different images at the same dimensions.")
+    width, height = captures[pair[1]][0]
+    failures = []
+    for key, spec in targets.items():
+        row = rows[key]
+        if not isinstance(row, dict) or not all(concrete(row.get(k)) for k in
+                                                 ("implementation", "observed", "evidence")):
+            raise ValueError(f"{key}: missing implementation or observation.")
+        box = row.get("crop")
+        if not (isinstance(box, list) and len(box) == 4 and all(type(n) is int for n in box)
+                and 0 <= box[0] < box[2] <= width and 0 <= box[1] < box[3] <= height
+                and (key not in prototypes or box != [0, 0, width, height])):
+            raise ValueError(f"{key}: invalid final capture crop.")
+        expected = expectation(spec)
+        if isinstance(spec, dict):
+            if row.get("metric") != spec["metric"] or not finite(row.get("value")):
+                raise ValueError(f"{key}: missing measurement.")
+            if not spec["min"] <= row["value"] <= spec["max"]:
+                failures.append(key)
+        elif row["observed"] != expected:
+            failures.append(key)
+    return failures
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
@@ -205,7 +302,18 @@ def main():
             if plan is None:
                 raise ValueError("Expected a scene plan object.")
         with args.report.open(encoding="utf-8") as stream:
-            result = review(json.load(stream, object_pairs_hook=unique_keys), args.scope, plan)
+            report = json.load(stream, object_pairs_hook=unique_keys)
+        result = review(report, args.scope, plan)
+        brief_path = args.report.with_name("art_brief.json")
+        if result["status"] == "PASS" and {"ui", "sensory", "rsd"}.intersection(args.scope) and (
+                brief_path.exists() or "rsd" in args.scope or "visual_results" in report):
+            brief = json.loads(brief_path.read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+            if not isinstance(brief, dict):
+                raise ValueError("Invalid art brief.")
+            if "scene" in brief or "rsd" in args.scope or "visual_results" in report:
+                failed = scene_evidence(args.report.parent, brief, report)
+                if failed:
+                    result.update(status="FAIL", reason=f"Visual mismatch: {failed}")
     except (OSError, ValueError, RecursionError) as error:
         result = {"status": "BLOCKED", "reason": str(error)}
     print(json.dumps(result))

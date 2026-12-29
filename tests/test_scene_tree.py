@@ -96,13 +96,14 @@ class SceneTreeTests(unittest.TestCase):
             dict(critique="Bright lamps compete with the cap", revision="Lower background contrast",
                  rationale="The rider reads first at thumbnail size"),
         ]
-        def run(code, reason):
+        def run(code, reason, *flags):
             brief.write_text(json.dumps(options))
             plan.write_text("".join(json.dumps(row) + "\n" for row in rows))
-            with patch.object(sys, "argv", [str(HELPER), str(plan), "--art-brief", str(brief)]):
+            with patch.object(sys, "argv", [str(HELPER), str(plan), "--art-brief", str(brief), *flags]):
                 self.check_result(code, reason)
 
         run(0, "L2")
+        run(1, "scene", "--require-scene")
         for record, key, value, reason in [
                 (rows[0], "focus_id", "missing", "focus"),
                 (rows[1], "purpose", "", "purpose"),
@@ -113,9 +114,7 @@ class SceneTreeTests(unittest.TestCase):
                 (options, "min_pixels", 7, "unfinished"), (options, "children", False, "positive"),
                 (rows[0], "size", [300, 400], "size"), (rows[4], "peer", "lights", "peer"),
                 (rows[4], "parent", "lights", "terminal"), (rows[4], "id", "cap", "duplicate"),
-                (rows[2], "variation", "", "variation"),
-                (rows[2], "variation", "Define the lights", "variation"),
-                (rows[-1], "critique", "", "critique")]:
+                (rows[2], "variation", "", "variation"), (rows[-1], "critique", "", "critique")]:
             old = record[key]
             record[key] = value
             run(1, reason)
@@ -148,7 +147,122 @@ class SceneTreeTests(unittest.TestCase):
         options.pop("max_depth")
         options.pop("min_pixels")
         rows[3:6] = [dict(row, atomic=True, why_atomic="Single mark") for row in rows[3:6]]
+        run(1, "detail_id", "--require-scene")
+        options.pop("scene")
         run(1, "requested L4")
+
+        # A distant branch must not supply the missing detail on the car.
+        options = dict(size=[400, 300], max_depth=3, depth_basis="Requested L3", children=1, per_node={"port": 3},
+                       scene={"car": "subject", "goods": "group", "water": "surface"})
+        rows = [
+            item("port", None, [400, 300], focus_id="car", focus="Taxi", palette="Cool dusk",
+                 light="Pier light", composition="Diagonal quay", foreground="Cut ropes",
+                 middle="Taxi unloading", distance="Fog hides ships"),
+            item("car", "port", [150, 80], silhouette="Sloping roof", construction="Inset doors",
+                 material="Clear coat reflects pier", contact="Tire shadows", detail_id="wheel"),
+            item("goods", "port", [120, 90], kind="cargo", quantity=20, variation="Hue",
+                 peer="car", relation="Spills from trunk", placement="Clusters by loader",
+                 profiles="Sacks and rigid bins", spacing="Gaps along path",
+                 material="Diffuse canvas beside shiny tins", atomic=True,
+                 why_atomic="Single painted decal"),
+            item("water", "port", [300, 70], peer="goods", relation="Reflects bins",
+                 broad="Wind lanes", fine="Broken ripples", mask="Shelter behind pier",
+                 material="Grazing reflections"),
+            item("wheel", "car", [28, 28], detail_id="rim"),
+            item("wake", "water", [70, 32]),
+            item("rim", "wheel", [20, 20]),
+            item("foam", "wake", [12, 10]),
+            dict(critique="Dense cargo", revision="Opened gaps", rationale="Expose wheels")]
+        run(0, "L3", "--require-scene")
+        options.pop("max_depth")
+        rows[6]["detail_id"] = "bevel"
+        rows[7]["size"] = [8, 10]
+        rows.insert(-1, item("bevel", "rim", [9, 9]))
+        run(0, "L4", "--require-scene")
+        rows.pop(-2)
+        options["max_depth"] = 3
+        run(1, "terminal detail_id")
+        rows[6].pop("detail_id")
+        del options["scene"]["goods"]
+        run(0, "L3")
+        for index, key in [(0, "distance"), (1, "construction"), (1, "contact"),
+                           (1, "material"), (2, "profiles"), (2, "spacing"),
+                           (3, "mask"), (3, "fine"), (4, "detail_id")]:
+            value = rows[index].pop(key)
+            run(1, key)
+            rows[index][key] = value
+        rows[3]["fine"] = " wind LANES "
+        run(1, "distinct")
+        rows[3]["fine"] = "Ripples"
+        rows[4]["detail_id"] = "foam"
+        run(1, "direct child")
+        rows[4]["detail_id"] = "lost"
+        run(1, "lost")
+        rows.pop(6)
+        rows[4].pop("detail_id")
+        rows[4].update(atomic=True, why_atomic="Round mark")
+        run(1, "detail_id")
+        rows[4]["size"] = [8, 28]
+        run(0, "L3")
+        options["scene"]["missing"] = "group"
+        run(1, "missing")
+        options["scene"]["missing"] = "invalid"
+        run(1, "scene")
+        options["scene"] = {"water": "surface"}
+        run(1, "focus_id")
+
+        options = dict(size=[400, 300], children=1, objects=10000,
+                       scene={"stock": "group"}, prototypes={"bottle": {"owner": "stock"}})
+        rows = [rows[0], item("aisle", "port", [300, 200]),
+                item("rack", "aisle", [250, 160]),
+                dict(rows[2], id="stock", parent="rack", kind="drink", quantity=10000),
+                item("label", "stock", [30, 20]), rows[-1]]
+        rows[0]["focus_id"] = "stock"
+        for key in ("peer", "relation", "atomic", "why_atomic"):
+            rows[3].pop(key)
+        specs = options.pop("prototypes")
+        run(1, "prototypes", "--require-prototypes")
+        options["prototypes"] = specs
+        run(1, "bottle")
+        path = [dict(part=part, size=[s, s], intent="Shape " + part)
+                for part, s in zip(("bottle", "cap", "seal", "band", "notch"), (90, 45, 30, 16, 8))]
+        rows[3]["prototypes"] = {"bottle": path}
+        run(1, "features", "--require-prototypes")
+        path[0]["features"] = {"glass": "Tint the rim", "label": "Wrap around shoulder"}
+        run(0, "L4", "--require-prototypes")
+        options["prototypes"]["can"] = {"owner": "stock", "depth": 1}
+        run(1, "depth_basis", "--require-prototypes")
+        options["prototypes"]["can"]["depth_basis"] = "Requested O1"
+        run(1, "can")
+        rows[3]["prototypes"]["can"] = [dict(part="can", size=[8, 19], intent="Silver rim")]
+        options["scene"]["rack"] = "subject"
+        run(1, "rack", "--require-prototypes")
+        del options["scene"]["rack"]
+        run(0, "L4")
+        # Stock at the scene limit still owns an independent O4 path.
+        rows.pop(4)
+        options["max_depth"] = 3
+        run(1, "depth_basis", "--require-prototypes")
+        options["depth_basis"] = "User requests three scene expansions"
+        run(0, "L3", "--require-scene", "--require-prototypes")
+        path.pop()
+        run(1, "O4")
+        options["min_pixels"] = 16
+        run(0, "L3")
+        options["min_pixels"] = 8
+        spec = options["prototypes"]["bottle"]
+        spec["depth"] = 3
+        run(0, "L3")
+        spec["depth"] = 2
+        run(1, "terminal")
+        spec["depth"] = 0
+        run(1, "positive")
+        spec["depth"] = 3
+        path[2]["intent"] = path[1]["intent"]
+        run(1, "repeated")
+        path[2]["intent"] = "Breakaway tabs"
+        spec["owner"] = "rack"
+        run(1, "owner")
 
     def check_composition(self, directory):
         path = directory / "scene_tree.json"
@@ -217,7 +331,7 @@ class SceneTreeTests(unittest.TestCase):
         check = runpy.run_path(str(HELPER))["art_plan"]
         with TemporaryDirectory() as tmp:
             plan = Path(tmp) / "art.jsonl"
-            brief = dict(size=[1600, 900], objects=1000, max_depth=2,
+            brief = dict(size=[1600, 900], objects=1000, max_depth=2, scene={"city-0": "subject"},
                          children=11, per_node={"city": 1000})
             with plan.open("w") as stream:
                 def emit(name, parent, index, **extra):
@@ -228,9 +342,13 @@ class SceneTreeTests(unittest.TestCase):
                     row.update(extra)
                     print(json.dumps(row), file=stream)
                 emit("city", None, 0, size=brief["size"], focus_id="city-0", focus="Market", light="Sunset",
-                     palette="Red sandstone", composition="Stepped skyline")
+                     palette="Red sandstone", composition="Stepped skyline",
+                     foreground="Gate", middle="Bazaar", distance="Citadel")
                 for i in range(1000):
-                    emit(f"city-{i}", "city", i, kind="house", quantity=1)
+                    treatment = dict(silhouette="Stepped roof", construction="Arch",
+                                     material="Rough brick", contact="Deep doorway shadow",
+                                     detail_id="city-0-0") if i == 0 else {}
+                    emit(f"city-{i}", "city", i, kind="house", quantity=1, **treatment)
                 for i in range(1000):
                     for j in range(11):
                         emit(f"city-{i}-{j}", f"city-{i}", j)

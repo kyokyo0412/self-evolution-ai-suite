@@ -96,7 +96,97 @@ class DesignReviewTests(unittest.TestCase):
             self.check_external_resources(tracer, report)
             self.check_comparative_review(tracer, report)
             self.check_reports(tracer, report)
+            self.check_scene_evidence(tracer, report)
             self.assert_coverage(tracer, directory)
+
+    def check_scene_evidence(self, tracer, report):
+        brief = report.with_name("art_brief.json")
+        goal = dict(expected="Left third", metric="center_x", min=0.2, max=0.4)
+        spec = dict(size=[400, 300], children=1, scene={"sun": "subject"},
+                    prototypes={"star": {"owner": "sun"}}, moving_view=False,
+                    visual_targets={"sun": goal, "star": "Broken rim"})
+        brief.write_text(json.dumps(spec))
+        data = report_for(SENSORY)
+        def run(status, scopes=("sensory",)):
+            report.write_text(json.dumps(data))
+            self.invoke(tracer, report, scopes, status)
+        run("BLOCKED")
+        plan = report.with_name("art_plan.jsonl")
+        nodes = [
+            dict(id="sky", parent=None, size=spec["size"], focus="Corona", focus_id="sun",
+                 light="Emissive core", palette="Gold and ink", composition="Left third",
+                 foreground="Dust", middle="Sun", distance="Stars"),
+            dict(id="sun", parent="sky", detail_id="disk", silhouette="Circle",
+                 construction="Shells", material="Plasma", contact="Glow on dust",
+                 prototypes={"star": [
+                     dict(part="sun", intent="Gold core", size=[80, 80],
+                          features={"disk": "Mottled", "corona": "Fading rim"}),
+                     dict(part="filament", intent="Fine bright arc", size=[8, 20])]}),
+            dict(id="disk", parent="sun", detail_id="spot"),
+            dict(id="spot", parent="disk", detail_id="edge"),
+            dict(id="edge", parent="spot")]
+        for node in nodes:
+            node.setdefault("size", [40, 40])
+            node.update(role=node["id"], purpose="solar detail", intent=node["id"])
+        nodes.append(dict(critique="Centered disk", revision="Shift left", rationale="Open orbit space"))
+        plan.write_text("".join(json.dumps(node) + "\n" for node in nodes))
+        checker = HELPER.with_name("check_scene_tree.py")
+        checked = subprocess.run([sys.executable, str(checker), str(plan), "--art-brief", str(brief),
+                                  "--require-scene", "--require-prototypes"], capture_output=True, timeout=10)
+        self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
+        import struct
+        import zlib
+        def chunk(kind, content):
+            return (struct.pack(">I", len(content)) + kind + content +
+                    struct.pack(">I", zlib.crc32(kind + content)))
+        def png(name, tone, width=4):
+            raw = (b"\0" + bytes([tone]) * width) * 4
+            report.with_name(name).write_bytes(
+                b"\x89PNG\r\n\x1a\n" +
+                chunk(b"IHDR", struct.pack(">IIBBBBB", width, 4, 8, 0, 0, 0, 0)) +
+                chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+        data["checks"]["aesthetic-review"].update(before_artifact="first.png", artifact="last.png")
+        sun = dict(implementation="camera.py:18", observed="Left third", metric="center_x",
+                   value=0.3, crop=[0, 0, 4, 4], evidence="Projected center in frozen frame")
+        star = dict(implementation="star.frag:21", observed="Broken rim", crop=[0, 0, 2, 3],
+                    evidence="Dark breaks visible on upper edge")
+        data["visual_results"] = dict(sun=sun, star=star)
+        run("BLOCKED")
+        data["grayscale"] = "Inner tracks remain brighter than the outer arcs"
+        run("BLOCKED")
+        data["directions"] = ["first.png", "alt.png"]
+        run("BLOCKED")
+        png("first.png", 20)
+        png("alt.png", 50)
+        png("last.png", 20)
+        run("BLOCKED")
+        png("last.png", 90, 5)
+        run("BLOCKED")
+        png("last.png", 90)
+        run("PASS", ("sensory", "rsd"))
+        data["checks"].update({k: v for k, v in report_for(UI)["checks"].items() if k not in SENSORY})
+        run("BLOCKED", ("ui", "rsd"))
+        data["checks"]["visual-refinement"].update(before_render="first.png", after_render="last.png")
+        run("PASS", ("ui", "rsd"))
+        spec["moving_view"] = True
+        brief.write_text(json.dumps(spec))
+        run("BLOCKED")
+        data.update(second_view="side.png", view_observation="Rim stays attached after orbit")
+        png("side.png", 100)
+        run("PASS")
+        for row, key, value, status in [
+                (sun, "value", 0.5, "FAIL"), (sun, "metric", "radius", "BLOCKED"),
+                (star, "observed", "Solid rim", "FAIL"), (star, "evidence", "", "BLOCKED"),
+                (star, "crop", [0, 0, 4, 4], "BLOCKED"), (star, "crop", [0, 0, 2, 5], "BLOCKED")]:
+            old = row[key]
+            row[key] = value
+            run(status)
+            row[key] = old
+        report.with_name("last.png").write_bytes(b"not an image")
+        run("BLOCKED")
+        del spec["visual_targets"]["star"]
+        brief.write_text(json.dumps(spec))
+        run("BLOCKED")
 
     def check_phase_gates(self, tracer, report):
         rows = {

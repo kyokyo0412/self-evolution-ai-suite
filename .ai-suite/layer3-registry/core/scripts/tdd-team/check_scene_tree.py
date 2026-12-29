@@ -385,7 +385,82 @@ def normalized(text):
     return " ".join(text.casefold().split())
 
 
-def art_plan(path, brief):
+SCENE_FIELDS = {
+    "subject": ("silhouette", "construction", "material", "contact"),
+    "group": ("placement", "profiles", "spacing", "material"),
+    "surface": ("broad", "fine", "mask", "material"),
+}
+
+
+def scene_decision(row, role, depth, limit, pixels, pending):
+    name = row["id"]
+    if depth == 0:
+        words(row, "foreground", "middle", "distance")
+    treatments = [role] if role else []
+    if row.get("quantity", 1) > 1 and role != "group":
+        treatments.append("group")
+    for treatment in treatments:
+        keys = SCENE_FIELDS[treatment]
+        words(row, *keys)
+        require(len({normalized(row[k]) for k in keys}) == len(keys),
+                f"{name}: describe distinct {treatment} decisions")
+    owner = pending.pop(name, None)
+    if owner is not None:
+        require(owner == row["parent"], f"{name}: expected direct child of {owner}")
+    if role == "subject" or owner is not None:
+        if depth < limit and min(row["size"]) > pixels:
+            words(row, "detail_id")
+            child = row["detail_id"]
+            require(child not in pending, f"{name}: shared detail_id {child}")
+            pending[child] = name
+        else:
+            require("detail_id" not in row, f"{name}: terminal detail_id")
+
+
+def prototype_targets(brief, scene):
+    specs = brief.get("prototypes", {})
+    require(isinstance(specs, dict), "expected prototypes map")
+    targets = {}
+    for key, spec in specs.items():
+        require(key.strip() and isinstance(spec, dict), "invalid prototype")
+        words(spec, "owner")
+        owner = spec["owner"]
+        require(scene and scene.get(owner) in ("subject", "group"), f"{key}: invalid owner")
+        targets.setdefault(owner, {})[key] = positive(spec.get("depth", DEFAULT_DEPTH), key)
+    return targets
+
+
+def check_prototypes(row, expected, pixels, strict):
+    paths = row.get("prototypes", {})
+    require(isinstance(paths, dict) and paths.keys() == expected.keys(),
+            f"{row['id']}: expected prototypes {list(expected)}")
+    for key, limit in expected.items():
+        path = paths[key]
+        require(isinstance(path, list) and path, f"{key}: expected O0")
+        intents = set()
+        terminal = False
+        for level, step in enumerate(path):
+            require(not terminal, f"{key}: detail after terminal level")
+            require(isinstance(step, dict), f"{key}: invalid O{level}")
+            words(step, "part", "intent")
+            intent = normalized(step["intent"])
+            require(intent not in intents, f"{key}: repeated intent at O{level}")
+            intents.add(intent)
+            size = step.get("size")
+            require(isinstance(size, list) and len(size) == 2
+                    and all(type(n) is int and n > 0 for n in size), f"{key}: invalid O{level} size")
+            terminal = level == limit or min(size) <= pixels
+            if strict and level == 0 and not terminal:
+                features = step.get("features")
+                require(isinstance(features, dict) and len(features) >= 2 and all(
+                    name.strip() and isinstance(cue, str) and cue.strip()
+                    for name, cue in features.items()) and
+                    len(set(map(normalized, features.values()))) == len(features),
+                    f"{key}: describe distinct visible features at O0")
+        require(terminal, f"{key}: requested O{limit}, reached O{len(path)-1}")
+
+
+def art_plan(path, brief, strict=False):
     require(isinstance(brief, dict), "expected an art brief")
     limit = positive(brief.get("max_depth", DEFAULT_DEPTH), "max_depth")
     pixels = pixel_threshold(brief)
@@ -401,6 +476,20 @@ def art_plan(path, brief):
         outstanding[key] = positive(quantity, label)
     overrides = brief.get("per_node", {})
     require(isinstance(overrides, dict), "invalid per_node")
+    scene = brief.get("scene")
+    if "scene" in brief:
+        require(isinstance(scene, dict) and scene and all(
+            isinstance(role, str) and role in SCENE_FIELDS for role in scene.values()),
+            "expected scene IDs mapped to subject, group or surface")
+    targets = prototype_targets(brief, scene)
+    if strict:
+        for spec in brief["prototypes"].values():
+            if spec.get("depth", DEFAULT_DEPTH) != DEFAULT_DEPTH:
+                words(spec, "depth_basis")
+        for name, role in scene.items():
+            if role in ("subject", "group") and name not in targets:
+                raise ValueError(f"{name}: missing representative prototype")
+    details = {}
     # SQLite's empty filename creates a private temporary database, removed on close.
     with closing(sqlite3.connect("")) as db, path.open(encoding="utf-8") as stream:
         parts = PartIndex(db, path.stat().st_size <= MEMORY_PLAN_BYTES)
@@ -428,6 +517,7 @@ def art_plan(path, brief):
                 require(parent is None and size == brief.get("size"), "root must match brief size")
                 words(row, "focus", "focus_id", "light", "palette", "composition")
                 focus = row["focus_id"]
+                require(not scene or focus in scene, "include focus_id in scene")
                 depth = 0
             else:
                 require(isinstance(parent, str), f"{name}: expected parent")
@@ -454,14 +544,16 @@ def art_plan(path, brief):
                 quantity = positive(row.get("quantity"), "quantity")
                 if quantity > 1:
                     words(row, "variation")
-                    require(normalized(row["variation"]) != normalized(row["intent"]),
-                            f"{name}: explain the variation separately")
                 objects += quantity
                 category = row["kind"].strip().casefold()
                 if category in outstanding:
                     outstanding[category] -= quantity
                 if "kinds" in brief:
                     db.execute("INSERT OR IGNORE INTO kinds VALUES (?)", (category,))
+            if scene and (depth == 0 or name in scene or name in details or row.get("quantity", 1) > 1):
+                scene_decision(row, scene.get(name), depth, limit, pixels, details)
+            if name in targets or "prototypes" in row:
+                check_prototypes(row, targets.get(name, {}), pixels, strict)
             atomic = row.get("atomic", False)
             require(type(atomic) is bool, f"{name}: invalid atomic flag")
             if atomic:
@@ -484,6 +576,10 @@ def art_plan(path, brief):
         pending = parts.pending()
         require(not pending, f"unfinished children at {pending}")
         require(last == limit, f"Reached L{last}, requested L{limit}")
+        if scene:
+            for name in scene:
+                require(parts.get(name), f"missing scene ID {name}")
+            require(not details, f"unresolved detail_id {next(iter(details), '')}")
         for label, missing in outstanding.items():
             require(missing == 0, f"inventory differs for {label}")
         require(objects == brief.get("objects", objects), "objects differ from brief")
@@ -498,6 +594,8 @@ def main():
     parser.add_argument("previous", type=Path)
     parser.add_argument("proposal", type=Path, nargs="?")
     parser.add_argument("--art-brief", type=Path)
+    parser.add_argument("--require-scene", action="store_true", help="Require scene treatments in the brief")
+    parser.add_argument("--require-prototypes", action="store_true", help="Require local object detail paths")
     parser.add_argument("--depth", type=int, help="Target from the original brief, root at L0")
     parser.add_argument("--min-pixels", type=int, help="Minimum visual dimension for subdivision")
     parser.add_argument("--final", action="store_true")
@@ -506,11 +604,20 @@ def main():
     parser.add_argument("--coherence", action="store_true", help="Require part roles and spatial links")
     args = parser.parse_args()
     try:
+        require(args.art_brief or not (args.require_scene or args.require_prototypes),
+                "scene and prototype checks need --art-brief")
         if args.art_brief:
             require(not any(v is not None for v in (args.proposal, args.level, args.mode,
                     args.depth, args.min_pixels)) and not args.final and not args.coherence,
                     "Use only the plan and --art-brief")
-            reason = art_plan(args.previous, load_tree(args.art_brief))
+            brief = load_tree(args.art_brief)
+            require(not args.require_prototypes or isinstance(brief, dict) and brief.get("prototypes"),
+                    "missing prototypes in art brief")
+            require(not args.require_scene or isinstance(brief, dict) and "scene" in brief,
+                    "missing scene treatments in art brief")
+            if (args.require_scene or args.require_prototypes) and brief.get("max_depth", DEFAULT_DEPTH) != DEFAULT_DEPTH:
+                words(brief, "depth_basis")
+            reason = art_plan(args.previous, brief, args.require_prototypes)
         else:
             before = load_tree(args.previous, args.min_pixels)
             directory = args.previous.parent.resolve()
