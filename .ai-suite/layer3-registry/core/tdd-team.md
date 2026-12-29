@@ -65,7 +65,7 @@ For consequential decisions select domain specialists with evidence of relevant 
 
 ## Execution cost
 
-Read each relevant section once. Group isolated checks. Reuse a passing observation only for unchanged inputs, build, scope and environment. Rerun affected checks and all mandatory final gates. Never reuse evidence across RED and GREEN.
+Read each relevant section once. Group isolated checks. Reuse a passing observation only for unchanged inputs, build, scope and environment. Rerun affected checks and all mandatory final gates. Never reuse evidence across RED and GREEN. Load references by phase: planning - design-review before-implementation through the gates; requirements - development-profiles; review - review-guide; product work - product-design; visual work - recursive-scene-design; external assets - open-design-resources. Do not pre-load the chain.
 
 ## Task tiers
 

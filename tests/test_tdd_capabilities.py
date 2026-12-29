@@ -151,6 +151,28 @@ _render_codex_directive_references "$2" "home folder"
             self.assertIn("Read each additional applicable directive once", result.stdout)
             self.assertEqual(result.stderr, "")
 
+    def test_inlined_directives_are_not_listed_for_rereading(self):
+        renderer = ROOT / ".ai-suite/layer1-abstraction/runtime/rendering.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            rules = Path(tmp) / "layer3-registry/directives"
+            rules.mkdir(parents=True)
+            for name in ("agent-directives.md", "primary-rule.md",
+                         "production-safety.md", "other.md"):
+                (rules / name).touch()
+            command = """
+source "$1"
+PATH=/nonexistent
+_render_codex_directive_references "$2" "home folder"
+"""
+            result = subprocess.run(["bash", "-c", command, "test", renderer, tmp],
+                                    check=True, capture_output=True, text=True, timeout=5)
+            self.assertIn("home folder/directives/other.md", result.stdout)
+            for inlined in ("agent-directives", "primary-rule", "production-safety"):
+                self.assertNotIn(f"home folder/directives/{inlined}.md", result.stdout)
+            self.assertIn("do not re-read", result.stdout)
+            self.assertIn("Read each additional applicable directive once", result.stdout)
+            self.assertEqual(result.stderr, "")
+
     def test_compact_delivery_route_preserves_required_reviews(self):
         text = (CORE / "tdd-team.md").read_text()
         # A reading budget for the entry point, independent of reference growth.
@@ -190,6 +212,11 @@ _render_codex_directive_references "$2" "home folder"
         for phrase in ("Evidence tier", "Default to the full tier"):
             with self.subTest(guide_phrase=phrase):
                 self.assertIn(phrase, guide)
+
+    def test_execution_cost_maps_references_by_phase(self):
+        text = (CORE / "tdd-team.md").read_text()
+        self.assertIn("Load references by phase", text)
+        self.assertIn("Do not pre-load the chain", text)
 
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
