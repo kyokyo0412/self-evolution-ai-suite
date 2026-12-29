@@ -218,6 +218,18 @@ _render_codex_directive_references "$2" "home folder"
         self.assertIn("Load references by phase", text)
         self.assertIn("Do not pre-load the chain", text)
 
+    def test_flow_consolidations_are_locked(self):
+        team = (CORE / "tdd-team.md").read_text()
+        autonomous = (CORE / "autonomous-team.md").read_text()
+        tier_rule = "Visual evidence follows the Render evidence tier rule"
+        with self.subTest(file="tdd-team"):
+            self.assertIn(tier_rule, team)
+        with self.subTest(file="autonomous-team"):
+            self.assertIn(tier_rule, autonomous)
+        self.assertIn("the single task record of review.json plus the acceptance checklist", team)
+        self.assertIn("Evidence-Based Review Report", team)
+        self.assertIn("inside the domain walkthrough, not as a separate pass", team)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",

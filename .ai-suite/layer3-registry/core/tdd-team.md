@@ -134,7 +134,7 @@ Select required checks from repository policy and affected behavior before inter
 
 Produce a Domain Context Matrix covering authoritative standards, applicability, security boundaries, non-functional needs and failure modes. Turn risks into executable specifications using project tests or established Gherkin. Clarify material ambiguity.
 
-The PM and domain specialist walk the real workflow. Agree on actors, terms, state transitions, exceptions, a sourced domain rule, counterexample and expected result.
+The PM and domain specialist walk the real workflow. Agree on actors, terms, state transitions, exceptions, a sourced domain rule, counterexample and expected result. Record requirement sources and observable outcomes inside the domain walkthrough, not as a separate pass.
 
 Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Challenge any exclusion based on assumed simplicity.
 
@@ -150,7 +150,7 @@ For interactive scenes, select `--scope interactive` alongside `ui` or `sensory`
 
 Trace the essential task from input through state owner to visible or durable result. Prove it before scaling.
 
-**Phase 2 art substep only.** Save the next engineering task. For new or redesigned compositions use [Recursive scene design](references/tdd-team/recursive-scene-design.md) for one representative moment. Require `check_scene_tree.py art_plan.jsonl --art-brief art_brief.json` for the written plan. For depicted scenes and objects include the `scene` map and append `--require-scene` to that check. For visible composite objects including natural bodies and merchandise also append `--require-prototypes` and plan local O0–O4 detail per distinct family unless another local depth is requested. Before implementation freeze visual_targets in art_brief.json beside review.json. During implementation render the graybox, compare captures with the plan and verify behavior independently. Apply the RSD caller capture review to full views and crops after refinement. For depicted scenes add `--scope rsd` to the final UI or sensory check. Report plan status, observed fidelity and functional results separately. Reject unfinished primitives, color-only clones, tiled glints and ungrounded materials unless explicitly intended.
+**Phase 2 art substep only.** Save the next engineering task. For new or redesigned compositions use [Recursive scene design](references/tdd-team/recursive-scene-design.md) for one representative moment. Require `check_scene_tree.py art_plan.jsonl --art-brief art_brief.json` for the written plan. For depicted scenes and objects include the `scene` map and append `--require-scene` to that check. For visible composite objects including natural bodies and merchandise also append `--require-prototypes` and plan local O0–O4 detail per distinct family unless another local depth is requested. Before implementation freeze visual_targets in art_brief.json beside review.json. During implementation render the graybox, compare captures with the plan and verify behavior independently. Apply the RSD caller capture review to full views and crops after refinement. For depicted scenes add `--scope rsd` to the final UI or sensory check. Visual evidence follows the Render evidence tier rule. Report plan status, observed fidelity and functional results separately. Reject unfinished primitives, color-only clones, tiled glints and ungrounded materials unless explicitly intended.
 
 Return to Phase 2 after art planning. Keep blocked reviews open and continue independent engineering through Phases 3–5.
 
@@ -193,7 +193,7 @@ Developer and SDET verify the domain invariant with example and counterexample. 
 3. **REFACTOR**: Remove duplication and fixture-specific logic. Format only changed lines with configured tools such as `gofmt` or `clang-format`. Keep blank lines free of whitespace for gitreview. Clean task artifacts and rerun affected checks.
 4. **Principal Coding Engineer Adversarial Review**: Inspect the final diff, callers, tests, and runner error propagation against applicable guide dimensions. Prove changed critical assertions reject a relevant fault or mutation where practical. Reject vacuous assertions; no universal per-assertion mutation requirement or defect-free inference follows. Fix verified issues with regression evidence.
 
-Gate: affected required checks pass, and an Evidence-Based Review Report records findings, applicability, commands, and verification limits. Unavailable required validation prevents a claim of verified completion.
+Gate: affected required checks pass, and the Evidence-Based Review Report - the single task record of review.json plus the acceptance checklist - records findings, applicability, commands, and verification limits. Unavailable required validation prevents a claim of verified completion.
 
 ### Phase 4 -- Integration and regression
 
