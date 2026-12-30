@@ -1,5 +1,5 @@
 # Recursive scene design
-**Document Revision:** 13
+**Document Revision:** 14
 
 RSD produces an art plan only. The Art Director owns the intended experience, composition, visual relationships and critique. The caller owns architecture, implementation, controls, rendering, physics, accessibility, tests and delivery. Keep `scene_plan.json` separate. A region may describe a mass of light, a crowd or a rhythm of silhouettes. It need not correspond to a class, mesh, component or draw call.
 
@@ -77,7 +77,7 @@ Write `art_plan.jsonl` in reading order within each level. Each line describes o
 
 Run `python3 "$skill_dir/scripts/check_scene_tree.py" art_plan.jsonl --art-brief art_brief.json`. This checks the written contract only. It reads one record at a time and indexes compact plans in memory and larger plans on temporary disk. No level totals, projected growth or all-pairs comparisons are needed. Use a shared motif with quantity and variation for repeated objects. Explicitly distinct parts still need individual decisions. If resources run out, report incomplete coverage and preserve the plan.
 
-The Art Director judges the plan. Describe the intended visual result without claiming that it was rendered. Return the plan and unresolved constraints to the caller. For a design-only request, finish here. For product work the caller builds the scene, compares actual captures against the plan at delivery size, corrects visual drift, and independently tests behavior and motion. Use the existing sensory review for sound and combined media.
+The Art Director judges the plan. Describe the intended visual result without claiming that it was rendered. Return the plan and unresolved constraints to the caller. For a design-only request, finish here. For product work the caller builds the scene, compares actual captures against the plan at delivery size, corrects visual drift, and independently tests behavior and motion. The implementation carries binding self-checks: each instantiated member asserts its planned family and the support it rests on, and declared counts are reconciled against instantiated counts rather than merely disclosed. Use the existing sensory review for sound and combined media.
 
 **Caller capture review.** Reuse the existing before/after captures. Inspect the whole frame at thumbnail size for a readable event, depth and focal contrast. At delivery resolution crop the selected feature, a repeated cluster and a surface where present. Check the silhouette and joins against the plan, compare neighbors in grayscale for color-only clones, and look for repeated highlight spacing across patches. Inspect contact, shadow direction and distinct material edges. For moving views use a second existing view or time sample to catch sliding textures and highlights stuck to the screen. Record the strongest mismatch and compare the same region after repair in the existing aesthetic review. Missing views remain unverified. No per-node renders or additional review loop.
 

@@ -192,6 +192,29 @@ _render_codex_directive_references "$2" "home folder"
                 self.assertIn("verify behavior independently", workflow)
                 self.assertNotIn("--mode bfs", workflow)
 
+    def test_geometry_fidelity_and_binding_contracts_are_locked(self):
+        guide = (CORE / "references/tdd-team/design-review.md").read_text()
+        rsd = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        quality = (ROOT / ".ai-suite/layer3-registry/directives/code-quality.md").read_text()
+        for phrase in ("Fidelity is not photometric alone",
+                       "placement that no assertion binds has unverified fidelity",
+                       "reserve full-resolution anti-aliased captures for final evidence",
+                       "Cite binding self-check results for instantiated families"):
+            with self.subTest(design_review=phrase):
+                self.assertIn(phrase, guide)
+        for phrase in ("each instantiated member asserts its planned family",
+                       "declared counts are reconciled against instantiated counts"):
+            with self.subTest(rsd=phrase):
+                self.assertIn(phrase, rsd)
+        for name in ("tdd-team", "autonomous-team"):
+            workflow = (CORE / (name + ".md")).read_text()
+            for phrase in ("geometric assertions plus photometrics where available",
+                           "measurement regions reference the same constants as the scene",
+                           "quantity-to-layout conversions clamp to container dimensions"):
+                with self.subTest(skill=name, phrase=phrase):
+                    self.assertIn(phrase, workflow)
+        self.assertIn("a silent no-op or truncated patch is a failed edit", quality)
+
     def test_scene_plan_survives_workflow_handoffs(self):
         for path in (
             CORE / "tdd-team.md", CORE / "autonomous-team.md",

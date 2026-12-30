@@ -17,6 +17,7 @@
    - Use the platform's constant-time comparison for secret-bearing values where timing matters; an ordinary content checksum is not automatically an authentication boundary.
    - Validate untrusted data at module boundaries using the project's actual types, schemas, and guards; do not invent a guard API.
    - Select checks from changed behavior and credible failure paths. Record commands, results, baseline issues, and verification limits; passing checks do not prove absence of defects.
+   - Apply each edit with a unique structured anchor and re-read the changed region; a silent no-op or truncated patch is a failed edit.
 
 ## Negative Constraints (Must NOT)
 - [X] **Do not write monolithic functions**: Never exceed 50 lines or high cyclomatic complexity.
