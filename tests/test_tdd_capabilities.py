@@ -215,6 +215,25 @@ _render_codex_directive_references "$2" "home folder"
                     self.assertIn(phrase, workflow)
         self.assertIn("a silent no-op or truncated patch is a failed edit", quality)
 
+    def test_merged_caller_review_and_realization_audit_are_locked(self):
+        rsd = (CORE / "references/tdd-team/recursive-scene-design.md").read_text()
+        guide = (CORE / "references/tdd-team/design-review.md").read_text()
+        team = (CORE / "tdd-team.md").read_text()
+        for phrase in ("Photometric checks prove presence, not correctness",
+                       "Without a usable visual channel these assertions replace silhouette judgment",
+                       "A declared budget quantity must name its realization",
+                       "the caller audits that every planned family maps to exactly one realization"):
+            with self.subTest(rsd=phrase):
+                self.assertIn(phrase, rsd)
+        for phrase in ("Document any resolution fallback forced by a software rasterizer",
+                       "one slow frame must not cost a session"):
+            with self.subTest(design_review=phrase):
+                self.assertIn(phrase, guide)
+        for phrase in ("photometric targets alone do not verify them",
+                       "Missing structural fidelity observations leave a depicted-scene review open"):
+            with self.subTest(tdd_team=phrase):
+                self.assertIn(phrase, team)
+
     def test_task_tiers_are_locked(self):
         team = (CORE / "tdd-team.md").read_text()
         for phrase in ("## Task tiers", "When in doubt, choose the higher tier",
