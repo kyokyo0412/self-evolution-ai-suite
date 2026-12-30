@@ -29,7 +29,7 @@ Resolve the user's outcome, available context, intended deliverable, constraints
 
 A request to create a prompt is not authorization to implement its contents. A request to implement a feature is sufficient authority for its routine planning and reversible implementation steps, subject to host policies. Missing essential scope, material unknowns, or required external approval must be clarified; proceed independently on work that does not depend on the answer.
 
-In Inline analysis mode, use the delivery checklist as the brief. Fill missing fields from current evidence once. Pass the same checklist and source locations to the selected skill. Reopen only decisions affected by changed scope or evidence.
+In Inline analysis mode, use the delivery checklist as the brief. Fill missing fields from current evidence once. Pass the same checklist and source locations to the selected skill. Reopen only decisions affected by changed scope or evidence. Include the original request, applicable scopes, source locations and first unmet gate in the handoff. Let the delivery workflow own that record.
 
 ## Step 1: Context Aggregator
 
