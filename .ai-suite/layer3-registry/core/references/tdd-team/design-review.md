@@ -1,5 +1,5 @@
 # Design review for product changes
-**Document Revision:** 13
+**Document Revision:** 14
 
 ## Directional counterexamples
 
@@ -147,6 +147,8 @@ For substantial work derive the independent scenario from the original request b
 ### Render evidence
 
 For a depicted scene put art_brief.json, art_plan.jsonl and review.json together. Add `--scope rsd` to the final UI or sensory command. A neighboring scene brief also activates the evidence check. Keep interactive checks. Design-only requests end with the plan.
+
+**Evidence tier.** New or substantially redesigned compositions use the full protocol below. An incremental change inside an already-approved direction - a tweak, fix or restyle that changes no target's expected result and no composition claim - may use the light tier: before-and-after captures of the same moment at delivery size recorded as visual-refinement evidence, the approved scene map and prototype paths reused unchanged, and one line naming what changed and why it is safe. Record the tier decision in one line. Default to the full tier; choose the full tier whenever the change touches a target's expected result, the scene map, or the composition's claims. A blocked or disputed tier escalates.
 
 1. Before implementation add `moving_view` (boolean) and `visual_targets` to the brief. Use unique IDs for every scene selection and prototype, plus any other critical promise. Give each an observable result label or metric with bounds agreed for the chosen view. For example use `"sun":{"expected":"Left third","metric":"normalized_x","min":0.25,"max":0.4}` and `"orbits":{"expected":"Inner brighter","metric":"inner_minus_outer","min":0.05,"max":1}` for a composition that calls for these differences. Measure against the scene viewport and nearby background at a fixed time. Choose bounds for the actual design.
 2. Retain two same-size direction PNGs of the same moment. Put their relative paths in top-level `directions` as a two-element array. Record the choice under art-direction. Save the original before editing. Set aesthetic-review's before_artifact and artifact to local PNG paths for matched before and final captures with identical viewport, camera, time and state recorded in review_context. Reuse the chosen direction as baseline only if it is the real initial build. Match UI refinement references to those files.

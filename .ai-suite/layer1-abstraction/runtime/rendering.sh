@@ -80,7 +80,7 @@ _render_policy_directory() {
 _render_codex_directive_references() {
   local suite="$1" target="$2" relative directory source_file filename
   printf '### Installed Directive References\n'
-  printf 'Use the policies already included above. Read each additional applicable directive once, using one copy when the same directive appears under meta and directives.\n'
+  printf 'Use the policies already included above: agent-directives, primary-rule and production-safety are inlined verbatim - do not re-read them. Read each additional applicable directive once from the list below, using one copy when the same directive appears under meta and directives.\n'
   printf 'Load the applicable installed directives from %s/directives/:\n' "$target"
   for relative in layer3-registry/directives layer3-registry/safety \
     "layer1-abstraction/agents/codex/directives"; do
@@ -91,6 +91,9 @@ _render_codex_directive_references() {
       filename=${source_file##*/}
       case "$filename" in
         *.mdc) filename=${filename%.mdc}.md ;;
+      esac
+      case "$filename" in
+        agent-directives.md|primary-rule.md|production-safety.md) continue ;;
       esac
       printf -- '- `%s/directives/%s`\n' "$target" "$filename"
     done

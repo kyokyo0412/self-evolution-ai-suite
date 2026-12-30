@@ -18,7 +18,7 @@ Use one delivery run across handoffs. Complete all five phases, preserving behav
 
 ## Start here
 
-Use one checklist and one review.json. Read [Before implementation](references/tdd-team/design-review.md#before-implementation) through the planning commands. Resolve script paths from the skill directory and review.json from the task directory. Keep a single report. Record a decision and its evidence once, then add only changes. Use existing Inline analysis as the start of Phase 1. Complete both planning gates before changing behavior, even for a small fix.
+Use one checklist and one review.json. Read [Before implementation](references/tdd-team/design-review.md#before-implementation) through the planning commands. Resolve script paths from the skill directory and review.json from the task directory. Keep a single report. Record a decision and its evidence once, then add only changes. Use existing Inline analysis as the start of Phase 1. Complete both planning gates before changing behavior, even for a small fix (T2+; T1 follows Task tiers).
 
 For fixes, reproduce the defect through its public entry point. Predict the result first. Trace the owner and callers. Test the reported caller, another affected caller for shared rules, and the nearest valid input.
 
@@ -65,7 +65,22 @@ For consequential decisions select domain specialists with evidence of relevant 
 
 ## Execution cost
 
-Read each relevant section once. Group isolated checks. Reuse a passing observation only for unchanged inputs, build, scope and environment. Rerun affected checks and all mandatory final gates. Never reuse evidence across RED and GREEN. Use [the shared checklist and evidence rules](references/tdd-team/design-review.md#reuse-delivery-evidence). Select relevant headings from the task before opening examples.
+Read each relevant section once. Group isolated checks. Reuse a passing observation only for unchanged inputs, build, scope and environment. Rerun affected checks and all mandatory final gates. Never reuse evidence across RED and GREEN. Use [the shared checklist and evidence rules](references/tdd-team/design-review.md#reuse-delivery-evidence). Select relevant headings from the task before opening examples. Load references by phase: planning - design-review before-implementation through the gates; requirements - development-profiles; review - review-guide; product work - product-design; visual work - recursive-scene-design; external assets - open-design-resources. Do not pre-load the chain.
+
+## Task tiers
+
+Pick the tier first; record the decision in one line in the task record or handoff. When in doubt, choose the higher tier.
+
+| Tier | Scope | Required machinery |
+| --- | --- | --- |
+| T0 | Non-behavioral: docs, config, formatting, comments | Diff review, relevant static checks, git backup and operations list. No phase gates. |
+| T1 | Small behavior fix: one behavior change, known root cause, natural regression test | One consolidated task record via `check_design.py review.json --scope task`, RED and GREEN evidence, affected checks, the fix's real entry point, adversarial diff review, git backup and operations list. |
+| T2 | Feature or risky change | Full five phases with both planning gates. |
+| T3 | Product or visual work | T2 plus the Phase 2 art substep; visual evidence follows the Render evidence tier rule. |
+
+Escalation triggers: a T1 candidate becomes T2 when it touches authentication, payments, data migration, concurrency or state ownership, public APIs or contracts, or visual design; when the root cause is not established; when no natural regression test can be written; when the change spans components; or when the tier is unsure.
+
+The consolidated task record replaces the two planning gates and separate report artifacts for T1 only. It never replaces RED evidence, affected checks, the real entry point, adversarial review, or honest verification limits. For T1, verifying the fix through its real entry point satisfies the second-pass rule; cross-cutting behavior escalates to T2. Retrospective hook: when a T0/T1 task later reveals a defect the higher-tier ceremony would likely have caught, record it and revisit the tier criteria.
 
 ## Evidence-Based Quality Gates
 
@@ -119,7 +134,7 @@ Select required checks from repository policy and affected behavior before inter
 
 Produce a Domain Context Matrix covering authoritative standards, applicability, security boundaries, non-functional needs and failure modes. Turn risks into executable specifications using project tests or established Gherkin. Clarify material ambiguity.
 
-The PM and domain specialist walk the real workflow. Agree on actors, terms, state transitions, exceptions, a sourced domain rule, counterexample and expected result.
+The PM and domain specialist walk the real workflow. Agree on actors, terms, state transitions, exceptions, a sourced domain rule, counterexample and expected result. Record requirement sources and observable outcomes inside the domain walkthrough, not as a separate pass.
 
 Reviewer and SDET challenge requirement correctness, Boundary Value Analysis (BVA), equivalence classes, negative paths, and resource/concurrency risks. Challenge any exclusion based on assumed simplicity.
 
@@ -135,7 +150,7 @@ For interactive scenes, select `--scope interactive` alongside `ui` or `sensory`
 
 Trace the essential task from input through state owner to visible or durable result. Prove it before scaling.
 
-**Phase 2 art substep only.** Save the next engineering task. For new or redesigned compositions use [Recursive scene design](references/tdd-team/recursive-scene-design.md) for one representative moment. Require `check_scene_tree.py art_plan.jsonl --art-brief art_brief.json` for the written plan. For depicted scenes and objects include the `scene` map and append `--require-scene` to that check. For visible composite objects including natural bodies and merchandise also append `--require-prototypes` and plan local O0–O4 detail per distinct family unless another local depth is requested. Before implementation freeze visual_targets in art_brief.json beside review.json. During implementation render the graybox, compare captures with the plan and verify behavior independently. Apply the RSD caller capture review to full views and crops after refinement. For depicted scenes add `--scope rsd` to the final UI or sensory check. Report plan status, observed fidelity - geometric assertions plus photometrics where available - and functional results separately. Reject unfinished primitives, color-only clones, tiled glints and ungrounded materials unless explicitly intended. Derive placement, region and offset constants from one shared source; measurement regions reference the same constants as the scene instead of hand-copied coordinates, and quantity-to-layout conversions clamp to container dimensions.
+**Phase 2 art substep only.** Save the next engineering task. For new or redesigned compositions use [Recursive scene design](references/tdd-team/recursive-scene-design.md) for one representative moment. Require `check_scene_tree.py art_plan.jsonl --art-brief art_brief.json` for the written plan. For depicted scenes and objects include the `scene` map and append `--require-scene` to that check. For visible composite objects including natural bodies and merchandise also append `--require-prototypes` and plan local O0–O4 detail per distinct family unless another local depth is requested. Before implementation freeze visual_targets in art_brief.json beside review.json. During implementation render the graybox, compare captures with the plan and verify behavior independently. Apply the RSD caller capture review to full views and crops after refinement. For depicted scenes add `--scope rsd` to the final UI or sensory check. Visual evidence follows the Render evidence tier rule. Report plan status, observed fidelity - geometric assertions plus photometrics where available - and functional results separately. Reject unfinished primitives, color-only clones, tiled glints and ungrounded materials unless explicitly intended. Derive placement, region and offset constants from one shared source; measurement regions reference the same constants as the scene instead of hand-copied coordinates, and quantity-to-layout conversions clamp to container dimensions.
 
 Return to Phase 2 after art planning. Keep blocked reviews open and continue independent engineering through Phases 3–5.
 
@@ -178,7 +193,7 @@ Developer and SDET verify the domain invariant with example and counterexample. 
 3. **REFACTOR**: Remove duplication and fixture-specific logic. Format only changed lines with configured tools such as `gofmt` or `clang-format`. Keep blank lines free of whitespace for gitreview. Clean task artifacts and rerun affected checks.
 4. **Principal Coding Engineer Adversarial Review**: Inspect the final diff, callers, tests, and runner error propagation against applicable guide dimensions. Prove changed critical assertions reject a relevant fault or mutation where practical. Reject vacuous assertions; no universal per-assertion mutation requirement or defect-free inference follows. Fix verified issues with regression evidence.
 
-Gate: affected required checks pass, and an Evidence-Based Review Report records findings, applicability, commands, and verification limits. Unavailable required validation prevents a claim of verified completion.
+Gate: affected required checks pass, and the Evidence-Based Review Report - the single task record of review.json plus the acceptance checklist - records findings, applicability, commands, and verification limits. Unavailable required validation prevents a claim of verified completion.
 
 ### Phase 4 -- Integration and regression
 
